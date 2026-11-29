@@ -2,6 +2,8 @@
 
 Paste a prompt into ChatGPT, Gemini or another image tool. Every poster sends people to WhatsApp **+91 63825 95243**, and each new chat is added to the leads page with "Came from: Instagram ad" / "Facebook ad".
 
+For **client** posters (salons, restaurants, shops…), use the templates in [poster-templates/](poster-templates/README.md).
+
 ## Before you generate
 
 - **Size:** 1080 × 1350 (4:5) for the Instagram/Facebook feed. For Story/Reels/WhatsApp Status, ask for 1080 × 1920 (9:16) with the same prompt.

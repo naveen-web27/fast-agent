@@ -7,6 +7,7 @@ This is separate from [rightconnect digital marketing/](<../rightconnect digital
 | File / link | What it is |
 | --- | --- |
 | [poster-prompts.md](poster-prompts.md) | AI image prompts for our own lead-generation ad posters (main, Tamil, salon, restaurant, tuition, website offer, story size), plus ad text and how to run the ad |
+| [poster-templates/](poster-templates/README.md) | **Client poster templates:** 16 business fields × 5 styles (cinematic, subtle, colourful, mixed, trend pick), fill-in placeholders and optional "Powered by RightConnect Marketing" line |
 | `/pages/marketing-card.html` ([source](../../frontend/pages/marketing-card.html)) | Digital business card: WhatsApp, Call, Save contact (.vcf), Share. Send `https://rightconnect.app/pages/marketing-card.html` on WhatsApp or put it in your Instagram bio |
 | `/pages/digital-marketing.html` ([source](../../frontend/pages/digital-marketing.html)) | Full service page the card links to |
 
