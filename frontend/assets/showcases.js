@@ -22,6 +22,11 @@
     .showcase-actions .secondary { min-height:34px; padding:6px 9px; font-size:11px; }
     .showcase-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:18px; }
     .showcase-grid > .muted { grid-column:1/-1; }
+    .marketplace-ad { min-width:0; padding:16px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .marketplace-ad p { margin:0 0 8px; color:var(--muted); font-size:12px; }
+    .marketplace-ad:has(.adsbygoogle[data-ad-status="unfilled"]) { display:none; }
+    .showcase-grid > .marketplace-ad { grid-column:1/-1; }
+    @media (max-width:1050px) { .marketplace-side-ad { display:none; } }
     .showcase-preview { display:grid; place-items:center; min-height:140px; max-height:320px; margin:12px 0; overflow:hidden; border:1px dashed var(--line); border-radius:10px; background:#f4f6fa; }
     .showcase-preview img { display:block; max-width:100%; max-height:300px; object-fit:contain; }
     .showcase-form { display:grid; gap:12px; margin-top:18px; }
@@ -122,14 +127,19 @@
     openModal('support-modal');
   }
 
-  function renderCards(root, items, empty) {
+  function renderCards(root, items, empty, withAds = false) {
     root.replaceChildren();
     if (!items.length) {
       const note = document.createElement('p');
       note.className = 'muted';
       note.textContent = empty;
       root.append(note);
-    } else items.forEach((item) => root.append(card(item)));
+    } else items.forEach((item, index) => {
+      root.append(card(item));
+      if (withAds && (index + 1) % 5 === 0 && index + 1 < items.length && window.createMarketplaceAd) {
+        root.append(window.createMarketplaceAd());
+      }
+    });
   }
 
   function loadError(root, message, retry) {
@@ -259,19 +269,31 @@
   const resultsRoot = document.querySelector('#results');
   if (resultsRoot) new MutationObserver(placeShelf).observe(resultsRoot, { childList: true });
 
+  const discoverSide = document.querySelector('.discover-side');
+  if (resultsRoot && discoverSide && window.createMarketplaceAd) {
+    const sideAd = window.createMarketplaceAd();
+    sideAd.classList.add('marketplace-side-ad');
+    sideAd.hidden = true;
+    discoverSide.append(sideAd);
+    const updateSideAd = () => { sideAd.hidden = !resultsRoot.querySelector('.profile-card'); };
+    new MutationObserver(updateSideAd).observe(resultsRoot, { childList: true });
+    updateSideAd();
+  }
+
   // The marketplace calls this after each profile search so the sidebar follows the customer's interest.
   window.refreshShowcaseSidebar = (force = false) => loadStrip(force);
 
   window.loadVideoShowcases = async () => {
     const ticket = ++feedRequest;
     const root = document.querySelector('#showcase-results');
+    root.querySelectorAll('.marketplace-ad').forEach((ad) => ad.disposeMarketplaceAd?.());
     document.querySelector('#showcase-pagination').hidden = true;
     root.innerHTML = '<p class="muted">Loading showcases...</p>';
     try {
       const data = await api(`/showcases?page=${page}&page_size=12`);
       if (ticket !== feedRequest) return;
       if (!data.results.length && page > 1) { page -= 1; return window.loadVideoShowcases(); }
-      renderCards(root, data.results, 'No video showcases yet. Be the first provider to share your work.');
+      renderCards(root, data.results, 'No video showcases yet. Be the first provider to share your work.', true);
       document.querySelector('#showcase-pagination').hidden = data.total <= 12;
       document.querySelector('#showcase-page').textContent = `Page ${page} of ${Math.max(1, Math.ceil(data.total / 12))}`;
       document.querySelector('#showcase-prev').disabled = page <= 1;
