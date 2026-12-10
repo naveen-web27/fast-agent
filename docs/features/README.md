@@ -21,6 +21,7 @@ Legend: ✅ Done · 🟡 Partial · ❌ Not started
 | 11 | Tamil AI reports and optional saved family members | 12-check Porutham page first; six service pages are placeholders; report API remains disabled pending setup | [11-tamil-ai-reports.md](11-tamil-ai-reports.md) |
 | 12 | Local workforce hub (workers / service partners, verified skills, hires, jobs) | 🟡 Partial (Google login only; phone OTP and distance search missing) | [12-workforce-hub.md](12-workforce-hub.md) |
 | 13 | Location: nearest first by PIN code across India | 🟡 Partial (PIN ranking done; km distance/GPS missing) | [13-location.md](13-location.md) |
+| 14 | Thirumana Thagaval Maiyam: marriage bureau (family form, review, porutham matching, proposals) | ✅ Done (office use) | [14-thirumana-thagaval-maiyam.md](14-thirumana-thagaval-maiyam.md) |
 
 ## How To Use These Docs
 

@@ -1,0 +1,148 @@
+"""Marriage bureau endpoints: the public application form (/matrimony) and the broker console API (/admin/matrimony)."""
+from collections.abc import Awaitable
+from typing import Literal, TypeVar
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.session import get_db
+from app.features.admin.router import require_platform_admin
+from app.features.matrimony import service
+from app.features.matrimony.schemas import (Application, ApplicationReceipt, PhotoOut, PhotoUpload, ProfileCreate, ProfileOut,
+                                            ProfileUpdate, ProposalCreate, ProposalOut, ProposalUpdate, PublicPhotoUpload, QuickMatch,
+                                            StatusChange)
+from app.models.user import User
+
+public_router = APIRouter()
+router = APIRouter()
+
+T = TypeVar("T")
+ERROR_STATUS = {
+    service.NotFoundError: status.HTTP_404_NOT_FOUND,
+    service.InvalidError: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    service.ConflictError: status.HTTP_409_CONFLICT,
+}
+Language = Literal["ta", "en"]
+
+
+async def _run(action: Awaitable[T]) -> T:
+    try:
+        return await action
+    except tuple(ERROR_STATUS) as exc:
+        raise HTTPException(status_code=ERROR_STATUS[type(exc)], detail=str(exc)) from exc
+
+
+# ---------- public form ----------
+
+
+@public_router.post("/applications", response_model=ApplicationReceipt, status_code=status.HTTP_201_CREATED)
+async def apply(payload: Application, session: AsyncSession = Depends(get_db)) -> ApplicationReceipt:
+    """A family registers a bride or groom. The profile stays hidden (pending) until the bureau verifies it."""
+    return await _run(service.submit_application(session, payload))
+
+
+@public_router.post("/applications/{profile_id}/photos", response_model=PhotoOut, status_code=status.HTTP_201_CREATED)
+async def apply_photo(profile_id: UUID, payload: PublicPhotoUpload, session: AsyncSession = Depends(get_db)) -> PhotoOut:
+    return await _run(service.add_public_photo(session, profile_id, payload))
+
+
+# ---------- broker console ----------
+
+
+@router.get("/profiles", response_model=list[ProfileOut])
+async def profiles(_: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> list[ProfileOut]:
+    return await service.list_profiles(session)
+
+
+@router.post("/profiles", response_model=ProfileOut, status_code=status.HTTP_201_CREATED)
+async def add_profile(payload: ProfileCreate, admin: User = Depends(require_platform_admin),
+                      session: AsyncSession = Depends(get_db)) -> ProfileOut:
+    return await service.create_profile(session, admin, payload)
+
+
+@router.put("/profiles/{profile_id}", response_model=ProfileOut)
+async def edit_profile(profile_id: UUID, payload: ProfileUpdate, _: User = Depends(require_platform_admin),
+                       session: AsyncSession = Depends(get_db)) -> ProfileOut:
+    return await _run(service.update_profile(session, profile_id, payload))
+
+
+@router.post("/profiles/{profile_id}/status", response_model=ProfileOut)
+async def change_status(profile_id: UUID, payload: StatusChange, admin: User = Depends(require_platform_admin),
+                        session: AsyncSession = Depends(get_db)) -> ProfileOut:
+    """Verify (active), reject, hold, or mark engaged/married."""
+    return await _run(service.set_status(session, admin, profile_id, payload))
+
+
+@router.delete("/profiles/{profile_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_profile(profile_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> None:
+    await _run(service.delete_profile(session, profile_id))
+
+
+@router.post("/profiles/{profile_id}/photos", response_model=PhotoOut, status_code=status.HTTP_201_CREATED)
+async def add_photo(profile_id: UUID, payload: PhotoUpload, _: User = Depends(require_platform_admin),
+                    session: AsyncSession = Depends(get_db)) -> PhotoOut:
+    return await _run(service.add_photo(session, profile_id, payload))
+
+
+@router.get("/photos/{photo_id}")
+async def photo(photo_id: UUID, size: Literal["full", "thumb"] = "full", _: User = Depends(require_platform_admin),
+                session: AsyncSession = Depends(get_db)) -> Response:
+    data, content_type = await _run(service.photo_bytes(session, photo_id, size == "thumb"))
+    return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@router.post("/photos/{photo_id}/main", status_code=status.HTTP_204_NO_CONTENT)
+async def main_photo(photo_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> None:
+    await _run(service.make_main_photo(session, photo_id))
+
+
+@router.delete("/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_photo(photo_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> None:
+    await _run(service.delete_photo(session, photo_id))
+
+
+@router.get("/profiles/{profile_id}/matches")
+async def matches(profile_id: UUID, limit: int = Query(default=200, ge=1, le=1000), _: User = Depends(require_platform_admin),
+                  session: AsyncSession = Depends(get_db)) -> list[dict]:
+    """Active profiles of the opposite gender ranked by match score (porutham, age gap, dosham, location, expectations)."""
+    return await _run(service.recommendations(session, profile_id, limit))
+
+
+@router.get("/match")
+async def match(a: UUID, b: UUID, language: Language = "ta", _: User = Depends(require_platform_admin),
+                session: AsyncSession = Depends(get_db)) -> dict:
+    """Full comparison of one bride and one groom, including the 12 porutham checks and jathagam checks."""
+    return await _run(service.match_detail(session, a, b, language))
+
+
+@router.post("/quick-match")
+async def quick_match(payload: QuickMatch, _: User = Depends(require_platform_admin)) -> dict:
+    """Porutham for two people who aren't registered: star details or birth details for each."""
+    try:
+        return service.quick_match(payload)
+    except service.InvalidError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+
+
+@router.get("/proposals", response_model=list[ProposalOut])
+async def proposals(_: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> list[ProposalOut]:
+    return await service.list_proposals(session)
+
+
+@router.post("/proposals", response_model=ProposalOut, status_code=status.HTTP_201_CREATED)
+async def add_proposal(payload: ProposalCreate, admin: User = Depends(require_platform_admin),
+                       session: AsyncSession = Depends(get_db)) -> ProposalOut:
+    return await _run(service.create_proposal(session, admin, payload))
+
+
+@router.patch("/proposals/{proposal_id}", response_model=ProposalOut)
+async def edit_proposal(proposal_id: UUID, payload: ProposalUpdate, _: User = Depends(require_platform_admin),
+                        session: AsyncSession = Depends(get_db)) -> ProposalOut:
+    """Move along: suggested → biodata shared → families talking → ponnu paarthal → nichayam → married (or dropped)."""
+    return await _run(service.update_proposal(session, proposal_id, payload))
+
+
+@router.delete("/proposals/{proposal_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_proposal(proposal_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> None:
+    await _run(service.delete_proposal(session, proposal_id))

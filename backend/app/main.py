@@ -55,6 +55,7 @@ async def load_reference_data() -> None:
 
 admin_page = Path(__file__).resolve().parents[1] / "admin" / "index.html"
 marketing_leads_page = Path(__file__).resolve().parents[1] / "admin" / "marketing-leads.html"
+matrimony_page = Path(__file__).resolve().parents[1] / "admin" / "matrimony.html"
 admin_basic = HTTPBasic(realm="RightConnect admin")
 
 
@@ -80,6 +81,11 @@ if settings.admin_path.startswith("/") and len(settings.admin_path) > 1 and sett
     @app.get(f"{settings.admin_path.rstrip('/')}/marketing-leads", include_in_schema=False, dependencies=[Depends(_require_admin_basic)])
     async def marketing_leads_console() -> FileResponse:
         return FileResponse(marketing_leads_page, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
+
+    # Thirumana Thagaval Maiyam (marriage bureau) broker console, behind the same Basic auth.
+    @app.get(f"{settings.admin_path.rstrip('/')}/matrimony", include_in_schema=False, dependencies=[Depends(_require_admin_basic)])
+    async def matrimony_console() -> FileResponse:
+        return FileResponse(matrimony_page, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
 
 
 @app.get("/.well-known/assetlinks.json", include_in_schema=False)

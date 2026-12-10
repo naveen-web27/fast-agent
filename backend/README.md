@@ -98,6 +98,10 @@ People pick their location by place name (`/api/v1/locations/search`, India Post
 
 Workers sign up with `role=worker` or create a profile on `/pages/workers.html`; employers search, hire, review and post jobs under `/api/v1/workers`. Skills become employer-verified when a verified company confirms the worker's history. Admins add workers and issue claim codes via `/api/v1/admin/workers`. Apply `db/migrations/024_workforce_hub.sql` before deploying. Run `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_workforce_hub.py' -v`. Details: [workforce hub](../docs/features/12-workforce-hub.md).
 
+## Thirumana Thagaval Maiyam (marriage bureau)
+
+Families register a bride or groom on `/pages/thirumanam.html` (`POST /api/v1/matrimony/applications`, photos with the returned one-time upload token); brokers verify, search, match and track proposals at `ADMIN_PATH/matrimony` (`/api/v1/admin/matrimony`, platform admins only). Matching reuses the porutham engine: star details are calculated from birth date, time and place, and the match score combines the 12 porutham checks, age gap, dosham, location and each family's expectations. Apply `db/migrations/034_matrimony.sql` before deploying. Run `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_matrimony.py' -v`. Details: [marriage bureau](../docs/features/14-thirumana-thagaval-maiyam.md).
+
 ## Unclaimed company listings and claims
 
 Admins add real businesses with `POST /api/v1/admin/companies` (console: **+ Add business**). They appear in Discover as **Unclaimed** and cannot receive requests. Owners claim them on `/pages/claim.html` by proving a business email with a one-time code; admins approve or reject claims in the console's **Claims** tab, and approval makes the claimant the company admin. Apply `db/migrations/023_company_claims.sql` before deploying. Run `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_company_claims.py' -v`. Details: [company features](../docs/features/06-company-features.md#unclaimed-listings--ownership-claims-november-2026).

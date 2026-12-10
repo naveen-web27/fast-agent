@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#7d1410">
+  <title>Thirumana Thagaval Maiyam · Broker console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/assets/matrimony.js?v=20261209b"></script>
+  <style>
+    :root { --ink:#2b1a12; --muted:#6f5a4a; --line:#ecdcc0; --bg:#fbf6ec; --card:#fff; --kumkum:#a3201b; --kumkum-dark:#7d1410; --gold:#c8962e; --good:#1f7a3a; --mid:#b26b00; --bad:#b42318; --groom:#1d4f91; --bride:#a3216b; --shadow:0 10px 30px #3a1d1214; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans Tamil", Inter, sans-serif; color:var(--ink); background:var(--bg); }
+    button, input, select, textarea { font:inherit; color:inherit; }
+    button { cursor:pointer; }
+    [hidden] { display:none !important; }
+    header.top { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; padding:10px 18px; color:#fff; background:linear-gradient(120deg, var(--kumkum-dark), var(--kumkum)); }
+    header.top strong { font-size:16px; } header.top small { opacity:.8; }
+    header.top a, header.top button.link { margin-left:12px; border:0; background:none; color:#ffe3a3; font-size:12px; font-weight:700; text-decoration:none; }
+    nav.tabs { display:flex; gap:4px; overflow-x:auto; padding:10px 18px 0; border-bottom:1px solid var(--line); background:#fff; scrollbar-width:none; }
+    nav.tabs button { flex:none; padding:10px 14px; border:0; border-bottom:3px solid transparent; background:none; color:var(--muted); font-weight:700; }
+    nav.tabs button.on { border-color:var(--kumkum); color:var(--kumkum-dark); }
+    nav.tabs .badge { margin-left:4px; padding:1px 7px; border-radius:99px; background:var(--kumkum); color:#fff; font-size:11px; }
+    main { padding:16px 18px 90px; max-width:1500px; margin:0 auto; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin-bottom:14px; }
+    .stat { padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .stat b { display:block; font-size:22px; } .stat span { color:var(--muted); font-size:12px; font-weight:600; }
+    .stat.groom b { color:var(--groom); } .stat.bride b { color:var(--bride); } .stat.alert b { color:var(--kumkum); }
+    .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+    .toolbar .search { flex:1 1 260px; position:relative; }
+    .toolbar .search input { padding-left:34px; }
+    .toolbar .search::before { content:"🔍"; position:absolute; left:11px; top:50%; transform:translateY(-50%); font-size:13px; opacity:.6; }
+    input, select, textarea { width:100%; min-height:38px; padding:7px 10px; border:1px solid #dccdb3; border-radius:10px; background:#fff; }
+    textarea { min-height:64px; }
+    input:focus, select:focus, textarea:focus { outline:3px solid #c8962e44; border-color:var(--gold); }
+    .seg { display:inline-flex; padding:3px; border-radius:11px; background:#f1e6d2; }
+    .seg button { padding:6px 12px; border:0; border-radius:8px; background:transparent; color:var(--muted); font-weight:700; white-space:nowrap; }
+    .seg button.on { background:#fff; color:var(--ink); box-shadow:0 1px 3px #0002; }
+    .btn { display:inline-flex; gap:6px; align-items:center; justify-content:center; min-height:38px; padding:7px 14px; border:1px solid var(--line); border-radius:10px; background:#fff; font-weight:700; text-decoration:none; color:var(--ink); white-space:nowrap; }
+    .btn.primary { border-color:var(--kumkum); background:var(--kumkum); color:#fff; }
+    .btn.good { border-color:var(--good); background:var(--good); color:#fff; }
+    .btn.danger { color:var(--bad); } .btn.small { min-height:30px; padding:4px 10px; font-size:12px; }
+    .btn:disabled { opacity:.55; cursor:not-allowed; }
+    .filters { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; margin-bottom:12px; padding:12px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .filters label { display:grid; gap:3px; color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; }
+    .filters label.inline { display:flex; align-items:center; gap:6px; text-transform:none; font-size:12px; }
+    .filters label.inline input { width:auto; min-height:0; }
+    .count { color:var(--muted); font-size:12px; font-weight:600; margin:4px 0 10px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px; }
+    .pcard { position:relative; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:16px; background:#fff; overflow:hidden; transition:box-shadow .15s, transform .15s; }
+    .pcard:hover { box-shadow:var(--shadow); transform:translateY(-1px); }
+    .pcard.selected { outline:3px solid var(--gold); }
+    .pcard .pic { position:relative; height:210px; background:#f4ead8; cursor:pointer; }
+    .pcard .pic img, .avatar img { width:100%; height:100%; object-fit:cover; object-position:top; }
+    .pcard .pic .tag { position:absolute; left:8px; top:8px; display:flex; gap:4px; flex-wrap:wrap; }
+    .pcard .pick { position:absolute; right:8px; bottom:8px; display:flex; align-items:center; gap:4px; padding:4px 8px; border-radius:99px; background:#fffe; font-size:11px; font-weight:700; box-shadow:0 1px 4px #0002; }
+    .pcard .pick input { width:16px; min-height:0; }
+    .pcard .body { flex:1; padding:10px 12px; cursor:pointer; }
+    .pcard h3 { margin:0; font-size:15px; } .pcard .line { color:var(--muted); font-size:12px; margin-top:2px; }
+    .pcard .acts { display:flex; gap:6px; padding:0 12px 12px; }
+    .pcard .acts .btn { flex:1; }
+    .initial { display:grid; place-items:center; width:100%; height:100%; font-size:54px; font-weight:800; color:#fff; }
+    .initial.groom { background:linear-gradient(135deg, #2b6cb0, var(--groom)); } .initial.bride { background:linear-gradient(135deg, #d0508f, var(--bride)); }
+    .chip { display:inline-block; padding:2px 8px; border-radius:99px; background:#f1e6d2; color:#5b4636; font-size:11px; font-weight:700; white-space:nowrap; }
+    .chip.groom { background:#e3ecfa; color:var(--groom); } .chip.bride { background:#fbe4f0; color:var(--bride); }
+    .chip.pending { background:#fff1c2; color:#8a5a00; } .chip.active { background:#dff3e4; color:var(--good); } .chip.on_hold { background:#eceff3; color:#4b5563; }
+    .chip.engaged { background:#efe3ff; color:#6b21a8; } .chip.married { background:#fde7d9; color:#9a3412; } .chip.rejected { background:#fde2e1; color:var(--bad); }
+    .chip.warn { background:#fff1c2; color:#8a5a00; } .chip.bad { background:#fde2e1; color:var(--bad); } .chip.ok { background:#dff3e4; color:var(--good); }
+    .chip.code { background:#2b1a12; color:#ffe3a3; letter-spacing:.03em; }
+    .more { display:flex; justify-content:center; margin:16px 0; }
+    .empty { padding:40px 16px; border:1px dashed var(--line); border-radius:16px; color:var(--muted); text-align:center; background:#fff; }
+    .notice { padding:12px 14px; border-radius:12px; background:#fff1c2; } .notice.error { background:#fde2e1; color:var(--bad); }
+    /* drawer + modal */
+    .shade { position:fixed; inset:0; z-index:40; background:#1d120c66; }
+    .drawer { position:fixed; top:0; right:0; bottom:0; z-index:41; width:min(720px, 100%); overflow-y:auto; background:var(--bg); box-shadow:-10px 0 40px #0003; }
+    .drawer-head { position:sticky; top:0; z-index:2; display:flex; gap:10px; align-items:center; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--line); background:#fff; }
+    .drawer-head h2 { margin:0; font-size:17px; } .drawer-body { padding:16px; }
+    .x { width:36px; height:36px; border:1px solid var(--line); border-radius:50%; background:#fff; font-size:18px; }
+    .gallery { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
+    .gallery figure { position:relative; flex:none; width:150px; height:200px; margin:0; border-radius:12px; overflow:hidden; background:#f4ead8; }
+    .gallery figure.horoscope { width:200px; }
+    .gallery img { width:100%; height:100%; object-fit:cover; cursor:zoom-in; }
+    .gallery .tools { position:absolute; left:4px; right:4px; bottom:4px; display:flex; gap:4px; justify-content:space-between; }
+    .gallery .tools button { padding:2px 8px; border:0; border-radius:99px; background:#000b; color:#fff; font-size:11px; }
+    .gallery .upload { display:grid; place-items:center; flex:none; width:120px; height:200px; border:2px dashed #dccdb3; border-radius:12px; color:var(--muted); font-size:12px; font-weight:700; text-align:center; cursor:pointer; background:#fff; }
+    .gallery .upload input { display:none; }
+    .actions-row { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+    .box { margin-bottom:12px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .box h4 { margin:0 0 8px; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; }
+    dl.kv { display:grid; grid-template-columns:minmax(110px, 38%) 1fr; gap:5px 12px; margin:0; }
+    dl.kv dt { color:var(--muted); font-size:12px; } dl.kv dd { margin:0; font-weight:600; overflow-wrap:anywhere; white-space:pre-line; }
+    .modal { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:12px; background:#1d120c80; }
+    .modal .sheet { width:min(860px, 100%); max-height:calc(100vh - 24px); overflow-y:auto; border-radius:18px; background:var(--bg); box-shadow:var(--shadow); }
+    .modal .sheet-body { padding:16px; }
+    .modal .sheet-foot { position:sticky; bottom:0; display:flex; gap:8px; justify-content:flex-end; padding:12px 16px; border-top:1px solid var(--line); background:#fff; }
+    fieldset.mt-section { margin:0 0 12px; padding:12px 14px; border:1px solid var(--line); border-radius:14px; background:#fff; min-width:0; }
+    fieldset.mt-section legend { padding:0 6px; font-weight:800; color:var(--kumkum-dark); }
+    .mt-help { margin:0 0 10px; color:var(--muted); font-size:12px; }
+    .mt-grid { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; }
+    .mt-field { grid-column:span 6; display:grid; gap:3px; color:var(--muted); font-size:12px; font-weight:700; }
+    .mt-field.half { grid-column:span 3; } .mt-field.third { grid-column:span 2; }
+    .mt-field.check { display:flex; gap:8px; align-items:center; } .mt-field.check input { width:18px; min-height:0; }
+    .mt-field small { font-weight:500; } .mt-field small.warn { color:var(--mid); } .mt-field > span b { color:var(--kumkum); }
+    .mt-choice { display:flex; gap:8px; } .mt-choice label { flex:1; position:relative; }
+    .mt-choice input { position:absolute; opacity:0; inset:0; }
+    .mt-choice span { display:block; padding:10px; border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); text-align:center; font-weight:700; cursor:pointer; }
+    .mt-choice input:checked + span { border-color:var(--kumkum); background:#fff0ec; }
+    .form-error { min-height:18px; margin:0; color:var(--bad); font-weight:700; flex:1; align-self:center; }
+    /* match maker */
+    .mm { display:grid; grid-template-columns:minmax(300px, 400px) 1fr; gap:14px; align-items:start; }
+    .picker { position:relative; }
+    .suggest { position:absolute; left:0; right:0; top:100%; z-index:10; max-height:320px; overflow-y:auto; border:1px solid var(--line); border-radius:12px; background:#fff; box-shadow:var(--shadow); }
+    .suggest button, .rec { display:flex; gap:10px; align-items:center; width:100%; padding:8px 10px; border:0; border-bottom:1px solid #f3eadb; background:#fff; text-align:left; }
+    .suggest button:hover, .rec:hover, .rec.on { background:#fff7e6; }
+    .avatar { flex:none; width:44px; height:44px; border-radius:12px; overflow:hidden; background:#f4ead8; }
+    .avatar .initial { font-size:18px; }
+    .rec .who { flex:1; min-width:0; } .rec .who strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rec .who small { color:var(--muted); font-size:11px; }
+    .score { flex:none; display:grid; place-items:center; width:46px; height:46px; border-radius:50%; font-weight:800; font-size:14px; background:conic-gradient(var(--c) calc(var(--p) * 1%), #efe5d3 0); position:relative; }
+    .score::before { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; }
+    .score span { position:relative; }
+    .score.big { width:120px; height:120px; margin:0 auto; font-size:30px; } .score.big::before { inset:10px; }
+    .reclist { max-height:calc(100vh - 330px); min-height:200px; overflow-y:auto; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .compare-head { display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:center; }
+    .side { display:flex; gap:10px; align-items:center; padding:10px; border:1px solid var(--line); border-radius:14px; background:#fff; cursor:pointer; min-width:0; }
+    .side.right { flex-direction:row-reverse; text-align:right; }
+    .side .avatar { width:72px; height:90px; }
+    .side strong { display:block; } .side small { color:var(--muted); }
+    .verdict { text-align:center; } .verdict b { display:block; margin-top:6px; font-size:13px; }
+    .bars { display:grid; gap:8px; }
+    .bar-row { display:grid; grid-template-columns:150px 1fr 90px; gap:10px; align-items:center; font-size:12px; font-weight:600; }
+    .bar { height:10px; border-radius:99px; background:#efe5d3; overflow:hidden; } .bar i { display:block; height:100%; border-radius:99px; }
+    table.cmp { width:100%; border-collapse:collapse; font-size:13px; }
+    table.cmp th, table.cmp td { padding:7px 8px; border-bottom:1px solid #f3eadb; text-align:left; vertical-align:top; }
+    table.cmp th { color:var(--muted); font-weight:600; width:28%; }
+    .checks { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px; }
+    .check { padding:9px 10px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+    .check.ok { border-color:#bfe3c9; background:#f4fbf6; } .check.no { border-color:#f4c7c3; background:#fff7f6; }
+    .check summary { display:flex; gap:6px; justify-content:space-between; font-weight:700; cursor:pointer; list-style:none; }
+    .check summary::-webkit-details-marker { display:none; }
+    .check p { margin:6px 0 0; color:var(--muted); font-size:12px; }
+    .warns { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+    .warns li { padding:8px 10px; border-radius:10px; background:#fff4d6; font-size:13px; } .warns li.bad { background:#fde2e1; }
+    /* proposals */
+    .board { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(250px, 1fr); gap:10px; overflow-x:auto; padding-bottom:10px; }
+    .col { border:1px solid var(--line); border-radius:14px; background:#f6eedf; min-height:200px; }
+    .col h3 { display:flex; justify-content:space-between; margin:0; padding:10px 12px; font-size:13px; }
+    .col .cards { display:grid; gap:8px; padding:0 8px 10px; }
+    .prop { padding:10px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+    .prop .pair { display:flex; gap:6px; align-items:center; justify-content:space-between; font-weight:700; font-size:13px; }
+    .prop .pair button { border:0; background:none; padding:0; font-weight:700; text-align:left; color:inherit; }
+    .prop small { color:var(--muted); }
+    .prop .row { display:flex; gap:6px; margin-top:8px; } .prop select { min-height:30px; padding:3px 6px; font-size:12px; }
+    /* quick */
+    .quick { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .qgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .qgrid label { display:grid; gap:3px; color:var(--muted); font-size:12px; font-weight:700; } .qgrid .full { grid-column:1 / -1; }
+    .comparebar { position:fixed; left:50%; bottom:16px; z-index:30; display:flex; gap:10px; align-items:center; padding:10px 12px; border-radius:16px; color:#fff; background:#2b1a12; box-shadow:var(--shadow); transform:translateX(-50%); max-width:calc(100% - 24px); }
+    .comparebar span { font-size:12px; }
+    .toast { position:fixed; left:50%; bottom:80px; z-index:60; padding:10px 16px; border-radius:10px; color:#fff; background:#2b1a12; transform:translateX(-50%); font-weight:700; box-shadow:var(--shadow); }
+    .lightbox { position:fixed; inset:0; z-index:70; display:grid; place-items:center; background:#000d; }
+    .lightbox img { max-width:96vw; max-height:92vh; border-radius:8px; }
+    #print-area { display:none; }
+    @media (max-width:900px) { .mm, .quick { grid-template-columns:1fr; } .reclist { max-height:360px; } }
+    @media (max-width:640px) {
+      main { padding:12px 10px 90px; } header.top { position:static; padding:10px 12px; }
+      .mt-field.half, .mt-field.third { grid-column:span 6; }
+      .grid { grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:8px; }
+      .pcard .pic { height:170px; } .pcard .acts { flex-wrap:wrap; } .pcard .acts .btn { flex:1 1 40%; }
+      .compare-head { grid-template-columns:1fr; } .side.right { flex-direction:row; text-align:left; }
+      .bar-row { grid-template-columns:100px 1fr 70px; }
+      .qgrid { grid-template-columns:1fr; }
+    }
+    @media print {
+      body > *:not(#print-area) { display:none !important; }
+      #print-area { display:block; padding:10mm; font-size:12pt; color:#000; }
+      #print-area .bio-head { display:flex; gap:16px; align-items:flex-start; border-bottom:2px solid #7d1410; padding-bottom:8px; margin-bottom:10px; }
+      #print-area img { width:45mm; height:58mm; object-fit:cover; border-radius:4mm; }
+      #print-area table { width:100%; border-collapse:collapse; } #print-area td { padding:3px 6px; border-bottom:1px solid #ddd; vertical-align:top; }
+      #print-area td:first-child { width:35%; color:#555; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div><strong>திருமண தகவல் மையம்</strong> <small>Thirumana Thagaval Maiyam · Broker console</small>
+      <a id="console-link" href="#">Admin console ↗</a><a href="/pages/thirumanam.html" target="_blank" rel="noopener">Public form ↗</a><button class="link" id="copy-form-link" type="button">Copy form link</button></div>
+    <span id="whoami" style="font-size:12px;opacity:.85"></span>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <main id="content"><p class="notice">Loading…</p></main>
+  <div id="layer"></div>
+  <div id="print-area"></div>
+  <script>
+    const apiBase = '/api/v1';
+    const M = window.Matrimony;
+    const h = M.escapeHtml;
+    const PAGE = 60;
+    const STAGES = [
+      ['suggested', 'Suggested', 'Porutham paathu suggest panniyachu'], ['shared', 'Biodata shared', 'Biodata / photo anuppiyachu'],
+      ['talking', 'Families talking', 'Rendu veetlayum pesuranga'], ['ponnu_paarthal', 'Ponnu paarthal', 'Ponnu paakka poranga / paathachu'],
+      ['nichayam', 'Nichayathartham', 'Nichayam fixed'], ['married', 'Married 🎉', 'Kalyanam mudinjathu'], ['dropped', 'Not proceeding', 'Set aagala']
+    ];
+    const WARN = {
+      rajju: ['bad', 'Rajju porutham illai — most families stop here'],
+      same_star: ['warn', 'Same natchathiram (Eka natchathiram) — confirm with astrologer'],
+      same_gothram: ['bad', 'Same gothram / kootam — usually avoided'],
+      bride_older: ['warn', 'Ponnu vayasu adhigam (bride is older)'],
+      marital_status: ['warn', 'Marital status different (first marriage vs re-marriage)'],
+      chevvai: ['warn', 'Chevvai dosham on one side only'],
+      recheck_jathagam: ['warn', 'Family-entered star differs from calculated star — re-check jathagam'],
+      no_star: ['warn', 'Natchathiram missing — porutham not checked']
+    };
+    const PART = {
+      porutham: ['Porutham (45%)', part => part ? `${part.matched}/${part.total}${part.rajju_ok ? '' : ' · no rajju'}` : 'No star'],
+      age: ['Age gap (20%)', part => part ? `${part.gap} yrs` : '—'],
+      dosham: ['Dosham (10%)', part => part ? (part.label === 'balanced' ? 'Samam' : 'Mismatch') : 'Not known'],
+      location: ['Location (10%)', part => part ? ({ same_district: 'Same district', same_state: 'Same state', same_country: 'Same country', far: 'Far' })[part.label] : 'Not known'],
+      preferences: ['Expectations (15%)', part => part && part.score !== null ? `${part.checks.filter(check => check.ok).length}/${part.checks.length} fit` : 'Not given']
+    };
+    const JATHAGAM = { chevvai: 'Chevvai dosham samam', rahuKetu: 'Rahu-Ketu dosham samam', papa: 'Papa samyam (groom ≥ bride)', dasaSandhi: 'No dasa sandhi (dasa change ≥ 1 yr apart)' };
+    const PREF = { age: 'age range', caste: 'caste', location: 'location', height: 'Groom taller than bride' };
+    const VERDICT = { excellent: ['Uthamam · Excellent match', 'var(--good)'], good: ['Mathimam · Good match', 'var(--mid)'], low: ['Athamam · Low match', 'var(--bad)'] };
+    const DEFAULT_FILTERS = { q: '', gender: 'all', status: 'active', ageMin: '', ageMax: '', star: '', rasi: '', caste: '', district: '', marital: '', chevvai: '', employment: '', education: '', incomeMin: '', photo: false, feeDue: false, sort: 'newest' };
+
+    let authClient = null;
+    let profiles = [], byId = new Map(), proposals = [];
+    let view = 'profiles', shown = PAGE, showFilters = false;
+    let filters = { ...DEFAULT_FILTERS };
+    let picked = { bride: null, groom: null };
+    let mm = { base: null, other: null, recs: null, recFilters: { minScore: 0, rajju: false, caste: false, hideWarn: false }, lang: 'ta', detail: null };
+    let quickResult = null;
+
+    const $ = selector => document.querySelector(selector);
+    const layer = () => $('#layer');
+    function toast(text) {
+      const element = document.createElement('div');
+      element.className = 'toast'; element.textContent = text;
+      document.body.append(element);
+      setTimeout(() => element.remove(), 2600);
+    }
+    async function token() { return (await authClient.auth.getSession()).data.session?.access_token; }
+    async function api(path, { method = 'GET', body } = {}) {
+      // Fresh token every call: this page stays open all day and Supabase refreshes the session itself.
+      const auth = await token();
+      const response = await fetch(`${apiBase}/admin/matrimony${path}`, {
+        method, headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+      if (response.status === 204) return null;
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = Array.isArray(data.detail) ? data.detail.map(item => `${item.loc?.slice(-1)[0] || ''}: ${String(item.msg || '').replace(/^Value error, /, '')}`).join(' · ') : data.detail;
+        throw new Error(response.status === 403 ? 'This account is not a platform admin.' : detail || `Request failed (${response.status})`);
+      }
+      return data;
+    }
+
+    // Photos are private: fetched with the admin token and shown from blob URLs.
+    const photoCache = new Map();
+    function photoUrl(id, size) {
+      const key = `${id}:${size}`;
+      if (!photoCache.has(key)) {
+        photoCache.set(key, (async () => {
+          const response = await fetch(`${apiBase}/admin/matrimony/photos/${id}?size=${size}`, { headers: { Authorization: `Bearer ${await token()}` } });
+          if (!response.ok) { photoCache.delete(key); throw new Error('photo'); }
+          return URL.createObjectURL(await response.blob());
+        })());
+      }
+      return photoCache.get(key);
+    }
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) { observer.unobserve(entry.target); loadPhoto(entry.target); }
+    }, { rootMargin: '300px' }) : null;
+    function loadPhoto(img) { photoUrl(img.dataset.photo, img.dataset.size || 'thumb').then(url => { img.src = url; }).catch(() => { img.alt = 'Photo unavailable'; }); }
+    function hydrate(root = document) { root.querySelectorAll('img[data-photo]:not([src])').forEach(img => observer ? observer.observe(img) : loadPhoto(img)); }
+
+    // ---------- formatting ----------
+    const mainPhoto = profile => profile.photos.find(photo => photo.kind === 'photo');
+    const initial = profile => `<div class="initial ${profile.gender}">${h((profile.full_name || '?').trim().charAt(0).toUpperCase())}</div>`;
+    const picture = (profile, size = 'thumb') => { const photo = mainPhoto(profile); return photo ? `<img data-photo="${photo.id}" data-size="${size}" alt="${h(profile.full_name)}">` : initial(profile); };
+    const genderWord = gender => gender === 'groom' ? 'Mappillai' : 'Manapen';
+    const heightText = cm => { if (!cm) return ''; const inches = Math.round(cm / 2.54); return `${Math.floor(inches / 12)}′${inches % 12}″`; };
+    const money = value => value === null || value === undefined ? '' : `₹${Number(value).toLocaleString('en-IN')}`;
+    const timeText = value => { if (!value) return ''; const [hour, minute] = value.split(':').map(Number); return `${(hour % 12) || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`; };
+    const dateText = value => value ? new Date(`${value}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+    const starText = profile => profile.nakshatra === null ? '' : `${M.STARS.en[profile.nakshatra]}${profile.pada ? ` (${profile.pada})` : ''}`;
+    const rasiText = profile => profile.rasi === null ? '' : M.RASIS.en[profile.rasi];
+    const prettyPhone = phone => phone && phone.startsWith('+91') && phone.length === 13 ? `${phone.slice(3, 8)} ${phone.slice(8)}` : phone || '';
+    const waLink = (phone, text = '') => `https://wa.me/${String(phone || '').replace(/\D/g, '')}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+    const statusChip = status => `<span class="chip ${status}">${h(M.LABELS.status[status] || status)}</span>`;
+    const scoreRing = (score, big = false) => { const colour = score >= 75 ? 'var(--good)' : score >= 55 ? 'var(--mid)' : 'var(--bad)'; return `<div class="score${big ? ' big' : ''}" style="--p:${score};--c:${colour}"><span>${score}</span></div>`; };
+    const today = () => new Date().toISOString().slice(0, 10);
+
+    // Same phone with the same date of birth or name usually means a family filled the form twice.
+    function duplicatesOf(profile) {
+      return profiles.filter(other => other.id !== profile.id && other.phone === profile.phone
+        && (other.date_of_birth === profile.date_of_birth || other.full_name.trim().toLowerCase() === profile.full_name.trim().toLowerCase()));
+    }
+
+    // ---------- filtering ----------
+    const squash = value => String(value ?? '').toLowerCase();
+    function haystack(profile) {
+      return [profile.code, profile.full_name, profile.phone, profile.whatsapp, profile.caste, profile.sub_caste, profile.gothram, profile.city, profile.district,
+        profile.native_place, profile.education, profile.occupation, profile.work_location, profile.father_name, profile.mother_name, profile.contact_name,
+        profile.nakshatra !== null ? `${M.STARS.en[profile.nakshatra]} ${M.STARS.ta[profile.nakshatra]}` : '', profile.rasi !== null ? `${M.RASIS.en[profile.rasi]} ${M.RASIS.ta[profile.rasi]}` : ''].map(squash).join(' ');
+    }
+    function visibleProfiles() {
+      const words = squash(filters.q).split(/\s+/).filter(Boolean);
+      const digits = filters.q.replace(/\D/g, '');
+      const list = profiles.filter(profile => {
+        if (filters.gender !== 'all' && profile.gender !== filters.gender) return false;
+        if (filters.status !== 'all' && profile.status !== filters.status) return false;
+        if (filters.ageMin && profile.age < Number(filters.ageMin)) return false;
+        if (filters.ageMax && profile.age > Number(filters.ageMax)) return false;
+        if (filters.star !== '' && profile.nakshatra !== Number(filters.star)) return false;
+        if (filters.rasi !== '' && profile.rasi !== Number(filters.rasi)) return false;
+        if (filters.caste && !squash(`${profile.caste} ${profile.sub_caste}`).includes(squash(filters.caste))) return false;
+        if (filters.district && !squash(`${profile.district} ${profile.city}`).includes(squash(filters.district))) return false;
+        if (filters.marital && profile.marital_status !== filters.marital) return false;
+        if (filters.chevvai && profile.chevvai_dosham !== filters.chevvai) return false;
+        if (filters.employment && profile.employment_type !== filters.employment) return false;
+        if (filters.education && !squash(profile.education).includes(squash(filters.education))) return false;
+        if (filters.incomeMin && (profile.monthly_income || 0) < Number(filters.incomeMin)) return false;
+        if (filters.photo && !mainPhoto(profile)) return false;
+        if (filters.feeDue && (profile.fee_paid || !profile.registration_fee)) return false;
+        if (words.length) {
+          const text = haystack(profile);
+          if (!words.every(word => text.includes(word)) && !(digits.length >= 4 && profile.phone.includes(digits))) return false;
+        }
+        return true;
+      });
+      const sorters = {
+        newest: (a, b) => b.created_at.localeCompare(a.created_at), age: (a, b) => a.age - b.age || a.full_name.localeCompare(b.full_name),
+        name: (a, b) => a.full_name.localeCompare(b.full_name), code: (a, b) => a.profile_no - b.profile_no, updated: (a, b) => b.updated_at.localeCompare(a.updated_at)
+      };
+      return list.sort(sorters[filters.sort] || sorters.newest);
+    }
+
+    // ---------- shell ----------
+    function render() {
+      const pending = profiles.filter(profile => profile.status === 'pending').length;
+      const openProposals = proposals.filter(item => !['married', 'dropped'].includes(item.stage)).length;
+      const tabs = [['profiles', 'Profiles'], ['review', `Review queue${pending ? `<span class="badge">${pending}</span>` : ''}`], ['match', 'Match maker ⚡'],
+        ['proposals', `Proposals${openProposals ? `<span class="badge">${openProposals}</span>` : ''}`], ['quick', 'Quick porutham']];
+      $('#tabs').innerHTML = tabs.map(([key, label]) => `<button type="button" data-view="${key}" class="${view === key ? 'on' : ''}">${label}</button>`).join('');
+      ({ profiles: renderProfiles, review: renderReview, match: renderMatch, proposals: renderProposals, quick: renderQuick })[view]();
+      renderCompareBar();
+      hydrate();
+    }
+    function setView(next) { view = next; window.scrollTo(0, 0); render(); }
+
+    function statsHtml() {
+      const count = (gender, status) => profiles.filter(profile => (!gender || profile.gender === gender) && profile.status === status).length;
+      const married = proposals.filter(item => item.stage === 'married').length;
+      return `<div class="stats">
+        <div class="stat groom"><b>${count('groom', 'active')}</b><span>Active mappillai</span></div>
+        <div class="stat bride"><b>${count('bride', 'active')}</b><span>Active manapen</span></div>
+        <div class="stat alert"><b>${count(null, 'pending')}</b><span>Waiting for review</span></div>
+        <div class="stat"><b>${proposals.filter(item => !['married', 'dropped'].includes(item.stage)).length}</b><span>Proposals in progress</span></div>
+        <div class="stat"><b>${count(null, 'engaged') + married}</b><span>Nichayam + married</span></div>
+      </div>`;
+    }
+
+    // ---------- profiles ----------
+    function select(name, pairs, value, blank = 'Any') {
+      return `<select data-filter="${name}">${blank !== null ? `<option value="">${blank}</option>` : ''}${pairs.map(([key, label]) => `<option value="${h(key)}"${String(value) === String(key) ? ' selected' : ''}>${h(label)}</option>`).join('')}</select>`;
+    }
+    function filtersHtml() {
+      const statusPairs = [['all', 'All statuses'], ...Object.entries(M.LABELS.status)];
+      return `<div class="filters">
+        <label>Status${select('status', statusPairs, filters.status, null)}</label>
+        <label>Age from<input type="number" data-filter="ageMin" min="18" max="80" value="${h(filters.ageMin)}"></label>
+        <label>Age to<input type="number" data-filter="ageMax" min="18" max="80" value="${h(filters.ageMax)}"></label>
+        <label>Natchathiram${select('star', M.STARS.en.map((_, index) => [index, M.starLabel(index)]), filters.star)}</label>
+        <label>Rasi${select('rasi', M.RASIS.en.map((_, index) => [index, M.rasiLabel(index)]), filters.rasi)}</label>
+        <label>Caste<input data-filter="caste" value="${h(filters.caste)}" placeholder="any"></label>
+        <label>District / town<input data-filter="district" value="${h(filters.district)}" placeholder="any"></label>
+        <label>Marital status${select('marital', Object.entries(M.LABELS.marital_status), filters.marital)}</label>
+        <label>Chevvai dosham${select('chevvai', Object.entries(M.LABELS.dosham), filters.chevvai)}</label>
+        <label>Job type${select('employment', Object.entries(M.LABELS.employment_type), filters.employment)}</label>
+        <label>Education<input data-filter="education" value="${h(filters.education)}" placeholder="e.g. B.E"></label>
+        <label>Min income ₹/month<input type="number" data-filter="incomeMin" min="0" step="5000" value="${h(filters.incomeMin)}"></label>
+        <label>Sort${select('sort', [['newest', 'Newest first'], ['updated', 'Recently updated'], ['age', 'Age'], ['name', 'Name'], ['code', 'Profile code']], filters.sort, null)}</label>
+        <label class="inline"><input type="checkbox" data-filter="photo"${filters.photo ? ' checked' : ''}> With photo only</label>
+        <label class="inline"><input type="checkbox" data-filter="feeDue"${filters.feeDue ? ' checked' : ''}> Fee pending</label>
+        <button type="button" class="btn small" data-action="reset-filters">Reset filters</button>
+      </div>`;
+    }
+    function cardHtml(profile) {
+      const isPicked = picked[profile.gender] === profile.id;
+      const dupes = duplicatesOf(profile).length;
+      const line1 = [`${profile.age} yrs`, heightText(profile.height_cm), profile.marital_status !== 'never_married' ? M.LABELS.marital_status[profile.marital_status].split(' · ')[0] : ''].filter(Boolean).join(' · ');
+      const line2 = [starText(profile), rasiText(profile)].filter(Boolean).join(' · ') || 'Star not given';
+      const line3 = [profile.caste, profile.sub_caste].filter(Boolean).join(' – ');
+      const line4 = [profile.education, profile.occupation].filter(Boolean).join(' · ');
+      const line5 = [profile.city || profile.native_place, profile.district].filter(Boolean).join(', ');
+      return `<article class="pcard${isPicked ? ' selected' : ''}" data-id="${profile.id}">
+        <div class="pic" data-action="open">${picture(profile)}
+          <div class="tag"><span class="chip code">${h(profile.code)}</span>${profile.status !== 'active' ? statusChip(profile.status) : ''}${profile.chevvai_dosham === 'yes' ? '<span class="chip warn">Chevvai</span>' : ''}${dupes ? '<span class="chip bad">Duplicate?</span>' : ''}</div>
+          <label class="pick" data-action="pick-label" title="Select to compare"><input type="checkbox" data-action="pick"${isPicked ? ' checked' : ''}> Compare</label>
+        </div>
+        <div class="body" data-action="open">
+          <h3>${h(profile.full_name)} <span class="chip ${profile.gender}">${genderWord(profile.gender)}</span></h3>
+          <div class="line">${h(line1)}</div><div class="line">⭐ ${h(line2)}</div>
+          ${line3 ? `<div class="line">${h(line3)}</div>` : ''}${line4 ? `<div class="line">🎓 ${h(line4)}</div>` : ''}${line5 ? `<div class="line">📍 ${h(line5)}</div>` : ''}
+          ${profile.horoscope_mismatch ? '<div class="line" style="color:var(--mid)">⚠ Star differs from calculation</div>' : ''}
+        </div>
+        <div class="acts"><button type="button" class="btn small primary" data-action="matches">⚡ Matches</button><button type="button" class="btn small" data-action="open">View</button></div>
+      </article>`;
+    }
+    function renderProfiles() {
+      const list = visibleProfiles();
+      $('#content').innerHTML = `${statsHtml()}
+        <div class="toolbar">
+          <div class="search"><input id="q" type="search" placeholder="Search name, code (TM1001), phone, caste, town, job, star…" value="${h(filters.q)}"></div>
+          <div class="seg" role="group" aria-label="Gender">${[['all', 'All'], ['groom', 'Mappillai'], ['bride', 'Manapen']].map(([key, label]) => `<button type="button" data-gender="${key}" class="${filters.gender === key ? 'on' : ''}">${label}</button>`).join('')}</div>
+          <button type="button" class="btn" data-action="toggle-filters">⚙ Filters${activeFilterCount() ? ` (${activeFilterCount()})` : ''}</button>
+          <button type="button" class="btn" data-action="export">⬇ CSV</button>
+          <button type="button" class="btn primary" data-action="add">+ Add profile</button>
+        </div>
+        ${showFilters ? filtersHtml() : ''}
+        <div id="results">${resultsHtml(list)}</div>`;
+    }
+    function resultsHtml(list) {
+      return `<p class="count">${list.length} profile${list.length === 1 ? '' : 's'}${filters.status !== 'all' ? ` · ${h(M.LABELS.status[filters.status])}` : ''}</p>
+        ${list.length ? `<div class="grid">${list.slice(0, shown).map(cardHtml).join('')}</div>` : `<div class="empty">No profiles match. ${profiles.length ? 'Try clearing filters or set Status to “All statuses”.' : 'Add the first profile or share the public form link with families.'}</div>`}
+        ${list.length > shown ? `<div class="more"><button type="button" class="btn" data-action="more">Show more (${list.length - shown} left)</button></div>` : ''}`;
+    }
+    function activeFilterCount() {
+      return Object.entries(filters).filter(([key, value]) => !['q', 'gender', 'sort'].includes(key) && value !== DEFAULT_FILTERS[key]).length;
+    }
+
+    // ---------- review queue ----------
+    function renderReview() {
+      const pending = profiles.filter(profile => profile.status === 'pending').sort((a, b) => a.created_at.localeCompare(b.created_at));
+      $('#content').innerHTML = `<div class="toolbar"><h2 style="margin:0;flex:1;font-size:18px">Review queue · ${pending.length} waiting</h2>
+          <button type="button" class="btn" id="copy-form-link-2">🔗 Copy form link for families</button></div>
+        <p class="count">Call the family, check details and photos, then verify. Only verified (Active) profiles appear in recommendations.</p>
+        ${pending.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">${pending.map(profile => {
+          const dupes = duplicatesOf(profile);
+          return `<article class="pcard" data-id="${profile.id}">
+            <div class="body" data-action="open" style="display:flex;gap:12px">
+              <div class="avatar" style="width:86px;height:110px">${picture(profile)}</div>
+              <div style="min-width:0"><h3>${h(profile.full_name)}</h3>
+                <div class="line"><span class="chip code">${h(profile.code)}</span> <span class="chip ${profile.gender}">${genderWord(profile.gender)}</span> ${profile.age} yrs</div>
+                <div class="line">⭐ ${h([starText(profile), rasiText(profile)].filter(Boolean).join(' · ') || 'Star not given')}</div>
+                <div class="line">${h([profile.caste, profile.education, profile.city || profile.district].filter(Boolean).join(' · '))}</div>
+                <div class="line">📞 ${h(prettyPhone(profile.phone))} ${profile.contact_name ? `· ${h(profile.contact_name)}${profile.contact_relation ? ` (${h(profile.contact_relation)})` : ''}` : ''}</div>
+                <div class="line">${profile.photos.filter(photo => photo.kind === 'photo').length} photo(s) · ${profile.source === 'web_form' ? 'Web form' : 'Office'} · ${dateText(profile.created_at.slice(0, 10))}</div>
+                ${dupes.length ? `<div class="line" style="color:var(--bad);font-weight:700">⚠ Possible duplicate of ${dupes.map(item => h(item.code)).join(', ')}</div>` : ''}
+                ${profile.horoscope_mismatch ? '<div class="line" style="color:var(--mid)">⚠ Family star differs from calculated star</div>' : ''}
+              </div>
+            </div>
+            <div class="acts"><button type="button" class="btn small good" data-status="active">✓ Verify</button><button type="button" class="btn small" data-status="on_hold">Hold</button>
+              <button type="button" class="btn small danger" data-status="rejected">Reject</button><a class="btn small" href="tel:${h(profile.phone)}">📞</a><a class="btn small" target="_blank" rel="noopener" href="${h(waLink(profile.whatsapp || profile.phone, `Vanakkam, RightConnect Thirumana Thagaval Maiyam-la irundhu pesurom. Ungal profile ${profile.code} verify panna call pannalama?`))}">WhatsApp</a></div>
+          </article>`;
+        }).join('')}</div>` : '<div class="empty">🎉 No profiles waiting. New web-form registrations appear here.</div>'}`;
+    }
+
+    async function changeStatus(id, status) {
+      const profile = byId.get(id);
+      let note = null;
+      if (status === 'rejected') {
+        note = prompt(`Reason for rejecting ${profile.code} (kept in private notes):`, '');
+        if (note === null) return;
+        note = `Rejected: ${note || 'no reason given'}`;
+      }
+      if (status === 'active' && profile.status === 'pending') note = 'Verified';
+      try {
+        upsert(await api(`/profiles/${id}/status`, { method: 'POST', body: { status, note } }));
+        toast(status === 'active' ? `${profile.code} verified ✓` : `${profile.code}: ${M.LABELS.status[status]}`);
+        render();
+        if ($('.drawer')) openProfile(id);
+      } catch (error) { toast(error.message); }
+    }
+    function upsert(profile) {
+      const index = profiles.findIndex(item => item.id === profile.id);
+      if (index >= 0) profiles[index] = profile; else profiles.unshift(profile);
+      byId.set(profile.id, profile);
+    }
+
+    // ---------- profile drawer ----------
+    function kv(rows) {
+      const filled = rows.filter(([, value]) => value !== null && value !== undefined && value !== '');
+      return filled.length ? `<dl class="kv">${filled.map(([key, value]) => `<dt>${h(key)}</dt><dd>${h(value)}</dd>`).join('')}</dl>` : '<p class="count">Not given</p>';
+    }
+    function details(profile) {
+      return {
+        Personal: [['Gender', M.LABELS.gender[profile.gender]], ['Date of birth', `${dateText(profile.date_of_birth)} (${profile.age} yrs)`], ['Height', profile.height_cm ? `${profile.height_cm} cm (${heightText(profile.height_cm)})` : ''],
+          ['Marital status', M.LABELS.marital_status[profile.marital_status]], ['Religion', profile.religion], ['Caste', [profile.caste, profile.sub_caste].filter(Boolean).join(' – ')],
+          ['Gothram / Kootam', profile.gothram], ['Kula deivam', profile.kula_deivam], ['Mother tongue', profile.mother_tongue]],
+        Jathagam: [['Birth time', timeText(profile.birth_time)], ['Birth place', profile.birth_place], ['Natchathiram', profile.nakshatra !== null ? `${M.starLabel(profile.nakshatra)}${profile.pada ? ` · Paadham ${profile.pada}` : ''}` : ''],
+          ['Rasi', M.rasiLabel(profile.rasi)], ['Lagnam', M.rasiLabel(profile.lagnam)], ['Chevvai dosham', M.LABELS.dosham[profile.chevvai_dosham]], ['Rahu-Ketu dosham', M.LABELS.dosham[profile.rahu_ketu_dosham]],
+          ['Source', profile.horoscope_source === 'computed' ? 'Calculated from birth details' : profile.horoscope_source === 'family' ? `From family jathagam${profile.horoscope_mismatch ? ' ⚠ differs from calculation' : ''}` : '']],
+        'Education & job': [['Education', profile.education], ['Job', profile.occupation], ['Job type', M.LABELS.employment_type[profile.employment_type]], ['Monthly income', money(profile.monthly_income)], ['Work location', profile.work_location]],
+        Family: [['Father', [profile.father_name, profile.father_occupation].filter(Boolean).join(' · ')], ['Mother', [profile.mother_name, profile.mother_occupation].filter(Boolean).join(' · ')],
+          ['Siblings', profile.siblings], ['Family type', M.LABELS.family_type[profile.family_type]], ['Native place', profile.native_place], ['Living in', [profile.city, profile.district, profile.state, profile.country].filter(Boolean).join(', ')], ['Property', profile.assets]],
+        Expectations: [['Partner age', profile.pref_age_min || profile.pref_age_max ? `${profile.pref_age_min || '?'} – ${profile.pref_age_max || '?'} yrs` : ''], ['Caste', profile.pref_castes], ['Location', profile.pref_locations], ['Other', profile.expectations], ['About', profile.about]],
+        Contact: [['Contact', [profile.contact_name, profile.contact_relation && `(${profile.contact_relation})`].filter(Boolean).join(' ')], ['Mobile', prettyPhone(profile.phone)], ['WhatsApp', prettyPhone(profile.whatsapp)], ['Email', profile.email]],
+        Office: [['Registered', `${dateText(profile.created_at.slice(0, 10))} via ${profile.source === 'web_form' ? 'web form' : 'office'}`], ['Verified', profile.reviewed_at ? dateText(profile.reviewed_at.slice(0, 10)) : ''],
+          ['Fee', profile.registration_fee ? `${money(profile.registration_fee)} · ${profile.fee_paid ? 'Paid ✓' : 'Pending'}` : ''], ['Notes', profile.admin_notes]]
+      };
+    }
+    function galleryHtml(profile) {
+      const item = photo => `<figure class="${photo.kind}"><img data-photo="${photo.id}" data-size="full" data-action="zoom" alt="${photo.kind}">
+        <div class="tools">${photo.kind === 'photo' && photo !== mainPhoto(profile) ? `<button type="button" data-photo-main="${photo.id}">★ Main</button>` : `<span></span>`}<button type="button" data-photo-delete="${photo.id}">🗑</button></div></figure>`;
+      return `<div class="gallery">${profile.photos.map(item).join('')}
+        <label class="upload">📷<br>Add photos<input type="file" accept="image/*" multiple data-upload="photo"></label>
+        <label class="upload">📜<br>Add jathagam<input type="file" accept="image/*" multiple data-upload="horoscope"></label></div>`;
+    }
+    function openProfile(id) {
+      const profile = byId.get(id);
+      if (!profile) return;
+      const mine = proposals.filter(item => item.bride_id === id || item.groom_id === id);
+      const statusOptions = Object.entries(M.LABELS.status).map(([key, label]) => `<option value="${key}"${key === profile.status ? ' selected' : ''}>${h(label)}</option>`).join('');
+      layer().innerHTML = `<div class="shade" data-close></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="${h(profile.full_name)}" data-id="${id}">
+        <div class="drawer-head"><div><h2>${h(profile.full_name)}</h2><span class="chip code">${h(profile.code)}</span> <span class="chip ${profile.gender}">${genderWord(profile.gender)}</span> ${statusChip(profile.status)}</div><button type="button" class="x" data-close aria-label="Close">×</button></div>
+        <div class="drawer-body">
+          ${galleryHtml(profile)}
+          <div class="actions-row">
+            ${profile.status === 'pending' ? '<button type="button" class="btn good" data-status="active">✓ Verify</button>' : ''}
+            <button type="button" class="btn primary" data-action="matches">⚡ Find matches</button>
+            <button type="button" class="btn" data-action="edit">✏️ Edit</button>
+            <button type="button" class="btn" data-action="biodata">📋 Copy biodata</button>
+            <button type="button" class="btn" data-action="print">🖨 Print</button>
+            <a class="btn" href="tel:${h(profile.phone)}">📞 Call</a>
+            <a class="btn" target="_blank" rel="noopener" href="${h(waLink(profile.whatsapp || profile.phone))}">WhatsApp</a>
+            <label class="btn" style="gap:6px">Status <select data-action="status" style="min-height:28px;padding:2px 6px;width:auto">${statusOptions}</select></label>
+          </div>
+          ${duplicatesOf(profile).length ? `<p class="notice error">Possible duplicate of ${duplicatesOf(profile).map(item => `<a href="#" data-open="${item.id}">${h(item.code)} ${h(item.full_name)}</a>`).join(', ')} (same phone).</p>` : ''}
+          ${Object.entries(details(profile)).map(([title, rows]) => `<div class="box"><h4>${h(title)}</h4>${kv(rows)}</div>`).join('')}
+          <div class="box"><h4>Proposals (${mine.length})</h4>${mine.length ? mine.map(item => { const other = byId.get(item.bride_id === id ? item.groom_id : item.bride_id); return `<div class="line" style="margin:4px 0"><a href="#" data-compare="${item.bride_id}|${item.groom_id}">${h(other ? `${other.code} ${other.full_name}` : 'Removed profile')}</a> · ${h(STAGES.find(stage => stage[0] === item.stage)[1])}${item.score !== null ? ` · ${item.score}%` : ''}</div>`; }).join('') : '<p class="count">None yet. Use Find matches.</p>'}</div>
+          <div class="actions-row"><button type="button" class="btn danger" data-action="delete">Delete profile</button></div>
+        </div></aside>`;
+      hydrate(layer());
+    }
+    function closeLayer() { layer().innerHTML = ''; }
+
+    async function uploadPhotos(id, files, kind) {
+      let done = 0;
+      for (const file of files) {
+        try {
+          const photo = await M.preparePhoto(file, kind);
+          await api(`/profiles/${id}/photos`, { method: 'POST', body: { kind, data: photo.data, thumb: photo.thumb } });
+          done += 1;
+        } catch (error) { toast(error.message); }
+      }
+      if (done) { toast(`${done} uploaded`); await refreshProfile(id); }
+    }
+    async function refreshProfile(id) {
+      await reload();
+      render();
+      openProfile(id);
+    }
+
+    // WhatsApp-ready biodata. Family phone numbers are left out on purpose: contact goes through the bureau.
+    function biodataText(profile) {
+      const line = (label, value) => value ? `${label}: ${value}\n` : '';
+      return `*RightConnect Thirumana Thagaval Maiyam*\n*${profile.code}* · ${genderWord(profile.gender)}\n\n`
+        + line('Name', profile.full_name) + line('Age', `${profile.age} yrs${profile.height_cm ? ` · Height ${heightText(profile.height_cm)}` : ''}`)
+        + line('Date of birth', `${dateText(profile.date_of_birth)}${profile.birth_time ? ` · ${timeText(profile.birth_time)}` : ''}`) + line('Birth place', profile.birth_place)
+        + line('Natchathiram', profile.nakshatra !== null ? `${M.STARS.en[profile.nakshatra]} (${M.STARS.ta[profile.nakshatra]})${profile.pada ? ` – ${profile.pada}` : ''}` : '')
+        + line('Rasi', profile.rasi !== null ? `${M.RASIS.en[profile.rasi]} (${M.RASIS.ta[profile.rasi]})` : '') + line('Lagnam', profile.lagnam !== null ? M.RASIS.en[profile.lagnam] : '')
+        + line('Chevvai dosham', profile.chevvai_dosham === 'unknown' ? '' : profile.chevvai_dosham === 'yes' ? 'Yes' : 'No')
+        + line('Marital status', profile.marital_status !== 'never_married' ? M.LABELS.marital_status[profile.marital_status].split(' · ')[0] : '')
+        + line('Religion / Caste', [profile.religion, profile.caste, profile.sub_caste].filter(Boolean).join(' · ')) + line('Gothram / Kootam', profile.gothram) + line('Kula deivam', profile.kula_deivam)
+        + line('Education', profile.education) + line('Job', [profile.occupation, profile.work_location].filter(Boolean).join(', ')) + line('Income', profile.monthly_income ? `${money(profile.monthly_income)} / month` : '')
+        + line('Father', [profile.father_name, profile.father_occupation].filter(Boolean).join(' – ')) + line('Mother', [profile.mother_name, profile.mother_occupation].filter(Boolean).join(' – '))
+        + line('Siblings', profile.siblings) + line('Native', profile.native_place) + line('Living in', [profile.city, profile.district].filter(Boolean).join(', ')) + line('Property', profile.assets)
+        + line('Expectations', [profile.pref_age_min || profile.pref_age_max ? `Age ${profile.pref_age_min || ''}–${profile.pref_age_max || ''}` : '', profile.pref_castes, profile.pref_locations, profile.expectations].filter(Boolean).join(' · '))
+        + `\nMore details & contact: RightConnect Thirumana Thagaval Maiyam (quote ${profile.code})`;
+    }
+    async function copyText(text, done = 'Copied') {
+      try { await navigator.clipboard.writeText(text); toast(done); }
+      catch { prompt('Copy this text:', text); }
+    }
+    async function printBiodata(profile) {
+      const photo = mainPhoto(profile);
+      const src = photo ? await photoUrl(photo.id, 'full').catch(() => '') : '';
+      const rows = Object.entries(details(profile)).filter(([title]) => !['Contact', 'Office'].includes(title))
+        .flatMap(([, list]) => list).filter(([, value]) => value);
+      $('#print-area').innerHTML = `<div class="bio-head">${src ? `<img src="${src}" alt="">` : ''}<div><div style="color:#7d1410;font-weight:700">RightConnect · திருமண தகவல் மையம்</div>
+        <h1 style="margin:4px 0">${h(profile.full_name)}</h1><div>${h(profile.code)} · ${genderWord(profile.gender)} · ${profile.age} yrs</div></div></div>
+        <table>${rows.map(([key, value]) => `<tr><td>${h(key)}</td><td>${h(value)}</td></tr>`).join('')}</table>
+        <p style="margin-top:10px;color:#555">Contact the bureau quoting ${h(profile.code)}.</p>`;
+      const image = $('#print-area img');
+      if (image && !image.complete) await new Promise(resolve => { image.onload = image.onerror = resolve; });
+      window.print();
+    }
+
+    // ---------- add / edit ----------
+    function openEditor(profile = null, gender = null) {
+      const creating = !profile;
+      const values = profile ? { ...profile } : { gender: gender || (filters.gender !== 'all' ? filters.gender : '') };
+      layer().innerHTML = `<div class="modal" role="dialog" aria-modal="true"><form class="sheet" id="editor" novalidate>
+        <div class="drawer-head"><h2>${creating ? 'Add profile' : `Edit ${h(profile.code)} · ${h(profile.full_name)}`}</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+        <div class="sheet-body" id="editor-fields"></div>
+        <div class="sheet-foot"><p class="form-error" id="editor-error"></p><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary">${creating ? 'Save profile' : 'Save changes'}</button></div>
+      </form></div>`;
+      M.renderForm($('#editor-fields'), { values, admin: true, creating });
+      const form = $('#editor');
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const invalid = [...form.querySelectorAll('input, select, textarea')].find(element => !element.checkValidity());
+        if (invalid) { $('#editor-error').textContent = `Check: ${invalid.closest('.mt-field')?.querySelector('span')?.textContent || invalid.name}`; invalid.focus(); return; }
+        const body = M.readForm(form);
+        if (!creating) delete body.status;
+        const button = form.querySelector('button[type=submit]');
+        button.disabled = true;
+        try {
+          const saved = await api(creating ? '/profiles' : `/profiles/${profile.id}`, { method: creating ? 'POST' : 'PUT', body });
+          upsert(saved);
+          toast(creating ? `${saved.code} added` : 'Saved');
+          if (saved.horoscope_mismatch) toast('⚠ Family star differs from the calculated star — please re-check the jathagam.');
+          render(); openProfile(saved.id);
+        } catch (error) { $('#editor-error').textContent = error.message; }
+        finally { button.disabled = false; }
+      });
+    }
+
+    // ---------- match maker ----------
+    function personLine(profile) {
+      return [`${profile.age} yrs`, starText(profile), profile.caste, profile.city || profile.district].filter(Boolean).join(' · ');
+    }
+    function suggestionsHtml(text) {
+      const words = squash(text).split(/\s+/).filter(Boolean);
+      const matches = profiles.filter(profile => !['rejected', 'married'].includes(profile.status) && words.every(word => haystack(profile).includes(word))).slice(0, 30);
+      return matches.map(profile => `<button type="button" data-base="${profile.id}"><div class="avatar">${picture(profile)}</div><div class="who" style="flex:1;min-width:0"><strong>${h(profile.code)} · ${h(profile.full_name)}</strong><small>${genderWord(profile.gender)} · ${h(personLine(profile))}</small></div></button>`).join('') || '<p class="count" style="padding:8px">No match</p>';
+    }
+    async function setBase(id, other = null) {
+      mm = { ...mm, base: id, other, recs: null, detail: null };
+      view = 'match'; render();
+      try { mm.recs = await api(`/profiles/${id}/matches?limit=500`); } catch (error) { mm.recs = []; toast(error.message); }
+      if (mm.base === id) render();
+      if (other) loadDetail();
+    }
+    async function loadDetail() {
+      const key = `${mm.base}|${mm.other}|${mm.lang}`;
+      if (!mm.base || !mm.other || mm.detail?.key === key) return;
+      mm.detail = { key, data: null };
+      try { mm.detail.data = await api(`/match?a=${mm.base}&b=${mm.other}&language=${mm.lang}`); }
+      catch (error) { mm.detail.error = error.message; }
+      if (mm.detail?.key === key && view === 'match') render();
+    }
+    function visibleRecs() {
+      const base = byId.get(mm.base);
+      return (mm.recs || []).filter(rec => {
+        const other = byId.get(rec.id);
+        if (!other || rec.score < mm.recFilters.minScore) return false;
+        if (mm.recFilters.rajju && rec.rajju_ok === false) return false;
+        if (mm.recFilters.caste && squash(other.caste) !== squash(base.caste)) return false;
+        if (mm.recFilters.hideWarn && rec.warnings.some(warning => WARN[warning]?.[0] === 'bad')) return false;
+        return true;
+      });
+    }
+    function renderMatch() {
+      const base = byId.get(mm.base);
+      const recs = visibleRecs();
+      const left = `<div class="box"><h4>1 · Choose mappillai or manapen</h4>
+          <div class="picker"><input id="mm-search" type="search" placeholder="Search name, code, phone…" autocomplete="off"><div class="suggest" id="mm-suggest" hidden></div></div>
+          ${base ? `<div class="side" style="margin-top:10px" data-open="${base.id}"><div class="avatar">${picture(base)}</div><div style="min-width:0"><strong>${h(base.code)} · ${h(base.full_name)}</strong><small>${genderWord(base.gender)} · ${h(personLine(base))}</small></div></div>` : ''}
+        </div>
+        ${base ? `<div class="box"><h4>2 · Best ${base.gender === 'bride' ? 'mappillai' : 'manapen'} matches</h4>
+          <div class="toolbar" style="margin:0 0 8px">
+            <select id="rec-min" style="width:auto">${[[0, 'Any score'], [50, '50+'], [60, '60+'], [75, '75+ only']].map(([value, label]) => `<option value="${value}"${mm.recFilters.minScore === value ? ' selected' : ''}>${label}</option>`).join('')}</select>
+            <label class="chip"><input type="checkbox" data-rec-filter="rajju"${mm.recFilters.rajju ? ' checked' : ''} style="width:auto;min-height:0"> Rajju ok</label>
+            <label class="chip"><input type="checkbox" data-rec-filter="caste"${mm.recFilters.caste ? ' checked' : ''} style="width:auto;min-height:0"> Same caste</label>
+            <label class="chip"><input type="checkbox" data-rec-filter="hideWarn"${mm.recFilters.hideWarn ? ' checked' : ''} style="width:auto;min-height:0"> Hide red flags</label>
+          </div>
+          <div class="reclist">${mm.recs === null ? '<p class="count" style="padding:12px">Checking porutham with every active profile…</p>' : recs.length ? recs.map(rec => {
+            const other = byId.get(rec.id);
+            const bad = rec.warnings.filter(warning => WARN[warning]?.[0] === 'bad').length;
+            return `<button type="button" class="rec${mm.other === rec.id ? ' on' : ''}" data-rec="${rec.id}"><div class="avatar">${picture(other)}</div>
+              <div class="who"><strong>${h(other.code)} · ${h(other.full_name)}</strong><small>${h(personLine(other))}</small><br>
+              ${rec.porutham ? `<span class="chip ${rec.rajju_ok ? 'ok' : 'bad'}">${h(rec.porutham)} porutham</span>` : '<span class="chip warn">No star</span>'} <span class="chip">${rec.age_gap > 0 ? '+' : ''}${rec.age_gap} yrs</span>${bad ? ` <span class="chip bad">${bad} red flag</span>` : ''}</div>
+              ${scoreRing(rec.score)}</button>`;
+          }).join('') : '<p class="count" style="padding:12px">No active profiles match these filters.</p>'}</div>
+          <p class="count">${recs.length} of ${(mm.recs || []).length} active ${base.gender === 'bride' ? 'mappillai' : 'manapen'} · score = porutham 45%, age 20%, dosham 10%, location 10%, expectations 15%</p>
+        </div>` : '<div class="empty">Pick a profile to see ranked matches, or tick “Compare” on one mappillai and one manapen in Profiles.</div>'}`;
+      let right = '<div class="empty">Select a match from the list to see full porutham, age gap, location and jathagam comparison.</div>';
+      if (base && mm.other) {
+        const detail = mm.detail;
+        right = !detail || (!detail.data && !detail.error) ? '<div class="empty">Checking porutham…</div>' : detail.error ? `<p class="notice error">${h(detail.error)}</p>` : compareHtml(detail.data);
+      }
+      $('#content').innerHTML = `<div class="mm"><div>${left}</div><div id="mm-detail">${right}</div></div>`;
+      loadDetail();
+    }
+
+    function compareHtml(data) {
+      const bride = byId.get(data.bride_id), groom = byId.get(data.groom_id);
+      const result = data.match;
+      const [verdictText, colour] = VERDICT[result.verdict];
+      const side = (profile, right = false) => `<div class="side${right ? ' right' : ''}" data-open="${profile.id}"><div class="avatar">${picture(profile)}</div><div style="min-width:0"><strong>${h(profile.full_name)}</strong><small>${h(profile.code)} · ${genderWord(profile.gender)}<br>${h(personLine(profile))}</small></div></div>`;
+      const rows = [
+        ['Age', `${bride.age} yrs`, `${groom.age} yrs`], ['Date / time of birth', `${dateText(bride.date_of_birth)} ${timeText(bride.birth_time)}`, `${dateText(groom.date_of_birth)} ${timeText(groom.birth_time)}`],
+        ['Height', heightText(bride.height_cm), heightText(groom.height_cm)], ['Natchathiram', M.starLabel(bride.nakshatra), M.starLabel(groom.nakshatra)],
+        ['Rasi', M.rasiLabel(bride.rasi), M.rasiLabel(groom.rasi)], ['Lagnam', M.rasiLabel(bride.lagnam), M.rasiLabel(groom.lagnam)],
+        ['Chevvai dosham', M.LABELS.dosham[bride.chevvai_dosham], M.LABELS.dosham[groom.chevvai_dosham]], ['Rahu-Ketu dosham', M.LABELS.dosham[bride.rahu_ketu_dosham], M.LABELS.dosham[groom.rahu_ketu_dosham]],
+        ['Caste', [bride.caste, bride.sub_caste].filter(Boolean).join(' – '), [groom.caste, groom.sub_caste].filter(Boolean).join(' – ')], ['Gothram / Kootam', bride.gothram, groom.gothram],
+        ['Education', bride.education, groom.education], ['Job · income', [bride.occupation, money(bride.monthly_income)].filter(Boolean).join(' · '), [groom.occupation, money(groom.monthly_income)].filter(Boolean).join(' · ')],
+        ['Living in', [bride.city, bride.district].filter(Boolean).join(', '), [groom.city, groom.district].filter(Boolean).join(', ')], ['Native', bride.native_place, groom.native_place],
+        ['Marital status', M.LABELS.marital_status[bride.marital_status], M.LABELS.marital_status[groom.marital_status]],
+        ['Expects age', bride.pref_age_min || bride.pref_age_max ? `${bride.pref_age_min || '?'}–${bride.pref_age_max || '?'}` : '', groom.pref_age_min || groom.pref_age_max ? `${groom.pref_age_min || '?'}–${groom.pref_age_max || '?'}` : '']
+      ];
+      const prefChecks = result.parts.preferences?.checks || [];
+      const proposal = data.proposal;
+      return `<div class="box">
+          <div class="compare-head">${side(bride)}<div class="verdict">${scoreRing(result.score, true)}<b style="color:${colour}">${h(verdictText)}</b><small class="count">Age gap: ${result.age_gap > 0 ? `groom ${result.age_gap} yrs older` : result.age_gap < 0 ? `bride ${-result.age_gap} yrs older` : 'same age'}</small></div>${side(groom, true)}</div>
+          <div class="actions-row" style="justify-content:center">
+            ${proposal ? `<span class="chip ok" style="padding:6px 12px">In proposals · ${h(STAGES.find(stage => stage[0] === proposal.stage)[1])}</span>` : '<button type="button" class="btn primary" data-action="propose">+ Add to proposals</button>'}
+            <button type="button" class="btn" data-action="copy-match">📋 Copy match summary</button>
+            <div class="seg">${['ta', 'en'].map(lang => `<button type="button" data-lang="${lang}" class="${mm.lang === lang ? 'on' : ''}">${lang === 'ta' ? 'தமிழ்' : 'English'}</button>`).join('')}</div>
+          </div>
+        </div>
+        ${result.warnings.length ? `<div class="box"><h4>Check before proceeding</h4><ul class="warns">${result.warnings.map(warning => `<li class="${WARN[warning]?.[0] === 'bad' ? 'bad' : ''}">${WARN[warning]?.[0] === 'bad' ? '⛔' : '⚠️'} ${h(WARN[warning]?.[1] || warning)}</li>`).join('')}</ul></div>` : ''}
+        <div class="box"><h4>Score breakdown</h4><div class="bars">${Object.entries(PART).map(([key, [label, describe]]) => {
+          const part = result.parts[key];
+          const score = part && part.score !== null && part.score !== undefined ? part.score : null;
+          const colourOf = score === null ? '#d8cbb5' : score >= 75 ? 'var(--good)' : score >= 50 ? 'var(--mid)' : 'var(--bad)';
+          return `<div class="bar-row"><span>${label}</span><div class="bar"><i style="width:${score ?? 100}%;background:${colourOf}"></i></div><span>${h(describe(part))}</span></div>`;
+        }).join('')}</div>
+          ${prefChecks.length ? `<p class="count" style="margin:10px 0 0">${prefChecks.map(check => `${check.ok ? '✅' : '❌'} ${check.key === 'height' ? PREF.height : `${check.owner === 'bride' ? "Bride's" : "Groom's"} expected ${PREF[check.key]}`}`).join(' · ')}</p>` : ''}
+        </div>
+        ${data.porutham ? `<div class="box"><h4>12 porutham · ${result.parts.porutham.matched}/12 · tap to read why</h4><div class="checks">${data.porutham.map(check => `<details class="check ${check.ok ? 'ok' : 'no'}"><summary><span>${h(check.title)}</span><span>${check.ok ? '✅' : '❌'}</span></summary><p>${h(check.text)}</p>${check.note ? `<p><em>${h(check.note)}</em></p>` : ''}</details>`).join('')}</div></div>` : '<div class="box"><h4>12 porutham</h4><p class="count">Add natchathiram & rasi (or birth time & place) to both profiles to check porutham.</p></div>'}
+        <div class="box"><h4>Jathagam (kattam) checks</h4>${data.jathagam ? `<ul class="warns">${data.jathagam.checks.map(check => `<li class="${check.ok ? '' : 'bad'}" style="${check.ok ? 'background:#f4fbf6' : ''}">${check.ok ? '✅' : '❌'} ${h(JATHAGAM[check.key] || check.key)}${check.key === 'papa' ? ` (bride ${data.jathagam.papa.bride}, groom ${data.jathagam.papa.groom})` : ''}</li>`).join('')}</ul>` : '<p class="count">Needs birth date, time and place of both. Calculated values are a guide — confirm with your astrologer.</p>'}</div>
+        <div class="box"><h4>Side by side</h4><table class="cmp"><thead><tr><th></th><th>${h(bride.code)} · Manapen</th><th>${h(groom.code)} · Mappillai</th></tr></thead><tbody>${rows.map(([label, first, second]) => `<tr><th>${h(label)}</th><td>${h(first || '—')}</td><td>${h(second || '—')}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+    function matchSummary(data) {
+      const bride = byId.get(data.bride_id), groom = byId.get(data.groom_id), result = data.match;
+      const porutham = result.parts.porutham;
+      return `*Porutham summary – RightConnect Thirumana Thagaval Maiyam*\n\nManapen: ${bride.code} · ${bride.age} yrs · ${starText(bride) || '-'} / ${rasiText(bride) || '-'}\nMappillai: ${groom.code} · ${groom.age} yrs · ${starText(groom) || '-'} / ${rasiText(groom) || '-'}\n\n`
+        + `Match score: ${result.score}/100 (${VERDICT[result.verdict][0]})\n` + (porutham ? `Porutham: ${porutham.matched}/12${porutham.rajju_ok ? ' · Rajju ✅' : ' · Rajju ❌'}\n` : '')
+        + (data.porutham ? `${data.porutham.map(check => `${check.ok ? '✅' : '❌'} ${check.title}`).join('\n')}\n` : '')
+        + `Age gap: ${result.age_gap} yrs\n` + (result.warnings.length ? `\nNote: ${result.warnings.map(warning => WARN[warning]?.[1] || warning).join('; ')}\n` : '');
+    }
+
+    // ---------- proposals ----------
+    function renderProposals() {
+      const columns = STAGES.map(([stage, label, hint]) => {
+        const items = proposals.filter(item => item.stage === stage);
+        return `<section class="col"><h3><span title="${h(hint)}">${h(label)}</span><span class="chip">${items.length}</span></h3><div class="cards">${items.map(item => {
+          const bride = byId.get(item.bride_id), groom = byId.get(item.groom_id);
+          if (!bride || !groom) return '';
+          return `<div class="prop" data-prop="${item.id}">
+            <div class="pair"><button type="button" data-open="${bride.id}">👰 ${h(bride.code)} ${h(bride.full_name)}</button>${item.score !== null ? scoreRing(item.score) : ''}</div>
+            <div class="pair"><button type="button" data-open="${groom.id}">🤵 ${h(groom.code)} ${h(groom.full_name)}</button></div>
+            ${item.note ? `<small style="display:block;margin-top:6px;white-space:pre-line">${h(item.note)}</small>` : ''}
+            <small>Updated ${dateText(item.updated_at.slice(0, 10))}</small>
+            <div class="row"><select data-stage="${item.id}">${STAGES.map(([key, name]) => `<option value="${key}"${key === item.stage ? ' selected' : ''}>${h(name)}</option>`).join('')}</select>
+              <button type="button" class="btn small" data-compare="${bride.id}|${groom.id}" title="Compare">⚡</button><button type="button" class="btn small" data-prop-note="${item.id}" title="Note">✎</button><button type="button" class="btn small danger" data-prop-delete="${item.id}" title="Remove">🗑</button></div>
+          </div>`;
+        }).join('')}</div></section>`;
+      }).join('');
+      $('#content').innerHTML = `<div class="toolbar"><h2 style="margin:0;flex:1;font-size:18px">Proposals</h2><span class="count">Moving to Nichayathartham marks both profiles Engaged; Married marks both Married.</span></div>
+        ${proposals.length ? `<div class="board">${columns}</div>` : '<div class="empty">No proposals yet. Open Match maker, pick a good match and press “Add to proposals”.</div>'}`;
+    }
+    async function updateProposal(id, body) {
+      try {
+        const saved = await api(`/proposals/${id}`, { method: 'PATCH', body });
+        proposals = proposals.map(item => item.id === id ? saved : item);
+        if (body.stage === 'nichayam' || body.stage === 'married') await reload();
+        render();
+        if (body.stage === 'married') toast('🎉 Vazhthukkal! Marked as married.');
+      } catch (error) { toast(error.message); }
+    }
+
+    // ---------- quick porutham ----------
+    function quickSide(role) {
+      const stars = M.STARS.en.map((_, index) => `<option value="${index}">${h(M.starLabel(index))}</option>`).join('');
+      const rasis = M.RASIS.en.map((_, index) => `<option value="${index}">${h(M.rasiLabel(index))}</option>`).join('');
+      return `<fieldset class="mt-section"><legend>${role === 'bride' ? '👰 Manapen' : '🤵 Mappillai'}</legend><div class="qgrid">
+        <label class="full">Name<input name="${role}.full_name" maxlength="120"></label>
+        <label>Natchathiram<select name="${role}.nakshatra"><option value="">—</option>${stars}</select></label>
+        <label>Rasi<select name="${role}.rasi"><option value="">—</option>${rasis}</select></label>
+        <p class="count full" style="margin:0">— or birth details (we calculate the star) —</p>
+        <label>Date of birth<input type="date" name="${role}.date_of_birth"></label>
+        <label>Birth time<input type="time" name="${role}.birth_time"></label>
+        <label class="full">Birth place<input name="${role}.birth_place" list="q-places" placeholder="e.g. Madurai"></label>
+      </div></fieldset>`;
+    }
+    function renderQuick() {
+      const result = quickResult;
+      $('#content').innerHTML = `<div class="toolbar"><h2 style="margin:0;flex:1;font-size:18px">Quick porutham</h2><span class="count">For walk-in enquiries — nothing is saved.</span></div>
+        <form id="quick" novalidate><div class="quick">${quickSide('bride')}${quickSide('groom')}</div>
+        <datalist id="q-places">${M.PLACES.map(place => `<option value="${h(place[0])}"></option>`).join('')}</datalist>
+        <div class="actions-row"><button type="submit" class="btn primary">Check porutham</button><span class="form-error" id="quick-error"></span></div></form>
+        <div id="quick-result">${result ? quickResultHtml(result) : ''}</div>`;
+    }
+    function quickResultHtml(data) {
+      const result = data.match;
+      const star = person => `${M.starLabel(person.nakshatra)} · ${M.rasiLabel(person.rasi)}${person.lagnam !== null && person.lagnam !== undefined ? ` · Lagnam ${M.RASIS.en[person.lagnam]}` : ''}`;
+      return `<div class="box" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${scoreRing(result.score, true)}<div><b style="color:${VERDICT[result.verdict][1]}">${h(VERDICT[result.verdict][0])}</b>
+          <p class="count" style="margin:4px 0">👰 ${h(star(data.stars.bride))}<br>🤵 ${h(star(data.stars.groom))}${result.age_gap !== null ? `<br>Age gap ${result.age_gap} yrs` : ''}</p></div></div>
+        ${result.warnings.length ? `<div class="box"><ul class="warns">${result.warnings.map(warning => `<li class="${WARN[warning]?.[0] === 'bad' ? 'bad' : ''}">${h(WARN[warning]?.[1] || warning)}</li>`).join('')}</ul></div>` : ''}
+        <div class="box"><h4>12 porutham · ${result.parts.porutham.matched}/12</h4><div class="checks">${data.porutham.map(check => `<details class="check ${check.ok ? 'ok' : 'no'}"><summary><span>${h(check.title)}</span><span>${check.ok ? '✅' : '❌'}</span></summary><p>${h(check.text)}</p></details>`).join('')}</div></div>
+        ${data.jathagam ? `<div class="box"><h4>Jathagam (kattam) checks</h4><ul class="warns">${data.jathagam.checks.map(check => `<li class="${check.ok ? '' : 'bad'}">${check.ok ? '✅' : '❌'} ${h(JATHAGAM[check.key])}</li>`).join('')}</ul></div>` : ''}`;
+    }
+    async function submitQuick(form) {
+      const person = role => {
+        const value = name => form.elements.namedItem(`${role}.${name}`).value.trim();
+        const place = M.findPlace(value('birth_place'));
+        return { full_name: value('full_name') || null, nakshatra: value('nakshatra') === '' ? null : Number(value('nakshatra')), rasi: value('rasi') === '' ? null : Number(value('rasi')),
+          date_of_birth: value('date_of_birth') || null, birth_time: value('birth_time') || null,
+          birth_latitude: place ? place[2] : null, birth_longitude: place ? place[3] : null, birth_timezone: place ? place[4] : 'Asia/Kolkata' };
+      };
+      $('#quick-error').textContent = '';
+      for (const role of ['bride', 'groom']) {
+        const data = person(role);
+        if (data.nakshatra !== null && data.rasi === null) {
+          const homes = M.RASIS.en.map((_, index) => index).filter(index => M.starsForRasi(index).includes(data.nakshatra));
+          if (homes.length > 1) { $('#quick-error').textContent = `${role === 'bride' ? 'Manapen' : 'Mappillai'}: this star falls in ${homes.map(index => M.RASIS.en[index]).join(' / ')} — choose the rasi.`; return; }
+          form.elements.namedItem(`${role}.rasi`).value = String(homes[0]);
+        }
+        if (form.elements.namedItem(`${role}.birth_place`).value.trim() && data.birth_latitude === null && data.nakshatra === null) { $('#quick-error').textContent = 'Birth place not in list — pick the nearest district town.'; return; }
+      }
+      try { quickResult = await api('/quick-match', { method: 'POST', body: { bride: person('bride'), groom: person('groom'), language: mm.lang } }); $('#quick-result').innerHTML = quickResultHtml(quickResult); }
+      catch (error) { $('#quick-error').textContent = error.message; }
+    }
+
+    // ---------- compare bar ----------
+    function renderCompareBar() {
+      document.querySelector('.comparebar')?.remove();
+      if (!picked.bride && !picked.groom) return;
+      const bar = document.createElement('div');
+      bar.className = 'comparebar';
+      const name = id => id ? `${byId.get(id)?.code} ${byId.get(id)?.full_name}` : '—';
+      bar.innerHTML = `<span>👰 ${h(name(picked.bride))}<br>🤵 ${h(name(picked.groom))}</span><button type="button" class="btn small primary" data-action="compare-picked"${picked.bride && picked.groom ? '' : ' disabled'}>⚡ Match</button><button type="button" class="btn small" data-action="clear-picked">Clear</button>`;
+      document.body.append(bar);
+    }
+
+    // ---------- export ----------
+    function exportCsv() {
+      const columns = [['code', 'Code'], ['gender', 'Type'], ['status', 'Status'], ['full_name', 'Name'], ['age', 'Age'], ['date_of_birth', 'DOB'], ['birth_time', 'Birth time'], ['birth_place', 'Birth place'],
+        ['star', 'Natchathiram'], ['rasi', 'Rasi'], ['caste', 'Caste'], ['sub_caste', 'Sub-caste'], ['gothram', 'Gothram'], ['education', 'Education'], ['occupation', 'Job'], ['monthly_income', 'Income/month'],
+        ['city', 'Town'], ['district', 'District'], ['phone', 'Phone'], ['contact_name', 'Contact'], ['fee', 'Fee'], ['created_at', 'Registered']];
+      const value = (profile, key) => ({ star: starText(profile), rasi: rasiText(profile), gender: genderWord(profile.gender), status: M.LABELS.status[profile.status],
+        fee: profile.registration_fee ? `${profile.registration_fee}${profile.fee_paid ? ' paid' : ' due'}` : '', created_at: profile.created_at.slice(0, 10) })[key] ?? profile[key];
+      // Leading = + - @ would run as a formula in Excel.
+      const cell = raw => { let text = String(raw ?? ''); if (/^[=+\-@]/.test(text)) text = `'${text}`; return `"${text.replace(/"/g, '""')}"`; };
+      const rows = visibleProfiles().map(profile => columns.map(([key]) => cell(value(profile, key))).join(','));
+      const blob = new Blob([`\ufeff${columns.map(([, label]) => cell(label)).join(',')}\n${rows.join('\n')}`], { type: 'text/csv;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob); link.download = `thirumanam-profiles-${today()}.csv`; link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    // ---------- events ----------
+    const formLink = () => `${location.origin}/pages/thirumanam.html`;
+    document.addEventListener('click', async event => {
+      const target = event.target.closest('[data-view], [data-gender], [data-action], [data-status], [data-close], [data-open], [data-compare], [data-photo-main], [data-photo-delete], [data-rec], [data-base], [data-lang], [data-prop-note], [data-prop-delete], #copy-form-link, #copy-form-link-2');
+      if (!target) { if (!event.target.closest('.picker')) $('#mm-suggest')?.setAttribute('hidden', ''); return; }
+      const card = target.closest('[data-id]');
+      const id = card?.dataset.id;
+      const action = target.dataset.action;
+      if (target.matches('#copy-form-link, #copy-form-link-2')) return copyText(formLink(), 'Form link copied — share it on WhatsApp');
+      if (target.dataset.view) return setView(target.dataset.view);
+      if (target.dataset.gender) { filters.gender = target.dataset.gender; shown = PAGE; return render(); }
+      if (target.hasAttribute('data-close')) {
+        if (target.classList.contains('lightbox')) target.remove();
+        else if (event.target === target || target.tagName === 'BUTTON') closeLayer();
+        return;
+      }
+      if (target.dataset.open) { event.preventDefault(); return openProfile(target.dataset.open); }
+      if (target.dataset.compare) { event.preventDefault(); closeLayer(); const [bride, groom] = target.dataset.compare.split('|'); return setBase(bride, groom); }
+      if (target.dataset.status && id) return changeStatus(id, target.dataset.status);
+      if (target.dataset.base) { $('#mm-suggest').hidden = true; return setBase(target.dataset.base); }
+      if (target.dataset.rec) { mm.other = target.dataset.rec; mm.detail = null; render(); if (window.innerWidth < 900) $('#mm-detail').scrollIntoView({ behavior: 'smooth' }); return; }
+      if (target.dataset.lang) { mm.lang = target.dataset.lang; mm.detail = null; return render(); }
+      if (target.dataset.photoMain) { await api(`/photos/${target.dataset.photoMain}/main`, { method: 'POST' }).catch(error => toast(error.message)); return refreshProfile(id); }
+      if (target.dataset.photoDelete) { if (!confirm('Delete this photo?')) return; await api(`/photos/${target.dataset.photoDelete}`, { method: 'DELETE' }).catch(error => toast(error.message)); return refreshProfile(id); }
+      if (target.dataset.propNote) {
+        const item = proposals.find(entry => entry.id === target.dataset.propNote);
+        const note = prompt('Note for this proposal (e.g. “Ponnu paarthal on Sunday”):', item.note || '');
+        if (note !== null) updateProposal(item.id, { note: note.trim() || null });
+        return;
+      }
+      if (target.dataset.propDelete) {
+        if (!confirm('Remove this proposal?')) return;
+        try { await api(`/proposals/${target.dataset.propDelete}`, { method: 'DELETE' }); proposals = proposals.filter(item => item.id !== target.dataset.propDelete); render(); } catch (error) { toast(error.message); }
+        return;
+      }
+      switch (action) {
+        case 'toggle-filters': showFilters = !showFilters; return render();
+        case 'reset-filters': filters = { ...DEFAULT_FILTERS, q: filters.q, gender: filters.gender }; shown = PAGE; return render();
+        case 'export': return exportCsv();
+        case 'add': return openEditor();
+        case 'more': shown += PAGE; return renderResults();
+        case 'open': return openProfile(id);
+        case 'matches': closeLayer(); return setBase(id);
+        case 'edit': return openEditor(byId.get(id));
+        case 'biodata': return copyText(biodataText(byId.get(id)), 'Biodata copied — paste in WhatsApp');
+        case 'print': return printBiodata(byId.get(id));
+        case 'zoom': layer().insertAdjacentHTML('beforeend', `<div class="lightbox" data-close><img src="${target.src}" alt=""></div>`); return;
+        case 'delete': {
+          const profile = byId.get(id);
+          if (!confirm(`Delete ${profile.code} ${profile.full_name} permanently? Photos and proposals are deleted too.`)) return;
+          try { await api(`/profiles/${id}`, { method: 'DELETE' }); closeLayer(); await reload(); render(); toast('Deleted'); } catch (error) { toast(error.message); }
+          return;
+        }
+        case 'compare-picked': return setBase(picked.bride, picked.groom);
+        case 'clear-picked': picked = { bride: null, groom: null }; return render();
+        case 'propose': {
+          try {
+            const saved = await api('/proposals', { method: 'POST', body: { bride_id: mm.detail.data.bride_id, groom_id: mm.detail.data.groom_id } });
+            proposals.unshift(saved); mm.detail = null; toast('Added to proposals'); render();
+          } catch (error) { toast(error.message); }
+          return;
+        }
+        case 'copy-match': return copyText(matchSummary(mm.detail.data), 'Match summary copied');
+        default:
+      }
+    });
+    document.addEventListener('change', event => {
+      const target = event.target;
+      if (target.dataset.action === 'pick') {
+        const profile = byId.get(target.closest('[data-id]').dataset.id);
+        picked[profile.gender] = target.checked ? profile.id : null;
+        return renderResults();
+      }
+      if (target.dataset.action === 'status') return changeStatus(target.closest('[data-id]').dataset.id, target.value);
+      if (target.dataset.upload) { uploadPhotos(target.closest('[data-id]').dataset.id, [...target.files], target.dataset.upload); target.value = ''; return; }
+      if (target.dataset.stage) return updateProposal(target.dataset.stage, { stage: target.value });
+      if (target.id === 'rec-min') { mm.recFilters.minScore = Number(target.value); return render(); }
+      if (target.dataset.recFilter) { mm.recFilters[target.dataset.recFilter] = target.checked; return render(); }
+      if (target.dataset.filter) {
+        filters[target.dataset.filter] = target.type === 'checkbox' ? target.checked : target.value;
+        shown = PAGE;
+        if (target.dataset.filter === 'status' || target.type === 'checkbox') return render();
+        return renderResults();
+      }
+    });
+    let searchTimer = null;
+    document.addEventListener('input', event => {
+      const target = event.target;
+      if (target.id === 'q') { clearTimeout(searchTimer); searchTimer = setTimeout(() => { filters.q = target.value; shown = PAGE; renderResults(); }, 150); return; }
+      if (target.dataset.filter && target.tagName === 'INPUT' && target.type !== 'checkbox') { filters[target.dataset.filter] = target.value; shown = PAGE; clearTimeout(searchTimer); searchTimer = setTimeout(renderResults, 250); return; }
+      if (target.id === 'mm-search') {
+        const box = $('#mm-suggest');
+        box.hidden = !target.value.trim();
+        if (target.value.trim()) { box.innerHTML = suggestionsHtml(target.value); hydrate(box); }
+      }
+    });
+    document.addEventListener('submit', event => { if (event.target.id === 'quick') { event.preventDefault(); submitQuick(event.target); } });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && layer().innerHTML) closeLayer(); });
+
+    // Updates only the result list so the search box and filter inputs keep focus while typing.
+    function renderResults() {
+      if (view !== 'profiles') return render();
+      const list = visibleProfiles();
+      const grid = $('#results');
+      if (!grid) return render();
+      grid.innerHTML = resultsHtml(list);
+      const toggle = document.querySelector('[data-action="toggle-filters"]');
+      if (toggle) toggle.textContent = `⚙ Filters${activeFilterCount() ? ` (${activeFilterCount()})` : ''}`;
+      renderCompareBar();
+      hydrate(grid);
+    }
+
+    // ---------- startup ----------
+    async function reload() {
+      const [list, items] = await Promise.all([api('/profiles'), api('/proposals')]);
+      profiles = list; proposals = items;
+      byId = new Map(profiles.map(profile => [profile.id, profile]));
+    }
+    $('#console-link').href = location.pathname.replace(/\/matrimony\/?$/, '') || '/';
+    (async () => {
+      const content = $('#content');
+      try {
+        const config = await (await fetch(`${apiBase}/auth/provider-config`)).json();
+        if (!config.supabase_url || !config.supabase_publishable_key) { content.innerHTML = '<p class="notice error">Supabase is not configured.</p>'; return; }
+        authClient = window.supabase.createClient(config.supabase_url, config.supabase_publishable_key);
+        const { data } = await authClient.auth.getSession();
+        if (!data.session) { content.innerHTML = '<p class="notice error">Sign in on the <a href="/pages/auth.html">RightConnect sign-in page</a> with your admin account, then reload this page.</p>'; return; }
+        $('#whoami').textContent = data.session.user.email || '';
+        await reload();
+        if (profiles.some(profile => profile.status === 'pending')) view = 'review';
+        render();
+      } catch (error) {
+        content.innerHTML = `<p class="notice error">${h(error.message || 'Could not reach the API.')}</p>`;
+      }
+    })();
+  </script>
+</body>
+</html>

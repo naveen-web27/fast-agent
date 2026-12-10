@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ta">
+<head>
+  <script src="/assets/analytics-consent.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#7d1410">
+  <meta name="description" content="RightConnect Thirumana Thagaval Maiyam – register a bride or groom. Verified by our office before sharing with families.">
+  <title>திருமண தகவல் மையம் · Register | RightConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink:#3a1d12; --muted:#6b4f3a; --kumkum:#a3201b; --kumkum-dark:#7d1410; --gold:#c8962e; --line:#ead7a8; --paper:#fffdf6; --wash:#fff4d6; --leaf:#2f6b2a; --danger:#b42318; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:15px/1.5 "Noto Sans Tamil", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:var(--ink); background:var(--wash); }
+    button, input, select, textarea { font:inherit; color:inherit; }
+    a { color:var(--kumkum); }
+    .hero { padding:22px 16px 56px; color:#fff; text-align:center; background:radial-gradient(circle at 50% -20%, #c8962e55, transparent 60%), linear-gradient(160deg, var(--kumkum-dark), var(--kumkum)); }
+    .hero .brand { display:inline-flex; gap:8px; align-items:center; color:#ffe7a8; font-size:13px; font-weight:700; text-decoration:none; letter-spacing:.04em; }
+    .hero h1 { margin:10px 0 4px; font-size:clamp(22px, 5vw, 32px); }
+    .hero p { max-width:560px; margin:0 auto; color:#ffe9d6; font-size:14px; }
+    .kolam { margin:10px auto 0; width:120px; height:10px; background:radial-gradient(circle, #ffd56a 2px, transparent 3px) 0 0/12px 10px; opacity:.9; }
+    main { max-width:760px; margin:-38px auto 40px; padding:0 12px; }
+    .card { padding:18px; border:1px solid var(--line); border-radius:18px; background:var(--paper); box-shadow:0 12px 30px #7d141014; }
+    .trust { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px; }
+    .trust div { padding:10px 8px; border-radius:12px; background:#fff; border:1px solid var(--line); font-size:12px; text-align:center; color:var(--muted); }
+    .trust b { display:block; color:var(--ink); font-size:13px; }
+    .progress { display:flex; gap:4px; margin:0 0 6px; }
+    .progress i { flex:1; height:6px; border-radius:99px; background:#f0dfb8; transition:background .2s; }
+    .progress i.done { background:var(--gold); } .progress i.now { background:var(--kumkum); }
+    .step-name { margin:0 0 12px; color:var(--muted); font-size:12px; font-weight:700; }
+    fieldset.mt-section { margin:0; padding:0; border:0; min-width:0; }
+    fieldset.mt-section legend { padding:0; margin-bottom:6px; font-size:19px; font-weight:700; color:var(--kumkum-dark); }
+    .mt-help { margin:0 0 12px; padding:10px 12px; border-radius:10px; background:#fff7e2; color:var(--muted); font-size:13px; }
+    .mt-grid { display:grid; grid-template-columns:1fr; gap:12px; }
+    .mt-field { display:grid; gap:5px; font-size:13px; font-weight:600; color:var(--muted); }
+    .mt-field > span b { color:var(--kumkum); }
+    .mt-field small { color:#8b735c; font-weight:500; font-size:12px; }
+    .mt-field small.warn { color:#9a5b00; }
+    .mt-field.check { display:flex; align-items:center; gap:8px; }
+    input, select, textarea { width:100%; min-height:46px; padding:10px 12px; border:1px solid #dcc79a; border-radius:12px; background:#fff; font-size:16px; }
+    textarea { min-height:70px; resize:vertical; }
+    input:focus, select:focus, textarea:focus { outline:3px solid #c8962e55; border-color:var(--gold); }
+    .invalid { border-color:var(--danger) !important; background:#fff6f5; }
+    .mt-choice { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .mt-choice label { position:relative; }
+    .mt-choice input { position:absolute; opacity:0; inset:0; min-height:0; }
+    .mt-choice span { display:grid; place-items:center; min-height:64px; padding:10px; border:2px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); font-weight:700; text-align:center; cursor:pointer; }
+    .mt-choice input:checked + span { border-color:var(--kumkum); background:#fff0ec; color:var(--kumkum-dark); }
+    .mt-choice input:focus-visible + span { outline:3px solid #c8962e88; }
+    .nav { position:sticky; bottom:0; display:flex; gap:10px; margin:18px -18px -18px; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); border-radius:0 0 18px 18px; background:#fffdf6f2; backdrop-filter:blur(6px); }
+    .btn { min-height:48px; padding:10px 18px; border:1px solid var(--line); border-radius:12px; background:#fff; font-weight:700; cursor:pointer; }
+    .btn.primary { flex:1; border-color:var(--kumkum); background:var(--kumkum); color:#fff; }
+    .btn:disabled { opacity:.6; cursor:wait; }
+    .error { min-height:20px; margin:10px 0 0; color:var(--danger); font-weight:700; font-size:13px; }
+    .photos { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:10px; margin:10px 0; }
+    .photos figure { position:relative; margin:0; aspect-ratio:3/4; border-radius:12px; overflow:hidden; background:#f4e7c6; }
+    .photos img { width:100%; height:100%; object-fit:cover; }
+    .photos figcaption { position:absolute; left:6px; bottom:6px; padding:1px 6px; border-radius:99px; background:#0008; color:#fff; font-size:10px; }
+    .photos button { position:absolute; top:4px; right:4px; width:28px; height:28px; border:0; border-radius:50%; background:#000a; color:#fff; font-size:16px; cursor:pointer; }
+    .pick { display:flex; flex-wrap:wrap; gap:10px; }
+    .pick label { flex:1; min-width:150px; display:grid; place-items:center; gap:4px; min-height:84px; padding:12px; border:2px dashed #dcc79a; border-radius:14px; background:#fff; color:var(--muted); font-weight:700; text-align:center; cursor:pointer; }
+    .pick input { display:none; }
+    .consent { display:flex; gap:10px; align-items:flex-start; margin-top:14px; padding:12px; border-radius:12px; background:#fff7e2; font-size:13px; }
+    .consent input { width:22px; min-height:22px; flex:none; margin-top:2px; }
+    .hp { position:absolute; left:-5000px; width:1px; height:1px; overflow:hidden; }
+    .review dl { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:0 0 10px; font-size:13px; }
+    .review dt { color:var(--muted); } .review dd { margin:0; font-weight:600; }
+    .done { text-align:center; padding:10px 4px; }
+    .done .code { display:inline-block; margin:8px 0; padding:8px 18px; border:2px dashed var(--gold); border-radius:12px; font-size:26px; font-weight:800; letter-spacing:.06em; color:var(--kumkum-dark); background:#fff; }
+    .done ol { text-align:left; max-width:420px; margin:14px auto; color:var(--muted); }
+    footer { padding:0 16px 30px; color:var(--muted); font-size:12px; text-align:center; }
+    @media (min-width:640px) {
+      .card { padding:26px; } .nav { margin:22px -26px -26px; padding:14px 26px; }
+      .mt-grid { grid-template-columns:repeat(6, 1fr); }
+      .mt-field { grid-column:span 6; } .mt-field.half { grid-column:span 3; } .mt-field.third { grid-column:span 2; }
+    }
+  </style>
+  <script defer src="/assets/matrimony.js?v=20261209b"></script>
+</head>
+<body>
+  <header class="hero">
+    <a class="brand" href="/">◆ RightConnect</a>
+    <h1>திருமண தகவல் மையம்</h1>
+    <p>Thirumana Thagaval Maiyam — Mappillai / Manapen register pannunga. Engal office verify panni, porutham paarthu, sariyaana family-ku mattum dhaan share pannuvom.</p>
+    <div class="kolam" aria-hidden="true"></div>
+  </header>
+  <main>
+    <div class="trust" aria-label="Why register">
+      <div><b>🔒 Private</b>Not shown publicly</div>
+      <div><b>✔ Verified</b>Checked by our office</div>
+      <div><b>✨ Porutham</b>12 porutham + age + place</div>
+    </div>
+    <form class="card" id="apply" novalidate>
+      <div class="progress" id="progress" aria-hidden="true"></div>
+      <p class="step-name" id="step-name" aria-live="polite"></p>
+      <div id="steps"></div>
+      <section id="photo-step" hidden>
+        <fieldset class="mt-section">
+          <legend>Photos & submit <span lang="ta">· புகைப்படம்</span></legend>
+          <p class="mt-help">2–4 clear recent photos (face clearly theriyanum) and jathagam photo irundha add pannunga. Photos are seen only by our office.</p>
+          <div class="pick">
+            <label>📷 Add photos<small>Up to 4</small><input type="file" id="pick-photo" accept="image/*" multiple></label>
+            <label>📜 Add jathagam page<small>Up to 2 (optional)</small><input type="file" id="pick-horoscope" accept="image/*" multiple></label>
+          </div>
+          <div class="photos" id="photos"></div>
+          <div class="review" id="review"></div>
+          <label class="consent"><input type="checkbox" id="consent"><span>I confirm these details are true and I agree that RightConnect Thirumana Thagaval Maiyam may store them and share this profile with matching families after verification. · மேலே உள்ள விவரங்கள் உண்மை; சரிபார்த்த பின் பொருத்தமான குடும்பங்களுடன் பகிர ஒப்புக்கொள்கிறேன்.</span></label>
+          <div class="hp" aria-hidden="true"><label>Website <input name="website" id="website" tabindex="-1" autocomplete="off"></label></div>
+        </fieldset>
+      </section>
+      <p class="error" id="error" role="alert"></p>
+      <div class="nav">
+        <button type="button" class="btn" id="back">← Back</button>
+        <button type="submit" class="btn primary" id="next">Next →</button>
+      </div>
+    </form>
+    <section class="card done" id="done" hidden aria-live="polite"></section>
+  </main>
+  <footer>Your details are used only for marriage matching by RightConnect. <a href="/pages/privacy.html">Privacy</a> · Already registered? Call or WhatsApp our office with your profile code.</footer>
+  <script>
+    const DRAFT_KEY = 'rc-thirumanam-draft';
+    const STEPS = ['basic', 'jathagam', 'career', 'family', 'contact', 'expect'];
+    const MAX = { photo: 4, horoscope: 2 };
+    let step = 0, photos = [], busy = false;
+    const $ = selector => document.querySelector(selector);
+    const form = $('#apply');
+
+    function draft() { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || '{}'); } catch { return {}; } }
+    function saveDraft() { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(Matrimony.readForm(form))); } catch { /* storage full or blocked */ } }
+
+    function showStep() {
+      const onPhotos = step === STEPS.length;
+      document.querySelectorAll('#steps fieldset').forEach(fieldset => { fieldset.hidden = fieldset.dataset.section !== STEPS[step]; });
+      $('#photo-step').hidden = !onPhotos;
+      $('#progress').innerHTML = [...STEPS, 'photos'].map((_, index) => `<i class="${index < step ? 'done' : index === step ? 'now' : ''}"></i>`).join('');
+      const section = Matrimony.SECTIONS.find(item => item.id === STEPS[step]);
+      $('#step-name').textContent = `Step ${step + 1} of ${STEPS.length + 1}${section ? ` · ${section.title}` : ' · Photos & submit'}`;
+      $('#back').style.visibility = step === 0 ? 'hidden' : 'visible';
+      $('#next').textContent = onPhotos ? 'Submit · சமர்ப்பி ✓' : 'Next →';
+      $('#error').textContent = '';
+      if (onPhotos) renderReview();
+      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function validStep() {
+      const fieldset = document.querySelector(`#steps fieldset[data-section="${STEPS[step]}"]`);
+      let first = null;
+      for (const element of fieldset.querySelectorAll('input, select, textarea')) {
+        element.classList.remove('invalid');
+        const radios = element.type === 'radio' ? fieldset.querySelectorAll(`input[name="${element.name}"]`) : null;
+        const ok = radios ? [...radios].some(radio => radio.checked) || !element.required : element.checkValidity();
+        if (!ok) { (radios ? element.closest('.mt-choice') : element).classList.add('invalid'); first ||= element; }
+      }
+      const data = Matrimony.readForm(form);
+      if (STEPS[step] === 'basic' && data.date_of_birth) {
+        const age = (Date.now() - new Date(data.date_of_birth)) / 31557600000;
+        if (age < 18 || age > 80) { $('#error').textContent = 'Please check the date of birth (18 years or older).'; return false; }
+      }
+      if (STEPS[step] === 'contact' && data.phone && data.phone.replace(/\D/g, '').length < 10) { $('#error').textContent = 'Please enter a valid 10-digit mobile number.'; return false; }
+      if (STEPS[step] === 'expect' && data.pref_age_min && data.pref_age_max && data.pref_age_min > data.pref_age_max) { $('#error').textContent = 'Partner age "from" is more than "to".'; return false; }
+      if (first) { $('#error').textContent = 'Please fill the highlighted details. · குறிக்கப்பட்ட விவரங்களை நிரப்பவும்.'; first.focus(); return false; }
+      return true;
+    }
+
+    function renderReview() {
+      const data = Matrimony.readForm(form);
+      const rows = [
+        ['Profile for', Matrimony.LABELS.gender[data.gender] || '—'], ['Name', data.full_name], ['Date of birth', data.date_of_birth],
+        ['Birth time / place', [data.birth_time, data.birth_place].filter(Boolean).join(' · ') || 'Not given'],
+        ['Natchathiram / Rasi', [Matrimony.starLabel(data.nakshatra), Matrimony.rasiLabel(data.rasi)].filter(Boolean).join(' · ') || (data.birth_time && data.birth_place ? 'We will calculate it' : 'Not given')],
+        ['Education / Job', [data.education, data.occupation].filter(Boolean).join(' · ') || '—'], ['Mobile', data.phone]
+      ];
+      $('#review').innerHTML = `<h3 style="margin:14px 0 6px;font-size:15px">Check once · ஒருமுறை சரிபார்க்கவும்</h3><dl>${rows.map(([key, value]) => `<dt>${key}</dt><dd>${Matrimony.escapeHtml(value || '—')}</dd>`).join('')}</dl>`;
+    }
+
+    function renderPhotos() {
+      $('#photos').innerHTML = photos.map((photo, index) => `<figure><img src="${photo.preview}" alt="${photo.kind === 'photo' ? 'Photo' : 'Jathagam'} ${index + 1}"><figcaption>${photo.kind === 'photo' ? 'Photo' : 'Jathagam'}</figcaption><button type="button" data-remove="${index}" aria-label="Remove">×</button></figure>`).join('');
+    }
+    async function addFiles(files, kind) {
+      $('#error').textContent = '';
+      for (const file of files) {
+        if (photos.filter(photo => photo.kind === kind).length >= MAX[kind]) { $('#error').textContent = `At most ${MAX[kind]} ${kind === 'photo' ? 'photos' : 'jathagam pages'}.`; break; }
+        try { photos.push(await Matrimony.preparePhoto(file, kind)); } catch (error) { $('#error').textContent = error.message; }
+        renderPhotos();
+      }
+    }
+
+    async function post(path, body) {
+      const response = await fetch(`/api/v1/matrimony${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = Array.isArray(data.detail) ? data.detail.map(item => item.msg?.replace(/^Value error, /, '')).join(' ') : data.detail;
+        throw new Error(response.status === 429 ? 'Too many tries. Please wait a few minutes and try again.' : detail || 'Could not submit. Please try again.');
+      }
+      return data;
+    }
+
+    async function submit() {
+      if (!$('#consent').checked) { $('#error').textContent = 'Please tick the agreement to submit.'; return; }
+      busy = true; $('#next').disabled = true; $('#next').textContent = 'Submitting…';
+      try {
+        const receipt = await post('/applications', { ...Matrimony.readForm(form), consent: true, website: $('#website').value || null });
+        let failed = 0;
+        for (const [index, photo] of photos.entries()) {
+          $('#next').textContent = `Uploading photo ${index + 1}/${photos.length}…`;
+          try { await post(`/applications/${receipt.id}/photos`, { kind: photo.kind, data: photo.data, thumb: photo.thumb, upload_token: receipt.upload_token }); } catch { failed += 1; }
+        }
+        sessionStorage.removeItem(DRAFT_KEY);
+        form.hidden = true;
+        $('#done').hidden = false;
+        $('#done').innerHTML = `<div style="font-size:42px">🎉</div><h2 style="margin:4px 0">Registration received · பதிவு பெறப்பட்டது</h2>
+          <p>Your profile code · உங்கள் பதிவு எண்</p><div class="code">${Matrimony.escapeHtml(receipt.code)}</div>
+          ${failed ? `<p class="error">${failed} photo(s) could not upload. Please WhatsApp them to our office with this code.</p>` : ''}
+          <ol><li>Our office will call you to verify the details.</li><li>After verification, we check porutham with suitable profiles.</li><li>Matching families will be shared with you only through us.</li></ol>
+          <p style="color:var(--muted);font-size:13px">Note the code above (screenshot pannunga). Want to register another son/daughter? <a href="">Start a new form</a>.</p>`;
+        $('#done').scrollIntoView({ behavior: 'smooth' });
+      } catch (error) {
+        $('#error').textContent = error.message;
+        $('#next').textContent = 'Submit · சமர்ப்பி ✓';
+      } finally { busy = false; $('#next').disabled = false; }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      Matrimony.renderForm($('#steps'), { values: draft(), admin: false, sections: STEPS });
+      showStep();
+      form.addEventListener('input', saveDraft);
+      form.addEventListener('change', saveDraft);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (busy) return;
+        if (step === STEPS.length) { submit(); return; }
+        if (validStep()) { step += 1; showStep(); }
+      });
+      $('#back').addEventListener('click', () => { if (step > 0) { step -= 1; showStep(); } });
+      $('#pick-photo').addEventListener('change', event => { addFiles([...event.target.files], 'photo'); event.target.value = ''; });
+      $('#pick-horoscope').addEventListener('change', event => { addFiles([...event.target.files], 'horoscope'); event.target.value = ''; });
+      $('#photos').addEventListener('click', event => {
+        const index = event.target.dataset.remove;
+        if (index !== undefined) { photos.splice(Number(index), 1); renderPhotos(); }
+      });
+    });
+  </script>
+</body>
+</html>
