@@ -144,6 +144,20 @@ class HoroscopeTests(unittest.TestCase):
         self.assertFalse(merged["horoscope_mismatch"])
         self.assertIsNone(rules.merge_horoscope({}, None)["horoscope_source"])
 
+    def test_dosham_source_entered_or_calculated(self):
+        computed = {"rasi": 1, "nakshatra": 3, "pada": 2, "lagnam": 5, "chevvai_dosham": "yes", "rahu_ketu_dosham": "yes"}
+        merged = rules.merge_horoscope({"chevvai_dosham": "no", "rahu_ketu_dosham": "unknown"}, computed)
+        self.assertEqual((merged["chevvai_dosham"], merged["chevvai_source"]), ("no", "family"))
+        self.assertEqual((merged["rahu_ketu_dosham"], merged["rahu_ketu_source"]), ("yes", "computed"))
+        unknown = rules.merge_horoscope({"chevvai_dosham": "yes"}, None)
+        self.assertEqual((unknown["chevvai_source"], unknown["rahu_ketu_source"]), ("family", None))
+
+    def test_calculated_dosham_is_flagged_for_astrologer(self):
+        calculated = rules.match(person(chevvai_dosham="yes", chevvai_source="computed"), person(), TODAY)["warnings"]
+        entered = rules.match(person(chevvai_dosham="yes", chevvai_source="family"), person(), TODAY)["warnings"]
+        self.assertIn("dosham_calculated", calculated)
+        self.assertNotIn("dosham_calculated", entered)
+
 
 class SchemaTests(unittest.TestCase):
     BASE = {"gender": "bride", "full_name": "Priya", "date_of_birth": "1999-04-12", "phone": "98765 43210"}

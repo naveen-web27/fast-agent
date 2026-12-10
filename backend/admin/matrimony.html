@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/assets/matrimony.js?v=20261209b"></script>
+  <script src="/assets/matrimony.js?v=20261210"></script>
   <style>
     :root { --ink:#2b1a12; --muted:#6f5a4a; --line:#ecdcc0; --bg:#fbf6ec; --card:#fff; --kumkum:#a3201b; --kumkum-dark:#7d1410; --gold:#c8962e; --good:#1f7a3a; --mid:#b26b00; --bad:#b42318; --groom:#1d4f91; --bride:#a3216b; --shadow:0 10px 30px #3a1d1214; }
     * { box-sizing:border-box; }
@@ -213,7 +213,8 @@
       marital_status: ['warn', 'Marital status different (first marriage vs re-marriage)'],
       chevvai: ['warn', 'Chevvai dosham on one side only'],
       recheck_jathagam: ['warn', 'Family-entered star differs from calculated star — re-check jathagam'],
-      no_star: ['warn', 'Natchathiram missing — porutham not checked']
+      no_star: ['warn', 'Natchathiram missing — porutham not checked'],
+      dosham_calculated: ['warn', 'Dosham calculated by the system (may be) — confirm with the family astrologer before deciding']
     };
     const PART = {
       porutham: ['Porutham (45%)', part => part ? `${part.matched}/${part.total}${part.rajju_ok ? '' : ' · no rajju'}` : 'No star'],
@@ -302,6 +303,22 @@
         && (other.date_of_birth === profile.date_of_birth || other.full_name.trim().toLowerCase() === profile.full_name.trim().toLowerCase()));
     }
 
+    function doshamChips(profile) {
+      return [['chevvai_dosham', 'chevvai_source', 'Chevvai'], ['rahu_ketu_dosham', 'rahu_ketu_source', 'Rahu-Ketu']]
+        .filter(([key]) => profile[key] === 'yes')
+        .map(([, source, label]) => profile[source] === 'computed' ? `<span class="chip warn" title="Calculated — confirm with astrologer">${label}?</span>` : `<span class="chip bad">${label}</span>`).join('');
+    }
+    function chevvaiFilterValue(profile) {
+      if (profile.chevvai_dosham === 'yes') return profile.chevvai_source === 'computed' ? 'maybe' : 'yes';
+      return profile.chevvai_dosham;
+    }
+    // Shared with families, so a calculated dosham is worded as a pointer to their astrologer.
+    function biodataDosham(value, source) {
+      if (value === 'unknown') return '';
+      if (source === 'computed') return value === 'yes' ? 'May be – please check with your astrologer' : 'Not seen in calculation – please check with your astrologer';
+      return value === 'yes' ? 'Yes' : 'No';
+    }
+
     // ---------- filtering ----------
     const squash = value => String(value ?? '').toLowerCase();
     function haystack(profile) {
@@ -322,7 +339,7 @@
         if (filters.caste && !squash(`${profile.caste} ${profile.sub_caste}`).includes(squash(filters.caste))) return false;
         if (filters.district && !squash(`${profile.district} ${profile.city}`).includes(squash(filters.district))) return false;
         if (filters.marital && profile.marital_status !== filters.marital) return false;
-        if (filters.chevvai && profile.chevvai_dosham !== filters.chevvai) return false;
+        if (filters.chevvai && chevvaiFilterValue(profile) !== filters.chevvai) return false;
         if (filters.employment && profile.employment_type !== filters.employment) return false;
         if (filters.education && !squash(profile.education).includes(squash(filters.education))) return false;
         if (filters.incomeMin && (profile.monthly_income || 0) < Number(filters.incomeMin)) return false;
@@ -381,7 +398,7 @@
         <label>Caste<input data-filter="caste" value="${h(filters.caste)}" placeholder="any"></label>
         <label>District / town<input data-filter="district" value="${h(filters.district)}" placeholder="any"></label>
         <label>Marital status${select('marital', Object.entries(M.LABELS.marital_status), filters.marital)}</label>
-        <label>Chevvai dosham${select('chevvai', Object.entries(M.LABELS.dosham), filters.chevvai)}</label>
+        <label>Chevvai dosham${select('chevvai', [['yes', 'Yes (entered)'], ['maybe', 'May be (calculated)'], ['no', 'No / likely no'], ['unknown', "Don't know"]], filters.chevvai)}</label>
         <label>Job type${select('employment', Object.entries(M.LABELS.employment_type), filters.employment)}</label>
         <label>Education<input data-filter="education" value="${h(filters.education)}" placeholder="e.g. B.E"></label>
         <label>Min income ₹/month<input type="number" data-filter="incomeMin" min="0" step="5000" value="${h(filters.incomeMin)}"></label>
@@ -401,7 +418,7 @@
       const line5 = [profile.city || profile.native_place, profile.district].filter(Boolean).join(', ');
       return `<article class="pcard${isPicked ? ' selected' : ''}" data-id="${profile.id}">
         <div class="pic" data-action="open">${picture(profile)}
-          <div class="tag"><span class="chip code">${h(profile.code)}</span>${profile.status !== 'active' ? statusChip(profile.status) : ''}${profile.chevvai_dosham === 'yes' ? '<span class="chip warn">Chevvai</span>' : ''}${dupes ? '<span class="chip bad">Duplicate?</span>' : ''}</div>
+          <div class="tag"><span class="chip code">${h(profile.code)}</span>${profile.status !== 'active' ? statusChip(profile.status) : ''}${doshamChips(profile)}${dupes ? '<span class="chip bad">Duplicate?</span>' : ''}</div>
           <label class="pick" data-action="pick-label" title="Select to compare"><input type="checkbox" data-action="pick"${isPicked ? ' checked' : ''}> Compare</label>
         </div>
         <div class="body" data-action="open">
@@ -495,7 +512,7 @@
           ['Marital status', M.LABELS.marital_status[profile.marital_status]], ['Religion', profile.religion], ['Caste', [profile.caste, profile.sub_caste].filter(Boolean).join(' – ')],
           ['Gothram / Kootam', profile.gothram], ['Kula deivam', profile.kula_deivam], ['Mother tongue', profile.mother_tongue]],
         Jathagam: [['Birth time', timeText(profile.birth_time)], ['Birth place', profile.birth_place], ['Natchathiram', profile.nakshatra !== null ? `${M.starLabel(profile.nakshatra)}${profile.pada ? ` · Paadham ${profile.pada}` : ''}` : ''],
-          ['Rasi', M.rasiLabel(profile.rasi)], ['Lagnam', M.rasiLabel(profile.lagnam)], ['Chevvai dosham', M.LABELS.dosham[profile.chevvai_dosham]], ['Rahu-Ketu dosham', M.LABELS.dosham[profile.rahu_ketu_dosham]],
+          ['Rasi', M.rasiLabel(profile.rasi)], ['Lagnam', M.rasiLabel(profile.lagnam)], ['Chevvai dosham', M.doshamText(profile.chevvai_dosham, profile.chevvai_source)], ['Rahu-Ketu dosham', M.doshamText(profile.rahu_ketu_dosham, profile.rahu_ketu_source)],
           ['Source', profile.horoscope_source === 'computed' ? 'Calculated from birth details' : profile.horoscope_source === 'family' ? `From family jathagam${profile.horoscope_mismatch ? ' ⚠ differs from calculation' : ''}` : '']],
         'Education & job': [['Education', profile.education], ['Job', profile.occupation], ['Job type', M.LABELS.employment_type[profile.employment_type]], ['Monthly income', money(profile.monthly_income)], ['Work location', profile.work_location]],
         Family: [['Father', [profile.father_name, profile.father_occupation].filter(Boolean).join(' · ')], ['Mother', [profile.mother_name, profile.mother_occupation].filter(Boolean).join(' · ')],
@@ -566,7 +583,8 @@
         + line('Date of birth', `${dateText(profile.date_of_birth)}${profile.birth_time ? ` · ${timeText(profile.birth_time)}` : ''}`) + line('Birth place', profile.birth_place)
         + line('Natchathiram', profile.nakshatra !== null ? `${M.STARS.en[profile.nakshatra]} (${M.STARS.ta[profile.nakshatra]})${profile.pada ? ` – ${profile.pada}` : ''}` : '')
         + line('Rasi', profile.rasi !== null ? `${M.RASIS.en[profile.rasi]} (${M.RASIS.ta[profile.rasi]})` : '') + line('Lagnam', profile.lagnam !== null ? M.RASIS.en[profile.lagnam] : '')
-        + line('Chevvai dosham', profile.chevvai_dosham === 'unknown' ? '' : profile.chevvai_dosham === 'yes' ? 'Yes' : 'No')
+        + line('Chevvai dosham', biodataDosham(profile.chevvai_dosham, profile.chevvai_source))
+        + line('Rahu-Ketu dosham', biodataDosham(profile.rahu_ketu_dosham, profile.rahu_ketu_source))
         + line('Marital status', profile.marital_status !== 'never_married' ? M.LABELS.marital_status[profile.marital_status].split(' · ')[0] : '')
         + line('Religion / Caste', [profile.religion, profile.caste, profile.sub_caste].filter(Boolean).join(' · ')) + line('Gothram / Kootam', profile.gothram) + line('Kula deivam', profile.kula_deivam)
         + line('Education', profile.education) + line('Job', [profile.occupation, profile.work_location].filter(Boolean).join(', ')) + line('Income', profile.monthly_income ? `${money(profile.monthly_income)} / month` : '')
@@ -597,12 +615,19 @@
     function openEditor(profile = null, gender = null) {
       const creating = !profile;
       const values = profile ? { ...profile } : { gender: gender || (filters.gender !== 'all' ? filters.gender : '') };
+      const notes = {};
+      for (const [key, source] of [['chevvai_dosham', 'chevvai_source'], ['rahu_ketu_dosham', 'rahu_ketu_source']]) {
+        if (profile && profile[source] === 'computed' && profile[key] !== 'unknown') {
+          notes[key] = `Calculated: ${M.doshamText(profile[key], 'computed')}. Leave "Don't know" to keep calculating; choose Yes/No only after the astrologer confirms.`;
+          values[key] = 'unknown';
+        }
+      }
       layer().innerHTML = `<div class="modal" role="dialog" aria-modal="true"><form class="sheet" id="editor" novalidate>
         <div class="drawer-head"><h2>${creating ? 'Add profile' : `Edit ${h(profile.code)} · ${h(profile.full_name)}`}</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
         <div class="sheet-body" id="editor-fields"></div>
         <div class="sheet-foot"><p class="form-error" id="editor-error"></p><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary">${creating ? 'Save profile' : 'Save changes'}</button></div>
       </form></div>`;
-      M.renderForm($('#editor-fields'), { values, admin: true, creating });
+      M.renderForm($('#editor-fields'), { values, admin: true, creating, notes });
       const form = $('#editor');
       form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -700,7 +725,7 @@
         ['Age', `${bride.age} yrs`, `${groom.age} yrs`], ['Date / time of birth', `${dateText(bride.date_of_birth)} ${timeText(bride.birth_time)}`, `${dateText(groom.date_of_birth)} ${timeText(groom.birth_time)}`],
         ['Height', heightText(bride.height_cm), heightText(groom.height_cm)], ['Natchathiram', M.starLabel(bride.nakshatra), M.starLabel(groom.nakshatra)],
         ['Rasi', M.rasiLabel(bride.rasi), M.rasiLabel(groom.rasi)], ['Lagnam', M.rasiLabel(bride.lagnam), M.rasiLabel(groom.lagnam)],
-        ['Chevvai dosham', M.LABELS.dosham[bride.chevvai_dosham], M.LABELS.dosham[groom.chevvai_dosham]], ['Rahu-Ketu dosham', M.LABELS.dosham[bride.rahu_ketu_dosham], M.LABELS.dosham[groom.rahu_ketu_dosham]],
+        ['Chevvai dosham', M.doshamText(bride.chevvai_dosham, bride.chevvai_source, true), M.doshamText(groom.chevvai_dosham, groom.chevvai_source, true)], ['Rahu-Ketu dosham', M.doshamText(bride.rahu_ketu_dosham, bride.rahu_ketu_source, true), M.doshamText(groom.rahu_ketu_dosham, groom.rahu_ketu_source, true)],
         ['Caste', [bride.caste, bride.sub_caste].filter(Boolean).join(' – '), [groom.caste, groom.sub_caste].filter(Boolean).join(' – ')], ['Gothram / Kootam', bride.gothram, groom.gothram],
         ['Education', bride.education, groom.education], ['Job · income', [bride.occupation, money(bride.monthly_income)].filter(Boolean).join(' · '), [groom.occupation, money(groom.monthly_income)].filter(Boolean).join(' · ')],
         ['Living in', [bride.city, bride.district].filter(Boolean).join(', '), [groom.city, groom.district].filter(Boolean).join(', ')], ['Native', bride.native_place, groom.native_place],
@@ -793,7 +818,9 @@
     }
     function quickResultHtml(data) {
       const result = data.match;
-      const star = person => `${M.starLabel(person.nakshatra)} · ${M.rasiLabel(person.rasi)}${person.lagnam !== null && person.lagnam !== undefined ? ` · Lagnam ${M.RASIS.en[person.lagnam]}` : ''}`;
+      const star = person => `${M.starLabel(person.nakshatra)} · ${M.rasiLabel(person.rasi)}${person.lagnam !== null && person.lagnam !== undefined ? ` · Lagnam ${M.RASIS.en[person.lagnam]}` : ''}`
+        + (person.chevvai_dosham !== 'unknown' ? ` · Chevvai: ${M.doshamText(person.chevvai_dosham, person.chevvai_source, true)}` : '')
+        + (person.rahu_ketu_dosham !== 'unknown' ? ` · Rahu-Ketu: ${M.doshamText(person.rahu_ketu_dosham, person.rahu_ketu_source, true)}` : '');
       return `<div class="box" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${scoreRing(result.score, true)}<div><b style="color:${VERDICT[result.verdict][1]}">${h(VERDICT[result.verdict][0])}</b>
           <p class="count" style="margin:4px 0">👰 ${h(star(data.stars.bride))}<br>🤵 ${h(star(data.stars.groom))}${result.age_gap !== null ? `<br>Age gap ${result.age_gap} yrs` : ''}</p></div></div>
         ${result.warnings.length ? `<div class="box"><ul class="warns">${result.warnings.map(warning => `<li class="${WARN[warning]?.[0] === 'bad' ? 'bad' : ''}">${h(WARN[warning]?.[1] || warning)}</li>`).join('')}</ul></div>` : ''}

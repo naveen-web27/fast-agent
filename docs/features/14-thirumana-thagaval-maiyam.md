@@ -32,6 +32,7 @@ The broker console is also linked from the admin console header (**Thirumanam �
 Rules live in [rules.py](../../backend/app/features/matrimony/rules.py) (pure functions, unit-tested).
 
 - **Star details**: when birth date, time and place are given, rasi, natchathiram, paadham, lagnam and chevvai / rahu-ketu dosham are calculated with the same engine as the paid Kattam report. Values entered from the family's jathagam take priority; a family star that differs from the calculation is flagged **re-check jathagam**. Birth places resolve from a list of Tamil Nadu district towns and major cities (aliases like Kovai, Trichy, Nellai); brokers can type exact latitude/longitude.
+- **Dosham — entered vs calculated**: a chevvai or rahu-ketu dosham chosen as Yes/No (family jathagam or the office) is shown as entered. When it is left as "Don't know" and birth details exist, it is calculated, stored with source `computed` and always shown as **"May be — confirm with astrologer"** (or "Likely no — confirm with astrologer"): `Chevvai?` chips on cards, the drawer, the comparison table, a "dosham calculated" note on matches and in the WhatsApp/print biodata. In the editor a calculated dosham stays on "Don't know" (with the calculation shown underneath) so it is recalculated when birth details change; pick Yes/No only after the astrologer confirms. The Profiles filter separates **Yes (entered)** from **May be (calculated)**.
 - **Score (0–100)**: porutham 45% (the 12-check engine from `/porutham/rasi`), age gap 20% (groom 2–6 years older is ideal), dosham 10% (same on both sides), location 10% (same district → state → country), expectations 15% (each side's partner age, caste and location wishes, groom taller). Parts with no data are left out and the rest re-weighted. A failed **Rajju** caps porutham at 40 and the overall score at 50.
 - **Red flags** shown to the broker: no Rajju, same gothram/kootam, eka natchathiram, bride older, one-sided chevvai dosham, first marriage vs re-marriage, missing star.
 - **Jathagam (kattam) checks** when both have full birth details: chevvai and rahu-ketu dosham balance, papa samyam, dasa sandhi.
@@ -54,7 +55,7 @@ Admin (`/api/v1/admin/matrimony`, platform admin): `GET/POST /profiles`, `PUT/DE
 
 ## Setup and checks
 
-- Apply [034_matrimony.sql](../../db/migrations/034_matrimony.sql) on dev, then production, before deploying.
+- Apply [034_matrimony.sql](../../db/migrations/034_matrimony.sql) and [035_matrimony_dosham_source.sql](../../db/migrations/035_matrimony_dosham_source.sql) on dev, then production, before deploying. 035 marks existing doshas on profiles with full birth details as calculated (shown as "confirm with astrologer"); set them to Yes/No in the editor once confirmed.
 - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_matrimony.py' -v`.
 
 ## Not done / ideas

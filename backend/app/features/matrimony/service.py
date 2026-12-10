@@ -23,7 +23,6 @@ from app.models.user import User
 
 STAR_KEYS = ("rasi", "nakshatra", "pada", "lagnam")
 HOROSCOPE_KEYS = STAR_KEYS + ("chevvai_dosham", "rahu_ketu_dosham")
-BIRTH_KEYS = ("date_of_birth", "birth_time", "birth_latitude", "birth_longitude", "birth_timezone")
 MAX_PHOTO_BYTES = 500_000
 MAX_THUMB_BYTES = 40_000
 PHOTO_LIMITS = {"photo": 6, "horoscope": 2}
@@ -98,14 +97,14 @@ def _apply(profile: MatrimonyProfile, fields: dict) -> None:
     if fields.get("birth_latitude") is not None and not fields.get("birth_timezone"):
         fields["birth_timezone"] = "Asia/Kolkata"
     entered = {key: fields.pop(key, None) for key in HOROSCOPE_KEYS}
-    birth_changed = any(getattr(profile, key) != fields.get(key, getattr(profile, key)) for key in BIRTH_KEYS)
     for field, value in fields.items():
         setattr(profile, field, value)
     computed = rules.computed_horoscope(fields | {"date_of_birth": profile.date_of_birth})
-    if computed and profile.horoscope_source == "computed":
-        # The edit form sends back values calculated last time; recalculate those instead of treating them as the family's.
-        # Dosham is only recalculated when the birth details changed, so a dosham the family entered is kept otherwise.
-        for key in HOROSCOPE_KEYS if birth_changed else STAR_KEYS:
+    if computed:
+        # The edit form may send back values calculated last time; recalculate those instead of treating them as entered.
+        stale = list(STAR_KEYS) if profile.horoscope_source == "computed" else []
+        stale += [key for key in rules.DOSHAM_KEYS if getattr(profile, rules.DOSHAM_SOURCE[key]) == "computed"]
+        for key in stale:
             if entered[key] is not None and entered[key] == getattr(profile, key):
                 entered[key] = None
     for key, value in rules.merge_horoscope(entered, computed).items():
@@ -314,7 +313,8 @@ def _quick_person(data: PersonInput) -> dict:
 
 def quick_match(payload: QuickMatch) -> dict:
     bride, groom = _quick_person(payload.bride), _quick_person(payload.groom)
-    stars = {role: {key: details[key] for key in HOROSCOPE_KEYS} for role, details in (("bride", bride), ("groom", groom))}
+    keys = HOROSCOPE_KEYS + tuple(rules.DOSHAM_SOURCE.values())
+    stars = {role: {key: details[key] for key in keys} for role, details in (("bride", bride), ("groom", groom))}
     return {**_match_report(bride, groom, payload.language), "stars": stars}
 
 

@@ -12,6 +12,7 @@ from app.features.porutham.report import stars_for_rasi
 Gender = Literal["bride", "groom"]
 Status = Literal["pending", "active", "on_hold", "engaged", "married", "rejected"]
 Dosham = Literal["yes", "no", "unknown"]
+DoshamSource = Literal["family", "computed"]
 MaritalStatus = Literal["never_married", "divorced", "widowed", "awaiting_divorce"]
 Employment = Literal["government", "private", "business", "self_employed", "abroad", "not_working"]
 FamilyType = Literal["nuclear", "joint"]
@@ -239,6 +240,8 @@ class ProfileOut(BaseModel):
     horoscope_mismatch: bool
     chevvai_dosham: Dosham
     rahu_ketu_dosham: Dosham
+    chevvai_source: DoshamSource | None
+    rahu_ketu_source: DoshamSource | None
     height_cm: int | None
     marital_status: MaritalStatus
     religion: str | None

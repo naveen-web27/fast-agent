@@ -99,6 +99,9 @@
     status: { pending: 'Review pending', active: 'Active', on_hold: 'On hold', engaged: 'Nichayam aachu', married: 'Married', rejected: 'Rejected' },
     marital_status: { never_married: 'Never married · முதல் திருமணம்', divorced: 'Divorced · விவாகரத்து', widowed: 'Widowed · துணையை இழந்தவர்', awaiting_divorce: 'Awaiting divorce' },
     dosham: { unknown: "Don't know · தெரியவில்லை", no: 'No · இல்லை', yes: 'Yes · உண்டு' },
+    // A dosham worked out from birth details is a pointer, not a verdict: families should confirm with their astrologer.
+    calculated: { yes: 'May be · இருக்கலாம் — confirm with astrologer', no: 'Likely no · calculated — confirm with astrologer' },
+    calculatedShort: { yes: 'May be (calculated)', no: 'Likely no (calculated)' },
     employment_type: { government: 'Government job · அரசு வேலை', private: 'Private job · தனியார்', business: 'Business · தொழில்', self_employed: 'Self-employed / Professional', abroad: 'Working abroad · வெளிநாடு', not_working: 'Not working · வேலையில்லை' },
     family_type: { nuclear: 'Nuclear family · தனிக் குடும்பம்', joint: 'Joint family · கூட்டுக் குடும்பம்' }
   };
@@ -128,7 +131,7 @@
       { name: 'kula_deivam', label: 'Kula deivam · குலதெய்வம்', half: true, max: 120 },
       { name: 'mother_tongue', label: 'Mother tongue · தாய்மொழி', suggest: 'mother_tongue', half: true }
     ] },
-    { id: 'jathagam', title: 'Jathagam', ta: 'ஜாதகம்', help: 'Birth time and place irundha natchathiram, rasi, lagnam, dosham ellam automatic-aa calculate aagum. Jathagam already irundha natchathiram & rasi select pannunga.', fields: [
+    { id: 'jathagam', title: 'Jathagam', ta: 'ஜாதகம்', help: 'Birth time and place irundha natchathiram, rasi, lagnam automatic-aa calculate aagum. Jathagam already irundha natchathiram & rasi select pannunga. Dosham jathagathula irundha mattum Yes/No podunga; theriyala-na "Don\'t know" vidunga — calculate panni "may be, astrologer kitta confirm pannunga"-nu kaatuvom.', fields: [
       { name: 'birth_time', label: 'Birth time · பிறந்த நேரம்', type: 'time', half: true },
       { name: 'birth_place', label: 'Birth place · பிறந்த ஊர்', type: 'place', half: true, max: 160, help: 'Type the town; pick the nearest district if not listed.' },
       { name: 'birth_latitude', label: 'Latitude', type: 'number', step: 'any', min: -90, max: 90, admin: true, third: true },
@@ -220,7 +223,14 @@
   }
 
   // Renders the profile form into `form` and wires rasi→star filtering and birth-place lookup.
-  function renderForm(form, { values = {}, admin = false, creating = true, sections = null } = {}) {
+  // Entered value as-is; a calculated one as "may be / likely no — confirm with astrologer".
+  function doshamText(value, source, short = false) {
+    if (source === 'computed' && (value === 'yes' || value === 'no')) return LABELS[short ? 'calculatedShort' : 'calculated'][value];
+    return LABELS.dosham[value] || '';
+  }
+
+  // `notes` adds a highlighted line under a field, e.g. what was calculated for it.
+  function renderForm(form, { values = {}, admin = false, creating = true, sections = null, notes = {} } = {}) {
     const visible = SECTIONS.filter(section => (admin || !section.admin) && (!sections || sections.includes(section.id)));
     form.innerHTML = visible.map(section => `
       <fieldset class="mt-section" data-section="${section.id}">
@@ -233,6 +243,7 @@
             <span>${escapeHtml(field.label)}${field.required ? ' <b aria-hidden="true">*</b>' : ''}</span>
             ${control(field, values[field.name])}
             ${field.help ? `<small>${escapeHtml(field.help)}</small>` : ''}
+            ${notes[field.name] ? `<small class="warn">${escapeHtml(notes[field.name])}</small>` : ''}
           </${tag}>`;
         }).join('')}</div>
       </fieldset>`).join('') + datalists();
@@ -329,5 +340,5 @@
     return { kind, data: data.split(',')[1], thumb: thumb.split(',')[1], preview: data };
   }
 
-  window.Matrimony = { RASIS, STARS, PLACES, LABELS, SECTIONS, starsForRasi, rasiLabel, starLabel, findPlace, renderForm, readForm, preparePhoto, escapeHtml };
+  window.Matrimony = { RASIS, STARS, PLACES, LABELS, SECTIONS, starsForRasi, rasiLabel, starLabel, findPlace, doshamText, renderForm, readForm, preparePhoto, escapeHtml };
 })();

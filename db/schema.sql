@@ -669,7 +669,7 @@ CREATE INDEX marketing_lead_activities_lead_idx ON marketing_lead_activities(lea
 REVOKE ALL ON marketing_leads, marketing_lead_activities FROM anon, authenticated;
 GRANT ALL ON marketing_leads, marketing_lead_activities TO service_role;
 
--- Thirumana Thagaval Maiyam / marriage bureau (migration 034): admin-only bride/groom profiles, photos and proposals.
+-- Thirumana Thagaval Maiyam / marriage bureau (migrations 034, 035): admin-only bride/groom profiles, photos and proposals.
 CREATE TABLE matrimony_profiles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     -- Shown as the profile code, e.g. TM1001.
@@ -694,6 +694,9 @@ CREATE TABLE matrimony_profiles (
     horoscope_mismatch BOOLEAN NOT NULL DEFAULT FALSE,
     chevvai_dosham TEXT NOT NULL DEFAULT 'unknown' CHECK (chevvai_dosham IN ('yes', 'no', 'unknown')),
     rahu_ketu_dosham TEXT NOT NULL DEFAULT 'unknown' CHECK (rahu_ketu_dosham IN ('yes', 'no', 'unknown')),
+    -- Migration 035: family = entered, computed = calculated from birth details (shown as "confirm with astrologer").
+    chevvai_source TEXT CHECK (chevvai_source IS NULL OR chevvai_source IN ('family', 'computed')),
+    rahu_ketu_source TEXT CHECK (rahu_ketu_source IS NULL OR rahu_ketu_source IN ('family', 'computed')),
     height_cm SMALLINT CHECK (height_cm IS NULL OR height_cm BETWEEN 120 AND 220),
     marital_status TEXT NOT NULL DEFAULT 'never_married'
         CHECK (marital_status IN ('never_married', 'divorced', 'widowed', 'awaiting_divorce')),

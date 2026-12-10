@@ -37,23 +37,30 @@ def horoscope_from_birth(birth_date: date, birth_time: time, latitude: float, lo
             "rahu_ketu_dosham": "yes" if person["rahu_ketu"]["dosha"] else "no"}
 
 
+DOSHAM_KEYS = ("chevvai_dosham", "rahu_ketu_dosham")
+DOSHAM_SOURCE = {"chevvai_dosham": "chevvai_source", "rahu_ketu_dosham": "rahu_ketu_source"}
+
+
 def merge_horoscope(entered: dict, computed: dict | None) -> dict:
     """Family-entered star details win (their jathagam is what other families compare); computed values fill gaps.
-    `horoscope_mismatch` flags a family rasi/star that differs from the calculation so the broker re-checks the jathagam."""
+    `horoscope_mismatch` flags a family rasi/star that differs from the calculation so the broker re-checks the jathagam.
+    Each dosham records whether it was entered (`family`) or calculated (`computed`): a calculated dosham is only a
+    pointer to check with an astrologer, not a verdict."""
     merged = {key: entered.get(key) for key in ("rasi", "nakshatra", "pada", "lagnam")}
-    doshas = {key: entered.get(key) or "unknown" for key in ("chevvai_dosham", "rahu_ketu_dosham")}
+    doshas = {key: entered.get(key) or "unknown" for key in DOSHAM_KEYS}
+    sources = {DOSHAM_SOURCE[key]: "family" if doshas[key] != "unknown" else None for key in DOSHAM_KEYS}
     if computed is None:
         source = "family" if merged["nakshatra"] is not None else None
-        return {**merged, **doshas, "horoscope_source": source, "horoscope_mismatch": False}
+        return {**merged, **doshas, **sources, "horoscope_source": source, "horoscope_mismatch": False}
     mismatch = any(merged[key] is not None and merged[key] != computed[key] for key in ("rasi", "nakshatra"))
     family = merged["nakshatra"] is not None
     for key in merged:
         if merged[key] is None:
             merged[key] = computed[key]
-    for key in doshas:
+    for key in DOSHAM_KEYS:
         if doshas[key] == "unknown":
-            doshas[key] = computed[key]
-    return {**merged, **doshas, "horoscope_source": "family" if family else "computed", "horoscope_mismatch": mismatch}
+            doshas[key], sources[DOSHAM_SOURCE[key]] = computed[key], "computed"
+    return {**merged, **doshas, **sources, "horoscope_source": "family" if family else "computed", "horoscope_mismatch": mismatch}
 
 
 def age_part(gap: float) -> dict:
@@ -157,6 +164,8 @@ def warnings(bride: dict, groom: dict, gap: float | None, porutham: dict | None)
     doshas = (bride.get("chevvai_dosham"), groom.get("chevvai_dosham"))
     if "yes" in doshas and "no" in doshas:
         found.append("chevvai")
+    if any(person.get(key) == "yes" and person.get(DOSHAM_SOURCE[key]) == "computed" for person in (bride, groom) for key in DOSHAM_KEYS):
+        found.append("dosham_calculated")
     if bride.get("horoscope_mismatch") or groom.get("horoscope_mismatch"):
         found.append("recheck_jathagam")
     if porutham is None:

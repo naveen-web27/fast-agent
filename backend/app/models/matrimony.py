@@ -35,6 +35,9 @@ class MatrimonyProfile(Base):
     horoscope_mismatch: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     chevvai_dosham: Mapped[str] = mapped_column(String, nullable=False, default="unknown")  # yes | no | unknown
     rahu_ketu_dosham: Mapped[str] = mapped_column(String, nullable=False, default="unknown")
+    # family (entered) | computed (calculated from birth details: only a pointer to confirm with an astrologer) | None
+    chevvai_source: Mapped[str | None] = mapped_column(String)
+    rahu_ketu_source: Mapped[str | None] = mapped_column(String)
     height_cm: Mapped[int | None] = mapped_column(SmallInteger)
     marital_status: Mapped[str] = mapped_column(String, nullable=False, default="never_married")
     religion: Mapped[str | None] = mapped_column(String)
