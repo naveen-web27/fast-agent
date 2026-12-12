@@ -346,3 +346,86 @@ class ProposalOut(BaseModel):
     note: str | None
     created_at: datetime
     updated_at: datetime
+
+
+SHORTLIST_LIMIT = 20
+ShareStatus = Literal["active", "expired", "revoked", "view_limit"]
+
+
+class ShareCreate(BaseModel):
+    profile_ids: list[UUID] = Field(min_length=1, max_length=SHORTLIST_LIMIT)
+    days: int = Field(default=30, ge=1, le=90)
+    view_limit: int | None = Field(default=None, ge=1, le=10_000)
+
+
+class ShortlistIds(BaseModel):
+    profile_ids: list[UUID] = Field(min_length=1, max_length=SHORTLIST_LIMIT)
+
+
+class ShareItemOut(BaseModel):
+    profile_id: UUID
+    code: str
+    full_name: str
+    revoked: bool
+    key: str
+
+
+class ShareOut(BaseModel):
+    id: UUID
+    status: ShareStatus
+    created_at: datetime
+    expires_at: datetime
+    view_limit: int | None
+    view_count: int
+    last_viewed_at: datetime | None
+    items: list[ShareItemOut]
+
+
+class ShareCreated(ShareOut):
+    token: str
+    link: str
+
+
+class SharedPhoto(BaseModel):
+    id: UUID
+    kind: PhotoKind
+
+
+class SharedProfile(BaseModel):
+    """Only the fields a customer may see. Contact details, birth place and addresses are never included."""
+    profile_id: UUID
+    code: str
+    full_name: str
+    age: int | None
+    gender: Gender
+    height_cm: int | None
+    marital_status: MaritalStatus
+    religion: str | None
+    caste: str | None
+    sub_caste: str | None
+    mother_tongue: str | None
+    education: str | None
+    occupation: str | None
+    employment_type: str | None
+    father_name: str | None
+    father_occupation: str | None
+    mother_name: str | None
+    mother_occupation: str | None
+    family_type: str | None
+    district: str | None
+    state: str | None
+    country: str | None
+    rasi: int | None
+    nakshatra: int | None
+    pada: int | None
+    lagnam: int | None
+    chevvai_dosham: Dosham
+    rahu_ketu_dosham: Dosham
+    photos: list[SharedPhoto]
+    share_key: str
+
+
+class PublicShare(BaseModel):
+    share_id: UUID
+    expires_at: datetime
+    profiles: list[SharedProfile]

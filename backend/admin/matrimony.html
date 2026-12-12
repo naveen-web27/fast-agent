@@ -120,6 +120,9 @@
     .avatar .initial { font-size:18px; }
     .rec .who { flex:1; min-width:0; } .rec .who strong { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .rec .who small { color:var(--muted); font-size:11px; }
+    .rec-row { display:flex; align-items:center; gap:4px; padding-right:10px; border-bottom:1px solid #f3eadb; }
+    .rec-row input { width:auto; min-height:0; margin-left:10px; } .rec-row .rec { flex:1; min-width:0; border-bottom:0; }
+    .short-list { display:flex; flex-wrap:wrap; gap:6px; }
     .score { flex:none; display:grid; place-items:center; width:46px; height:46px; border-radius:50%; font-weight:800; font-size:14px; background:conic-gradient(var(--c) calc(var(--p) * 1%), #efe5d3 0); position:relative; }
     .score::before { content:""; position:absolute; inset:5px; border-radius:50%; background:#fff; }
     .score span { position:relative; }
@@ -233,7 +236,7 @@
     let view = 'profiles', shown = PAGE, showFilters = false;
     let filters = { ...DEFAULT_FILTERS };
     let picked = { bride: null, groom: null };
-    let mm = { base: null, other: null, recs: null, recFilters: { minScore: 0, rajju: false, caste: false, hideWarn: false }, lang: 'ta', detail: null };
+    let mm = { base: null, other: null, recs: null, recFilters: { minScore: 0, rajju: false, caste: false, hideWarn: false }, lang: 'ta', detail: null, short: [], shares: null, created: null, expiry: 30, viewLimit: '' };
     let quickResult = null;
 
     const $ = selector => document.querySelector(selector);
@@ -658,9 +661,10 @@
       return matches.map(profile => `<button type="button" data-base="${profile.id}"><div class="avatar">${picture(profile)}</div><div class="who" style="flex:1;min-width:0"><strong>${h(profile.code)} · ${h(profile.full_name)}</strong><small>${genderWord(profile.gender)} · ${h(personLine(profile))}</small></div></button>`).join('') || '<p class="count" style="padding:8px">No match</p>';
     }
     async function setBase(id, other = null) {
-      mm = { ...mm, base: id, other, recs: null, detail: null };
+      mm = { ...mm, base: id, other, recs: null, detail: null, short: [], shares: null, created: null };
       view = 'match'; render();
       try { mm.recs = await api(`/profiles/${id}/matches?limit=500`); } catch (error) { mm.recs = []; toast(error.message); }
+      await loadShares();
       if (mm.base === id) render();
       if (other) loadDetail();
     }
@@ -700,13 +704,13 @@
           <div class="reclist">${mm.recs === null ? '<p class="count" style="padding:12px">Checking porutham with every active profile…</p>' : recs.length ? recs.map(rec => {
             const other = byId.get(rec.id);
             const bad = rec.warnings.filter(warning => WARN[warning]?.[0] === 'bad').length;
-            return `<button type="button" class="rec${mm.other === rec.id ? ' on' : ''}" data-rec="${rec.id}"><div class="avatar">${picture(other)}</div>
+            return `<div class="rec-row"><input type="checkbox" data-short="${rec.id}" title="Add to customer shortlist"${mm.short.includes(rec.id) ? ' checked' : ''}><button type="button" class="rec${mm.other === rec.id ? ' on' : ''}" data-rec="${rec.id}"><div class="avatar">${picture(other)}</div>
               <div class="who"><strong>${h(other.code)} · ${h(other.full_name)}</strong><small>${h(personLine(other))}</small><br>
               ${rec.porutham ? `<span class="chip ${rec.rajju_ok ? 'ok' : 'bad'}">${h(rec.porutham)} porutham</span>` : '<span class="chip warn">No star</span>'} <span class="chip">${rec.age_gap > 0 ? '+' : ''}${rec.age_gap} yrs</span>${bad ? ` <span class="chip bad">${bad} red flag</span>` : ''}</div>
-              ${scoreRing(rec.score)}</button>`;
+              ${scoreRing(rec.score)}</button></div>`;
           }).join('') : '<p class="count" style="padding:12px">No active profiles match these filters.</p>'}</div>
           <p class="count">${recs.length} of ${(mm.recs || []).length} active ${base.gender === 'bride' ? 'mappillai' : 'manapen'} · score = porutham 45%, age 20%, dosham 10%, location 10%, expectations 15%</p>
-        </div>` : '<div class="empty">Pick a profile to see ranked matches, or tick “Compare” on one mappillai and one manapen in Profiles.</div>'}`;
+        </div>${shortlistHtml(base)}` : '<div class="empty">Pick a profile to see ranked matches, or tick “Compare” on one mappillai and one manapen in Profiles.</div>'}`;
       let right = '<div class="empty">Select a match from the list to see full porutham, age gap, location and jathagam comparison.</div>';
       if (base && mm.other) {
         const detail = mm.detail;
@@ -876,6 +880,99 @@
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     }
 
+    // ---------- customer shortlist & share links ----------
+    const waUrl = text => `https://wa.me/?text=${encodeURIComponent(text)}`;
+    const shareUrl = path => `${location.origin}${path}`;
+    const SHARE_LABELS = { active: 'Active', expired: 'Expired', revoked: 'Revoked', view_limit: 'View limit reached' };
+    const whenText = value => new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+    function toggleShort(id, on) {
+      const top = document.querySelector('.reclist')?.scrollTop;
+      const set = new Set(mm.short);
+      if (on && set.size >= 20) { toast('A customer shortlist can hold at most 20 profiles.'); return render(); }
+      if (on) set.add(id); else set.delete(id);
+      mm.short = [...set]; mm.created = null; render();
+      const list = document.querySelector('.reclist');
+      if (list && top) list.scrollTop = top;
+    }
+    async function loadShares() {
+      const id = mm.base;
+      try { const list = await api(`/profiles/${id}/shares`); if (mm.base === id) mm.shares = list; }
+      catch (error) { if (mm.base === id) mm.shares = []; toast(error.message); }
+    }
+    async function createShare() {
+      const viewLimit = String(mm.viewLimit || '').trim();
+      const body = { profile_ids: mm.short, days: Number(mm.expiry) || 30, view_limit: viewLimit ? Number(viewLimit) : null };
+      try { mm.created = await api(`/profiles/${mm.base}/shares`, { method: 'POST', body }); await loadShares(); }
+      catch (error) { toast(error.message); }
+      render();
+    }
+    async function shareAction(path, message) {
+      if (!confirm(message)) return;
+      try { await api(path, { method: 'POST' }); await loadShares(); } catch (error) { toast(error.message); }
+      render();
+    }
+    async function downloadShortlistZip() {
+      const auth = await token();
+      const response = await fetch(`${apiBase}/admin/matrimony/shortlist/zip`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: `Bearer ${auth}` } : {}) },
+        body: JSON.stringify({ profile_ids: mm.short })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail || `Download failed (${response.status})`);
+      }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(await response.blob()); link.download = `shortlist-${today()}.zip`; link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+    function masterMessage(created) {
+      return `Namaste 🙏 Thirumana profile shortlist: ${shareUrl(created.link)}\nLink valid until ${whenText(created.expires_at)}. Please do not forward it.`;
+    }
+    function linkBox(created) {
+      const url = shareUrl(created.link);
+      return `<div class="prop" style="margin-top:10px"><strong>Customer link</strong><small style="display:block;word-break:break-all;margin:4px 0">${h(url)}</small>
+        <small>Shown once. Expires ${h(whenText(created.expires_at))}${created.view_limit ? ` · ${created.view_limit} views max` : ''}.</small>
+        <div class="row"><button type="button" class="btn small" data-action="short-copy-master">Copy link</button>
+        <a class="btn small good" target="_blank" rel="noopener" href="${h(waUrl(masterMessage(created)))}">WhatsApp</a></div></div>`;
+    }
+    function shareHtml(share) {
+      const closed = share.status !== 'active';
+      const items = share.items.map(item => {
+        const url = shareUrl(`/pages/thirumana-shortlist.html?s=${share.id}&p=${item.profile_id}&k=${item.key}`);
+        const text = `${item.code} · ${item.full_name}: ${url}`;
+        return `<div class="row" style="align-items:center;justify-content:space-between;margin-top:6px">
+          <span style="${item.revoked ? 'text-decoration:line-through;color:var(--muted)' : ''}">${h(item.code)} · ${h(item.full_name)}</span>
+          ${item.revoked ? '<small>removed</small>' : `<span><button type="button" class="btn small" data-action="short-copy-url" data-url="${h(url)}">Copy</button>
+            <a class="btn small good" target="_blank" rel="noopener" href="${h(waUrl(text))}">WhatsApp</a>
+            ${closed ? '' : `<button type="button" class="btn small danger" data-action="share-item-revoke" data-share="${share.id}" data-profile="${item.profile_id}">Remove</button>`}</span>`}</div>`;
+      }).join('');
+      return `<div class="prop" style="margin-top:8px">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><span><span class="chip ${share.status === 'active' ? 'ok' : 'bad'}">${SHARE_LABELS[share.status]}</span>
+          <small>${h(whenText(share.created_at))} · expires ${h(whenText(share.expires_at))} · ${share.view_count}${share.view_limit ? `/${share.view_limit}` : ''} views</small></span>
+          ${closed ? '' : `<button type="button" class="btn small danger" data-action="share-revoke" data-share="${share.id}">Revoke link</button>`}</div>
+        ${items}</div>`;
+    }
+    function shortlistHtml(base) {
+      const picks = mm.short.map(id => byId.get(id)).filter(Boolean);
+      const shares = mm.shares || [];
+      return `<div class="box"><h4>3 · Customer shortlist · ${picks.length} selected</h4>
+        <div class="toolbar" style="margin:0 0 8px">
+          <button type="button" class="btn small" data-action="short-top10">Select top 10</button>
+          <button type="button" class="btn small" data-action="short-clear"${picks.length ? '' : ' disabled'}>Clear</button>
+          <button type="button" class="btn small" data-action="short-zip"${picks.length ? '' : ' disabled'}>Download photos + jathagam (ZIP)</button>
+        </div>
+        <div class="short-list">${picks.map(profile => `<span class="chip">${h(profile.code)} · ${h(profile.full_name)}</span>`).join('') || '<p class="count">Tick up to 20 matches above.</p>'}</div>
+        <div class="toolbar" style="margin:10px 0 0">
+          <select id="short-days" style="width:auto">${[[1, '1 day'], [3, '3 days'], [7, '7 days'], [30, '30 days']].map(([value, label]) => `<option value="${value}"${Number(mm.expiry) === value ? ' selected' : ''}>Expires in ${label}</option>`).join('')}</select>
+          <input id="short-views" type="number" min="1" max="10000" placeholder="View limit (optional)" value="${h(mm.viewLimit)}" style="width:200px">
+          <button type="button" class="btn primary" data-action="short-create"${picks.length ? '' : ' disabled'}>Create customer link</button>
+        </div>
+        ${mm.created ? linkBox(mm.created) : ''}
+        ${shares.length ? `<h4 style="margin-top:14px">Links for ${h(base.code)} (${shares.length})</h4>${shares.map(shareHtml).join('')}` : ''}
+        <p class="count">Customers see only photos and jathagam. Phone numbers, addresses and birth place are hidden.</p>
+      </div>`;
+    }
+
     // ---------- events ----------
     const formLink = () => `${location.origin}/pages/thirumanam.html`;
     document.addEventListener('click', async event => {
@@ -885,6 +982,14 @@
       const id = card?.dataset.id;
       const action = target.dataset.action;
       if (target.matches('#copy-form-link, #copy-form-link-2')) return copyText(formLink(), 'Form link copied — share it on WhatsApp');
+      if (action === 'short-top10') { mm.short = visibleRecs().slice(0, 10).map(rec => rec.id); mm.created = null; return render(); }
+      if (action === 'short-clear') { mm.short = []; mm.created = null; return render(); }
+      if (action === 'short-create') return createShare();
+      if (action === 'short-copy-master') return copyText(shareUrl(mm.created.link), 'Link copied');
+      if (action === 'short-copy-url') return copyText(target.dataset.url, 'Link copied');
+      if (action === 'short-zip') return downloadShortlistZip().catch(error => toast(error.message));
+      if (action === 'share-revoke') return shareAction(`/shares/${target.dataset.share}/revoke`, 'Close this link? The customer loses access immediately.');
+      if (action === 'share-item-revoke') return shareAction(`/shares/${target.dataset.share}/profiles/${target.dataset.profile}/revoke`, 'Remove this profile from the customer link?');
       if (target.dataset.view) return setView(target.dataset.view);
       if (target.dataset.gender) { filters.gender = target.dataset.gender; shown = PAGE; return render(); }
       if (target.hasAttribute('data-close')) {
@@ -944,6 +1049,9 @@
     });
     document.addEventListener('change', event => {
       const target = event.target;
+      if (target.dataset.short) return toggleShort(target.dataset.short, target.checked);
+      if (target.id === 'short-days') { mm.expiry = Number(target.value); return render(); }
+      if (target.id === 'short-views') { mm.viewLimit = target.value; return; }
       if (target.dataset.action === 'pick') {
         const profile = byId.get(target.closest('[data-id]').dataset.id);
         picked[profile.gender] = target.checked ? profile.id : null;

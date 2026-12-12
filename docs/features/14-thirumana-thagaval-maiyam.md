@@ -46,17 +46,27 @@ Outputs are a guide for the broker; families should still confirm with their ast
 - All matrimony tables are admin-only (RLS on, no `anon`/`authenticated` grants). Photos are stored in Postgres (`matrimony_photos`, ≤500 KB + ≤40 KB thumbnail, JPEG/PNG/WebP checked by magic bytes) and served only through the admin API with `Cache-Control: private`.
 - The public form requires consent, has a honeypot field and is rate limited (6 applications and 40 photos per IP per hour). Photos can only be attached with the one-time upload token returned by the submission, for two hours, while the profile is still pending.
 - The WhatsApp biodata and print view leave out family phone numbers; contact goes through the bureau.
+- Customer share links (below) expose only an explicit whitelist of fields. The master token is random, shown once and stored as a SHA-256 hash. Profile keys are HMACs of the hash, so they stop working when the master link is revoked or expires. Share routes never return phone, WhatsApp, email, birth place, time or coordinates, city, native place, addresses, expectations, notes, assets or fee data.
+
+## Customer share links
+
+- The broker ticks up to 20 matches in the console (`Select top 10` fills the top 10 visible matches), chooses an expiry (1, 3, 7 or 30 days, default 30) and an optional view limit, then creates one master link. The link is shown once; afterwards the console rebuilds per-profile links from their keys.
+- Customer page: [thirumana-shortlist.html](../../frontend/pages/thirumana-shortlist.html), `?t=<token>` for the whole shortlist or `?s=&p=&k=` for one profile. It shows photos and jathagam thumbnails, the whitelisted profile details and the restrictions.
+- Each profile can be shared on WhatsApp or copied, and removed from a link. A link can be revoked as a whole. Opening the master link counts one view; profile and photo requests do not count.
+- Photos and jathagam for the whole shortlist download as one ZIP (`POST /shortlist/zip`), with one folder per profile (`TMxxxx Name/photo-1.jpg`, `jathagam-1.jpg`). The ZIP is broker-only; customers do not get it.
+- Limitations: photos are not watermarked. Anyone holding a master link can forward it, and the view limit and expiry are the only controls.
 
 ## API
 
-Public (`/api/v1/matrimony`): `POST /applications`, `POST /applications/{id}/photos`.
+Public (`/api/v1/matrimony`): `POST /applications`, `POST /applications/{id}/photos`, `GET /share/{token}`, `GET /share/{token}/photos/{photo_id}?size=`, `GET /share/{share_id}/profiles/{profile_id}?k=`, `GET /share/{share_id}/profiles/{profile_id}/photos/{photo_id}?k=&size=`.
 
-Admin (`/api/v1/admin/matrimony`, platform admin): `GET/POST /profiles`, `PUT/DELETE /profiles/{id}`, `POST /profiles/{id}/status`, `POST /profiles/{id}/photos`, `GET /photos/{id}?size=thumb|full`, `POST /photos/{id}/main`, `DELETE /photos/{id}`, `GET /profiles/{id}/matches`, `GET /match?a=&b=&language=ta|en`, `POST /quick-match`, `GET/POST /proposals`, `PATCH/DELETE /proposals/{id}`.
+Admin (`/api/v1/admin/matrimony`, platform admin): `GET/POST /profiles`, `PUT/DELETE /profiles/{id}`, `POST /profiles/{id}/status`, `POST /profiles/{id}/photos`, `GET /photos/{id}?size=thumb|full`, `POST /photos/{id}/main`, `DELETE /photos/{id}`, `GET /profiles/{id}/matches`, `GET /match?a=&b=&language=ta|en`, `POST /quick-match`, `GET/POST /proposals`, `PATCH/DELETE /proposals/{id}`, `POST /profiles/{id}/shares`, `GET /profiles/{id}/shares`, `POST /shares/{id}/revoke`, `POST /shares/{id}/profiles/{profile_id}/revoke`, `POST /shortlist/zip`.
 
 ## Setup and checks
 
 - Apply [034_matrimony.sql](../../db/migrations/034_matrimony.sql) and [035_matrimony_dosham_source.sql](../../db/migrations/035_matrimony_dosham_source.sql) on dev, then production, before deploying. 035 marks existing doshas on profiles with full birth details as calculated (shown as "confirm with astrologer"); set them to Yes/No in the editor once confirmed.
-- Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_matrimony.py' -v`.
+- Apply [036_matrimony_share_links.sql](../../db/migrations/036_matrimony_share_links.sql) on dev, then production, before deploying the share links.
+- Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_matrimony*.py' -v`.
 
 ## Not done / ideas
 

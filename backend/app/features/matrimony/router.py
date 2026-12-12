@@ -8,10 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.features.admin.router import require_platform_admin
-from app.features.matrimony import service
+from app.features.matrimony import service, shares
 from app.features.matrimony.schemas import (Application, ApplicationReceipt, PhotoOut, PhotoUpload, ProfileCreate, ProfileOut,
-                                            ProfileUpdate, ProposalCreate, ProposalOut, ProposalUpdate, PublicPhotoUpload, QuickMatch,
-                                            StatusChange)
+                                            ProfileUpdate, ProposalCreate, ProposalOut, ProposalUpdate, PublicPhotoUpload, PublicShare,
+                                            QuickMatch, ShareCreate, ShareCreated, ShareOut, ShortlistIds, SharedProfile, StatusChange)
 from app.models.user import User
 
 public_router = APIRouter()
@@ -22,6 +22,7 @@ ERROR_STATUS = {
     service.NotFoundError: status.HTTP_404_NOT_FOUND,
     service.InvalidError: status.HTTP_422_UNPROCESSABLE_ENTITY,
     service.ConflictError: status.HTTP_409_CONFLICT,
+    shares.LinkClosedError: status.HTTP_410_GONE,
 }
 Language = Literal["ta", "en"]
 
@@ -146,3 +147,66 @@ async def edit_proposal(proposal_id: UUID, payload: ProposalUpdate, _: User = De
 @router.delete("/proposals/{proposal_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_proposal(proposal_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> None:
     await _run(service.delete_proposal(session, proposal_id))
+
+
+# ---------- customer shortlist links ----------
+
+
+@router.post("/profiles/{profile_id}/shares", response_model=ShareCreated, status_code=status.HTTP_201_CREATED)
+async def create_share(profile_id: UUID, payload: ShareCreate, admin: User = Depends(require_platform_admin),
+                       session: AsyncSession = Depends(get_db)) -> ShareCreated:
+    """Create a shortlist link. The token in the response is shown only once."""
+    return await _run(shares.create_share(session, admin, profile_id, payload))
+
+
+@router.get("/profiles/{profile_id}/shares", response_model=list[ShareOut])
+async def list_shares(profile_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> list[ShareOut]:
+    return await _run(shares.list_shares(session, profile_id))
+
+
+@router.post("/shares/{share_id}/revoke", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_share(share_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> None:
+    await _run(shares.revoke_share(session, share_id))
+
+
+@router.post("/shares/{share_id}/profiles/{profile_id}/revoke", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_share_profile(share_id: UUID, profile_id: UUID, _: User = Depends(require_platform_admin),
+                               session: AsyncSession = Depends(get_db)) -> None:
+    await _run(shares.revoke_item(session, share_id, profile_id))
+
+
+@router.post("/shortlist/zip")
+async def shortlist_zip(payload: ShortlistIds, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> Response:
+    """Download the photos and jathagam pages of the selected profiles as one ZIP, one folder per profile."""
+    data, filename = await _run(shares.shortlist_zip(session, payload.profile_ids))
+    return Response(content=data, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
+
+
+# ---------- customer view of a shortlist link (public, token protected) ----------
+
+
+@public_router.get("/share/{token}", response_model=PublicShare)
+async def shared_list(token: str, session: AsyncSession = Depends(get_db)) -> PublicShare:
+    """Opening the master link counts as one view, so the view limit is checked here only."""
+    return await _run(shares.master_view(session, token))
+
+
+@public_router.get("/share/{token}/photos/{photo_id}")
+async def shared_list_photo(token: str, photo_id: UUID, size: Literal["full", "thumb"] = "thumb",
+                            session: AsyncSession = Depends(get_db)) -> Response:
+    data, content_type = await _run(shares.photo_by_token(session, token, photo_id, size == "thumb"))
+    return Response(content=data, media_type=content_type, headers={"Cache-Control": "no-store"})
+
+
+@public_router.get("/share/{share_id}/profiles/{profile_id}", response_model=SharedProfile)
+async def shared_profile(share_id: UUID, profile_id: UUID, k: str = "", session: AsyncSession = Depends(get_db)) -> SharedProfile:
+    """The per-profile link sent on WhatsApp. Stops working when the master link is revoked or expires."""
+    return await _run(shares.profile_view(session, share_id, profile_id, k))
+
+
+@public_router.get("/share/{share_id}/profiles/{profile_id}/photos/{photo_id}")
+async def shared_profile_photo(share_id: UUID, profile_id: UUID, photo_id: UUID, k: str = "",
+                               size: Literal["full", "thumb"] = "thumb", session: AsyncSession = Depends(get_db)) -> Response:
+    data, content_type = await _run(shares.photo_by_key(session, share_id, profile_id, k, photo_id, size == "thumb"))
+    return Response(content=data, media_type=content_type, headers={"Cache-Control": "no-store"})
