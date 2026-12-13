@@ -669,7 +669,7 @@ CREATE INDEX marketing_lead_activities_lead_idx ON marketing_lead_activities(lea
 REVOKE ALL ON marketing_leads, marketing_lead_activities FROM anon, authenticated;
 GRANT ALL ON marketing_leads, marketing_lead_activities TO service_role;
 
--- Thirumana Thagaval Maiyam / marriage bureau (migrations 034, 035): admin-only bride/groom profiles, photos and proposals.
+-- Thirumana Thagaval Maiyam / marriage bureau (migrations 034–037): admin-only bride/groom profiles, photos, proposals, share links and medical reports.
 CREATE TABLE matrimony_profiles (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     -- Shown as the profile code, e.g. TM1001.
@@ -740,6 +740,14 @@ CREATE TABLE matrimony_profiles (
     admin_notes TEXT,
     registration_fee INTEGER CHECK (registration_fee IS NULL OR registration_fee >= 0),
     fee_paid BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Migration 037: pre-marriage medical check. Results map a test key to 'normal' or 'abnormal'; missing = not done.
+    -- Results and blood group appear on customer links and the PDF; medical_notes stays with the bureau.
+    medical_check_pref TEXT CHECK (medical_check_pref IS NULL OR medical_check_pref IN ('required', 'preferred', 'not_needed')),
+    blood_group TEXT CHECK (blood_group IS NULL OR blood_group IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
+    medical_tested_on DATE,
+    medical_lab TEXT,
+    medical_results JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(medical_results) = 'object'),
+    medical_notes TEXT,
     -- SHA-256 of a short-lived token that lets the family attach photos right after the public form.
     upload_token_hash TEXT,
     upload_token_expires_at TIMESTAMPTZ,
@@ -783,11 +791,58 @@ CREATE TABLE matrimony_proposals (
 );
 CREATE INDEX matrimony_proposals_groom_idx ON matrimony_proposals(groom_id);
 
+-- Customer shortlist links (migrations 036, 037). Only the SHA-256 of the master token is stored; each profile in the
+-- shortlist has its own random link code (ref) that stops working when the master link is revoked or expires.
+CREATE TABLE matrimony_shares (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    anchor_profile_id UUID NOT NULL REFERENCES matrimony_profiles(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ,
+    -- NULL means unlimited page loads.
+    view_limit INTEGER CHECK (view_limit IS NULL OR view_limit > 0),
+    view_count INTEGER NOT NULL DEFAULT 0,
+    last_viewed_at TIMESTAMPTZ,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX matrimony_shares_anchor_idx ON matrimony_shares(anchor_profile_id, created_at DESC);
+
+CREATE TABLE matrimony_share_items (
+    share_id UUID NOT NULL REFERENCES matrimony_shares(id) ON DELETE CASCADE,
+    profile_id UUID NOT NULL REFERENCES matrimony_profiles(id) ON DELETE CASCADE,
+    revoked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ref TEXT NOT NULL,
+    PRIMARY KEY (share_id, profile_id)
+);
+CREATE INDEX matrimony_share_items_profile_idx ON matrimony_share_items(profile_id);
+CREATE UNIQUE INDEX matrimony_share_items_ref_key ON matrimony_share_items(ref);
+
+-- Medical report files (migration 037, PDF/JPG/PNG ≤1 MB). Broker-only: never served on customer links.
+CREATE TABLE matrimony_documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    profile_id UUID NOT NULL REFERENCES matrimony_profiles(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL DEFAULT 'medical_report' CHECK (kind IN ('medical_report')),
+    file_name TEXT NOT NULL,
+    content_type TEXT NOT NULL CHECK (content_type IN ('application/pdf', 'image/jpeg', 'image/png')),
+    data BYTEA NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX matrimony_documents_profile_idx ON matrimony_documents(profile_id, created_at);
+
 ALTER TABLE matrimony_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matrimony_photos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE matrimony_proposals ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON matrimony_profiles, matrimony_photos, matrimony_proposals FROM anon, authenticated;
-GRANT ALL ON matrimony_profiles, matrimony_photos, matrimony_proposals TO service_role;
+ALTER TABLE matrimony_shares ENABLE ROW LEVEL SECURITY;
+ALTER TABLE matrimony_share_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE matrimony_documents ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON matrimony_profiles, matrimony_photos, matrimony_proposals, matrimony_shares, matrimony_share_items,
+    matrimony_documents FROM anon, authenticated;
+GRANT ALL ON matrimony_profiles, matrimony_photos, matrimony_proposals, matrimony_shares, matrimony_share_items,
+    matrimony_documents TO service_role;
 
 -- PIN code directory (migration 026); rows loaded by db/scripts/import_pincodes.py.
 CREATE EXTENSION IF NOT EXISTS pg_trgm;

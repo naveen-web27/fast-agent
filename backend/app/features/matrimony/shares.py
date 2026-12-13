@@ -1,14 +1,11 @@
 """Customer shortlist links: expiring, revocable links a broker sends to a family, and the shortlist ZIP download.
 
-The master link (one per shortlist) carries a random token; only its SHA-256 is stored. Each profile inside the shortlist has a
-key derived from that stored hash, so the broker can rebuild the per-profile WhatsApp links and the key stops working as soon as
-the master link is revoked or expires (every profile route checks the parent share).
+The master link (one per shortlist) carries a random token; only its SHA-256 is stored. Each profile inside the shortlist has
+its own random link code (`ref`), so per-profile links never show the TM number or any ID. Every profile route checks the parent
+share, so profile links stop working as soon as the master link is revoked or expires.
 """
 from __future__ import annotations
 
-import base64
-import hashlib
-import hmac
 import io
 import re
 import secrets
@@ -26,27 +23,18 @@ from app.models.matrimony import MatrimonyPhoto, MatrimonyProfile, MatrimonyShar
 from app.models.user import User
 
 TOKEN_BYTES = 32
+REF_BYTES = 12
 CONTENT_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 UNSAFE_FILENAME_CHARS = re.compile(r"[\\/:*?\"<>|\x00-\x1f]+")
-RESTRICTIONS = (
-    "Phone numbers, WhatsApp and email are hidden.",
-    "Birth place, birth time and full address are hidden; only district and state are shown.",
-    "Photos and jathagam (horoscope) pages are shown.",
-    "The bureau can stop this link at any time, and the profile links stop working with it.",
-)
 
 
 class LinkClosedError(Exception):
     """The link exists but has expired, been revoked, or reached its view limit."""
 
 
-def profile_key(token_hash: str, profile_id: UUID) -> str:
-    digest = hmac.new(token_hash.encode(), str(profile_id).encode(), hashlib.sha256).digest()
-    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
-
-
-def key_matches(token_hash: str, profile_id: UUID, key: str) -> bool:
-    return hmac.compare_digest(profile_key(token_hash, profile_id), key)
+def new_ref() -> str:
+    """The random code in a per-profile link (16 URL-safe characters)."""
+    return secrets.token_urlsafe(REF_BYTES)
 
 
 def share_status(share: MatrimonyShare, now: datetime) -> str:
@@ -99,7 +87,7 @@ async def _share_out(session: AsyncSession, share_id: UUID) -> ShareOut:
         .order_by(MatrimonyProfile.profile_no)
     )).all()
     items = [ShareItemOut(profile_id=profile.id, code=service.code(profile), full_name=profile.full_name,
-                          revoked=item.revoked_at is not None, key=profile_key(share.token_hash, profile.id))
+                          revoked=item.revoked_at is not None, ref=item.ref)
              for item, profile in rows]
     return ShareOut(id=share.id, status=share_status(share, service._now()), created_at=share.created_at,
                     expires_at=share.expires_at, view_limit=share.view_limit, view_count=share.view_count,
@@ -125,7 +113,7 @@ async def create_share(session: AsyncSession, admin: User, profile_id: UUID, pay
                            view_limit=payload.view_limit, created_by=admin.id, created_at=now)
     session.add(share)
     await session.flush()
-    session.add_all(MatrimonyShareItem(share_id=share.id, profile_id=profile.id) for profile in profiles)
+    session.add_all(MatrimonyShareItem(share_id=share.id, profile_id=profile.id, ref=new_ref()) for profile in profiles)
     await session.commit()
     out = await _share_out(session, share.id)
     return ShareCreated(**out.model_dump(), token=token, link=f"/pages/thirumana-shortlist.html?t={token}")
@@ -154,14 +142,14 @@ async def revoke_item(session: AsyncSession, share_id: UUID, profile_id: UUID) -
 
 
 def _visible_profiles(share_id: UUID):
-    return (select(MatrimonyProfile)
+    return (select(MatrimonyProfile, MatrimonyShareItem.ref)
             .join(MatrimonyShareItem, MatrimonyShareItem.profile_id == MatrimonyProfile.id)
             .where(MatrimonyShareItem.share_id == share_id, MatrimonyShareItem.revoked_at.is_(None),
                    MatrimonyProfile.status == "active")
             .order_by(MatrimonyProfile.profile_no))
 
 
-def _shared(profile: MatrimonyProfile, photos: list, key: str) -> SharedProfile:
+def _shared(profile: MatrimonyProfile, photos: list, ref: str) -> SharedProfile:
     """Build the customer view from an explicit whitelist of fields."""
     return SharedProfile(
         profile_id=profile.id, code=service.code(profile), full_name=profile.full_name,
@@ -172,8 +160,9 @@ def _shared(profile: MatrimonyProfile, photos: list, key: str) -> SharedProfile:
         mother_name=profile.mother_name, mother_occupation=profile.mother_occupation, family_type=profile.family_type,
         district=profile.district, state=profile.state, country=profile.country, rasi=profile.rasi, nakshatra=profile.nakshatra,
         pada=profile.pada, lagnam=profile.lagnam, chevvai_dosham=profile.chevvai_dosham,
-        rahu_ketu_dosham=profile.rahu_ketu_dosham, photos=[SharedPhoto(id=photo.id, kind=photo.kind) for photo in photos],
-        share_key=key,
+        rahu_ketu_dosham=profile.rahu_ketu_dosham, medical_check_pref=profile.medical_check_pref, blood_group=profile.blood_group,
+        medical_tested_on=profile.medical_tested_on, medical_results=dict(profile.medical_results or {}),
+        photos=[SharedPhoto(id=photo.id, kind=photo.kind) for photo in photos], share_ref=ref,
     )
 
 
@@ -184,33 +173,31 @@ async def master_view(session: AsyncSession, token: str) -> PublicShare:
     _ensure_open(share, now)
     if share.view_limit is not None and share.view_count >= share.view_limit:
         raise LinkClosedError("This link has reached its view limit. Please ask the bureau for a new one.")
-    profiles = (await session.scalars(_visible_profiles(share.id))).all()
-    photos = await service._photos_for(session, [profile.id for profile in profiles])
+    rows = (await session.execute(_visible_profiles(share.id))).all()
+    photos = await service._photos_for(session, [profile.id for profile, _ in rows])
     out = PublicShare(share_id=share.id, expires_at=share.expires_at,
-                      profiles=[_shared(profile, photos.get(profile.id, []), profile_key(share.token_hash, profile.id))
-                                for profile in profiles])
+                      profiles=[_shared(profile, photos.get(profile.id, []), ref) for profile, ref in rows])
     share.view_count += 1
     share.last_viewed_at = now
     await session.commit()
     return out
 
 
-async def _keyed_access(session: AsyncSession, share_id: UUID, profile_id: UUID, key: str) -> tuple[MatrimonyShare, MatrimonyProfile]:
-    share = await _share(session, share_id)
-    profile = await session.get(MatrimonyProfile, profile_id)
-    item = await session.get(MatrimonyShareItem, (share_id, profile_id))
-    if profile is None or item is None or not key_matches(share.token_hash, profile_id, key):
+async def _ref_access(session: AsyncSession, ref: str) -> MatrimonyProfile:
+    item = await session.scalar(select(MatrimonyShareItem).where(MatrimonyShareItem.ref == ref))
+    if item is None:
         raise service.NotFoundError("Link not found")
-    _ensure_open(share, service._now())
-    if item.revoked_at is not None or profile.status != "active":
+    _ensure_open(await _share(session, item.share_id), service._now())
+    profile = await session.get(MatrimonyProfile, item.profile_id)
+    if item.revoked_at is not None or profile is None or profile.status != "active":
         raise LinkClosedError("This profile is no longer available in this shortlist.")
-    return share, profile
+    return profile
 
 
-async def profile_view(session: AsyncSession, share_id: UUID, profile_id: UUID, key: str) -> SharedProfile:
-    share, profile = await _keyed_access(session, share_id, profile_id, key)
+async def profile_view(session: AsyncSession, ref: str) -> SharedProfile:
+    profile = await _ref_access(session, ref)
     photos = await service._photos_for(session, [profile.id])
-    return _shared(profile, photos.get(profile.id, []), key)
+    return _shared(profile, photos.get(profile.id, []), ref)
 
 
 async def photo_by_token(session: AsyncSession, token: str, photo_id: UUID, thumb: bool) -> tuple[bytes, str]:
@@ -228,11 +215,10 @@ async def photo_by_token(session: AsyncSession, token: str, photo_id: UUID, thum
     return await service.photo_bytes(session, photo_id, thumb)
 
 
-async def photo_by_key(session: AsyncSession, share_id: UUID, profile_id: UUID, key: str, photo_id: UUID,
-                       thumb: bool) -> tuple[bytes, str]:
-    await _keyed_access(session, share_id, profile_id, key)
+async def photo_by_ref(session: AsyncSession, ref: str, photo_id: UUID, thumb: bool) -> tuple[bytes, str]:
+    profile = await _ref_access(session, ref)
     photo = await session.get(MatrimonyPhoto, photo_id)
-    if photo is None or photo.profile_id != profile_id:
+    if photo is None or photo.profile_id != profile.id:
         raise service.NotFoundError("Photo not found")
     return await service.photo_bytes(session, photo_id, thumb)
 

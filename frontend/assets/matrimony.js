@@ -103,9 +103,22 @@
     calculated: { yes: 'May be · இருக்கலாம் — confirm with astrologer', no: 'Likely no · calculated — confirm with astrologer' },
     calculatedShort: { yes: 'May be (calculated)', no: 'Likely no (calculated)' },
     employment_type: { government: 'Government job · அரசு வேலை', private: 'Private job · தனியார்', business: 'Business · தொழில்', self_employed: 'Self-employed / Professional', abroad: 'Working abroad · வெளிநாடு', not_working: 'Not working · வேலையில்லை' },
-    family_type: { nuclear: 'Nuclear family · தனிக் குடும்பம்', joint: 'Joint family · கூட்டுக் குடும்பம்' }
+    family_type: { nuclear: 'Nuclear family · தனிக் குடும்பம்', joint: 'Joint family · கூட்டுக் குடும்பம்' },
+    medical_check_pref: { required: 'Required for both sides · இருவருக்கும் அவசியம்', preferred: 'Preferred · விருப்பம்', not_needed: 'Not needed · தேவையில்லை' },
+    medical_result: { normal: 'Normal / Negative', abnormal: 'Abnormal / Positive' }
   };
   const options = map => Object.entries(map);
+  const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+  // [key, label, gender it applies to (null = both)]. Keys match the API's medical_results.
+  const MEDICAL_TESTS = [
+    ['hiv', 'HIV 1 & 2', null], ['hbsag', 'Hepatitis B (HBsAg)', null], ['hcv', 'Hepatitis C (HCV)', null], ['vdrl', 'VDRL (Syphilis)', null],
+    ['thalassemia', 'Thalassemia (Hb electrophoresis)', null], ['sickle_cell', 'Sickle cell', null], ['haemoglobin', 'Haemoglobin / CBC', null],
+    ['blood_sugar', 'Blood sugar (HbA1c)', null], ['thyroid', 'Thyroid (TSH)', null], ['kidney', 'Kidney function (creatinine)', null],
+    ['liver', 'Liver function (LFT)', null], ['semen', 'Semen analysis', 'groom'], ['amh', 'Egg count (AMH)', 'bride'], ['pcod', 'PCOD / PCOS scan', 'bride']
+  ];
+  // Done tests as [label, result] in a fixed order; a missing result means the test was not done.
+  const medicalRows = profile => MEDICAL_TESTS.filter(([key]) => profile.medical_results?.[key])
+    .map(([key, label]) => [label, LABELS.medical_result[profile.medical_results[key]] || '']);
   const SUGGEST = {
     religion: ['Hindu', 'Christian', 'Muslim', 'Jain'],
     mother_tongue: ['Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sourashtra', 'Urdu'],
@@ -180,6 +193,14 @@
       { name: 'expectations', label: 'Other expectations · மற்ற எதிர்பார்ப்பு', type: 'textarea' },
       { name: 'about', label: 'About the person · சுய விவரம்', type: 'textarea', placeholder: 'Nature, hobbies, habits…' }
     ] },
+    { id: 'medical', title: 'Medical check', ta: 'மருத்துவ பரிசோதனை', help: 'Thirumanathukku munnaadi HIV, Hepatitis, Thalassemia maadhiri test edukkiradhu nalladhu. Reports bureau-kitta kudutha, matching families-ku results summary mattum kaatuvom; report files bureau-la mattum irukkum.', fields: [
+      { name: 'medical_check_pref', label: 'Pre-marriage medical check · திருமணத்துக்கு முன் மருத்துவ பரிசோதனை', type: 'select', options: options(LABELS.medical_check_pref), blank: true, half: true },
+      { name: 'blood_group', label: 'Blood group · இரத்த வகை', type: 'select', options: BLOOD_GROUPS.map(group => [group, group]), blank: true, half: true },
+      { name: 'medical_tested_on', label: 'Tests done on', type: 'date', admin: true, half: true },
+      { name: 'medical_lab', label: 'Lab / hospital', admin: true, half: true, max: 160 },
+      ...MEDICAL_TESTS.map(([test, label, gender]) => ({ name: `mtest_${test}`, test, gender, label, type: 'select', options: options(LABELS.medical_result), blank: true, blankLabel: 'Not done', admin: true, half: true })),
+      { name: 'medical_notes', label: 'Long-term illness / medication (bureau only, not shared)', type: 'textarea', admin: true }
+    ] },
     { id: 'office', title: 'Office use', ta: 'அலுவலகம்', admin: true, fields: [
       { name: 'status', label: 'Status', type: 'select', options: options(LABELS.status), createOnly: true, half: true, value: 'active' },
       { name: 'registration_fee', label: 'Registration fee (₹)', type: 'number', min: 0, half: true },
@@ -195,7 +216,7 @@
     const id = `f-${field.name}`;
     const common = `id="${id}" name="${field.name}"${field.required ? ' required' : ''}`;
     const current = value ?? field.value ?? '';
-    const select = (pairs, blank) => `<select ${common}>${blank ? '<option value="">—</option>' : ''}${pairs.map(([key, label]) => `<option value="${escapeHtml(key)}"${String(current) === String(key) ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select>`;
+    const select = (pairs, blank) => `<select ${common}>${blank ? `<option value="">${escapeHtml(field.blankLabel || '—')}</option>` : ''}${pairs.map(([key, label]) => `<option value="${escapeHtml(key)}"${String(current) === String(key) ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select>`;
     switch (field.type) {
       case 'choice':
         return `<div class="mt-choice" role="radiogroup">${field.options.map(([key, label]) => `<label><input type="radio" name="${field.name}" value="${key}"${String(current) === key ? ' checked' : ''}${field.required ? ' required' : ''}><span>${escapeHtml(label)}</span></label>`).join('')}</div>`;
@@ -239,15 +260,22 @@
         <div class="mt-grid">${section.fields.filter(field => (admin || !field.admin) && (creating || !field.createOnly)).map(field => {
           const tag = field.type === 'choice' ? 'div' : 'label';
           return `
-          <${tag} class="mt-field${field.half ? ' half' : ''}${field.third ? ' third' : ''}${field.type === 'checkbox' ? ' check' : ''}" ${tag === 'div' ? 'role="group"' : `for="f-${field.name}"`}>
+          <${tag} class="mt-field${field.half ? ' half' : ''}${field.third ? ' third' : ''}${field.type === 'checkbox' ? ' check' : ''}" ${tag === 'div' ? 'role="group"' : `for="f-${field.name}"`}${field.gender ? ` data-for-gender="${field.gender}"` : ''}>
             <span>${escapeHtml(field.label)}${field.required ? ' <b aria-hidden="true">*</b>' : ''}</span>
-            ${control(field, values[field.name])}
+            ${control(field, field.test ? values.medical_results?.[field.test] : values[field.name])}
             ${field.help ? `<small>${escapeHtml(field.help)}</small>` : ''}
             ${notes[field.name] ? `<small class="warn">${escapeHtml(notes[field.name])}</small>` : ''}
           </${tag}>`;
         }).join('')}</div>
       </fieldset>`).join('') + datalists();
     const get = name => form.querySelector(`[name="${name}"]`);
+    // Tests for one side only (semen analysis, AMH, PCOD) follow the chosen gender.
+    const genderTests = () => {
+      const gender = form.querySelector('[name="gender"]:checked')?.value;
+      form.querySelectorAll('[data-for-gender]').forEach(wrapper => { wrapper.hidden = Boolean(gender) && wrapper.dataset.forGender !== gender; });
+    };
+    form.querySelectorAll('[name="gender"]').forEach(radio => radio.addEventListener('change', genderTests));
+    genderTests();
     const rasi = get('rasi'), star = get('nakshatra');
     if (rasi && star) {
       // Rebuilt rather than hidden: iOS Safari ignores hidden <option>s.
@@ -302,6 +330,10 @@
       if (!element) continue;
       if (field.type === 'checkbox') { data[field.name] = element.checked; continue; }
       const raw = (element.value ?? '').trim();
+      if (field.test) {
+        if (raw && (!field.gender || field.gender === data.gender)) (data.medical_results ||= {})[field.test] = raw;
+        continue;
+      }
       data[field.name] = raw === '' ? null : NUMBER_FIELDS.has(field.name) ? Number(raw) : raw;
     }
     if (data.birth_place && !form.elements.namedItem('birth_latitude')) {
@@ -340,5 +372,5 @@
     return { kind, data: data.split(',')[1], thumb: thumb.split(',')[1], preview: data };
   }
 
-  window.Matrimony = { RASIS, STARS, PLACES, LABELS, SECTIONS, starsForRasi, rasiLabel, starLabel, findPlace, doshamText, renderForm, readForm, preparePhoto, escapeHtml };
+  window.Matrimony = { RASIS, STARS, PLACES, LABELS, SECTIONS, BLOOD_GROUPS, MEDICAL_TESTS, starsForRasi, rasiLabel, starLabel, findPlace, doshamText, medicalRows, renderForm, readForm, preparePhoto, escapeHtml };
 })();

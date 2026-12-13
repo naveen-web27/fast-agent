@@ -5,6 +5,7 @@ import base64
 import binascii
 import hashlib
 import hmac
+import re
 import secrets
 from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
@@ -15,10 +16,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only
 
 from app.features.matrimony import rules
-from app.features.matrimony.schemas import (Application, ApplicationReceipt, PersonInput, PhotoOut, PhotoUpload, ProfileCreate,
-                                            ProfileOut, ProfileUpdate, ProposalCreate, ProposalOut, ProposalUpdate, PublicPhotoUpload,
-                                            QuickMatch, StatusChange)
-from app.models.matrimony import MatrimonyPhoto, MatrimonyProfile, MatrimonyProposal
+from app.features.matrimony.schemas import (Application, ApplicationReceipt, DocumentOut, PersonInput, PhotoOut, PhotoUpload,
+                                            ProfileCreate, ProfileOut, ProfileUpdate, ProposalCreate, ProposalOut, ProposalUpdate,
+                                            PublicPhotoUpload, QuickMatch, StatusChange)
+from app.models.matrimony import MatrimonyDocument, MatrimonyPhoto, MatrimonyProfile, MatrimonyProposal
 from app.models.user import User
 
 STAR_KEYS = ("rasi", "nakshatra", "pada", "lagnam")
@@ -29,6 +30,12 @@ PHOTO_LIMITS = {"photo": 6, "horoscope": 2}
 PUBLIC_PHOTO_LIMITS = {"photo": 4, "horoscope": 2}
 UPLOAD_WINDOW = timedelta(hours=2)
 SIGNATURES = ((b"\xff\xd8\xff", "image/jpeg"), (b"\x89PNG\r\n\x1a\n", "image/png"))
+# Medical reports are uploaded as the raw request body, which the API caps at about 1 MB.
+MAX_DOCUMENT_BYTES = 1_000_000
+DOCUMENT_LIMIT = 4
+DOCUMENT_SIGNATURES = ((b"%PDF-", "application/pdf"),) + SIGNATURES
+DOCUMENT_EXTENSIONS = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png"}
+UNSAFE_FILENAME_CHARS = re.compile(r"[\\/:*?\"<>|\x00-\x1f]+")
 # Moving a proposal to these stages updates both people so they leave the active list.
 STAGE_STATUS = {"nichayam": "engaged", "married": "married"}
 PROFILE_COLUMNS = [column for column in MatrimonyProfile.__table__.columns.keys() if column != "upload_token_hash"]
@@ -62,8 +69,9 @@ def person(profile: MatrimonyProfile) -> dict:
     return {column: getattr(profile, column) for column in PROFILE_COLUMNS}
 
 
-def _out(profile: MatrimonyProfile, photos: list[PhotoOut]) -> ProfileOut:
-    return ProfileOut(**person(profile), code=code(profile), age=rules.age_on(profile.date_of_birth, _today()), photos=photos)
+def _out(profile: MatrimonyProfile, photos: list[PhotoOut], documents: list[DocumentOut]) -> ProfileOut:
+    return ProfileOut(**person(profile), code=code(profile), age=rules.age_on(profile.date_of_birth, _today()), photos=photos,
+                      documents=documents)
 
 
 async def _photos_for(session: AsyncSession, profile_ids: list[UUID]) -> dict[UUID, list[PhotoOut]]:
@@ -80,9 +88,26 @@ async def _photos_for(session: AsyncSession, profile_ids: list[UUID]) -> dict[UU
     return grouped
 
 
+async def _documents_for(session: AsyncSession, profile_ids: list[UUID]) -> dict[UUID, list[DocumentOut]]:
+    if not profile_ids:
+        return {}
+    rows = await session.execute(
+        select(MatrimonyDocument.id, MatrimonyDocument.profile_id, MatrimonyDocument.file_name, MatrimonyDocument.content_type,
+               MatrimonyDocument.size_bytes, MatrimonyDocument.created_at)
+        .where(MatrimonyDocument.profile_id.in_(profile_ids))
+        .order_by(MatrimonyDocument.created_at)
+    )
+    grouped: dict[UUID, list[DocumentOut]] = {}
+    for document_id, profile_id, file_name, content_type, size_bytes, created_at in rows.all():
+        grouped.setdefault(profile_id, []).append(DocumentOut(id=document_id, file_name=file_name, content_type=content_type,
+                                                              size_bytes=size_bytes, created_at=created_at))
+    return grouped
+
+
 async def _one_out(session: AsyncSession, profile: MatrimonyProfile) -> ProfileOut:
     await session.refresh(profile)
-    return _out(profile, (await _photos_for(session, [profile.id])).get(profile.id, []))
+    photos = (await _photos_for(session, [profile.id])).get(profile.id, [])
+    return _out(profile, photos, (await _documents_for(session, [profile.id])).get(profile.id, []))
 
 
 async def _get(session: AsyncSession, profile_id: UUID) -> MatrimonyProfile:
@@ -118,7 +143,8 @@ async def list_profiles(session: AsyncSession) -> list[ProfileOut]:
         .order_by(MatrimonyProfile.created_at.desc()).limit(10_000)
     )).all()
     photos = await _photos_for(session, [profile.id for profile in profiles])
-    return [_out(profile, photos.get(profile.id, [])) for profile in profiles]
+    documents = await _documents_for(session, [profile.id for profile in profiles])
+    return [_out(profile, photos.get(profile.id, []), documents.get(profile.id, [])) for profile in profiles]
 
 
 async def create_profile(session: AsyncSession, admin: User, payload: ProfileCreate) -> ProfileOut:
@@ -252,6 +278,58 @@ async def delete_photo(session: AsyncSession, photo_id: UUID) -> None:
     if photo is None:
         raise NotFoundError("Photo not found")
     await session.delete(photo)
+    await session.commit()
+
+
+# ---------- medical reports ----------
+
+
+def document_type(raw: bytes) -> str:
+    for signature, content_type in DOCUMENT_SIGNATURES:
+        if raw.startswith(signature):
+            return content_type
+    raise InvalidError("Only PDF, JPG or PNG reports are allowed.")
+
+
+def document_name(file_name: str | None, content_type: str) -> str:
+    """A safe download name ending in the extension that matches the file's real type."""
+    base = UNSAFE_FILENAME_CHARS.sub("", (file_name or "").rsplit("/", 1)[-1]).strip()
+    stem = base.rsplit(".", 1)[0].strip() if "." in base else base
+    return f"{(stem or 'medical-report')[:80]}.{DOCUMENT_EXTENSIONS[content_type]}"
+
+
+async def add_document(session: AsyncSession, admin: User, profile_id: UUID, raw: bytes, file_name: str | None) -> DocumentOut:
+    profile = await _get(session, profile_id)
+    if not raw:
+        raise InvalidError("The report file is empty.")
+    if len(raw) > MAX_DOCUMENT_BYTES:
+        raise InvalidError("The report is larger than 1 MB. Upload a smaller PDF or photos of the pages.")
+    content_type = document_type(raw)
+    existing = await session.scalar(select(func.count()).select_from(MatrimonyDocument)
+                                    .where(MatrimonyDocument.profile_id == profile.id))
+    if existing >= DOCUMENT_LIMIT:
+        raise InvalidError(f"At most {DOCUMENT_LIMIT} medical reports per profile.")
+    document = MatrimonyDocument(profile_id=profile.id, file_name=document_name(file_name, content_type),
+                                 content_type=content_type, data=raw, size_bytes=len(raw), created_by=admin.id, created_at=_now())
+    session.add(document)
+    profile.updated_at = _now()
+    await session.commit()
+    return DocumentOut(id=document.id, file_name=document.file_name, content_type=document.content_type,
+                       size_bytes=document.size_bytes, created_at=document.created_at)
+
+
+async def document_bytes(session: AsyncSession, document_id: UUID) -> tuple[bytes, str, str]:
+    document = await session.get(MatrimonyDocument, document_id)
+    if document is None:
+        raise NotFoundError("Report not found")
+    return document.data, document.content_type, document.file_name
+
+
+async def delete_document(session: AsyncSession, document_id: UUID) -> None:
+    document = await session.get(MatrimonyDocument, document_id)
+    if document is None:
+        raise NotFoundError("Report not found")
+    await session.delete(document)
     await session.commit()
 
 

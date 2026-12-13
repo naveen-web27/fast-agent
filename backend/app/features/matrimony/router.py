@@ -1,23 +1,26 @@
 """Marriage bureau endpoints: the public application form (/matrimony) and the broker console API (/admin/matrimony)."""
 from collections.abc import Awaitable
-from typing import Literal, TypeVar
+from typing import Annotated, Literal, TypeVar
+from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.features.admin.router import require_platform_admin
 from app.features.matrimony import service, shares
-from app.features.matrimony.schemas import (Application, ApplicationReceipt, PhotoOut, PhotoUpload, ProfileCreate, ProfileOut,
-                                            ProfileUpdate, ProposalCreate, ProposalOut, ProposalUpdate, PublicPhotoUpload, PublicShare,
-                                            QuickMatch, ShareCreate, ShareCreated, ShareOut, ShortlistIds, SharedProfile, StatusChange)
+from app.features.matrimony.schemas import (Application, ApplicationReceipt, DocumentOut, PhotoOut, PhotoUpload, ProfileCreate,
+                                            ProfileOut, ProfileUpdate, ProposalCreate, ProposalOut, ProposalUpdate, PublicPhotoUpload,
+                                            PublicShare, QuickMatch, ShareCreate, ShareCreated, ShareOut, ShortlistIds, SharedProfile,
+                                            StatusChange)
 from app.models.user import User
 
 public_router = APIRouter()
 router = APIRouter()
 
 T = TypeVar("T")
+ProfileRef = Annotated[str, Path(min_length=16, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")]
 ERROR_STATUS = {
     service.NotFoundError: status.HTTP_404_NOT_FOUND,
     service.InvalidError: status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -101,6 +104,26 @@ async def main_photo(photo_id: UUID, _: User = Depends(require_platform_admin), 
 @router.delete("/photos/{photo_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_photo(photo_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> None:
     await _run(service.delete_photo(session, photo_id))
+
+
+@router.post("/profiles/{profile_id}/documents", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
+async def add_document(profile_id: UUID, request: Request, name: str = Query(default="", max_length=200),
+                       admin: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> DocumentOut:
+    """Attach a medical report. The body is the raw PDF/JPG/PNG file (≤1 MB); `name` is the original file name."""
+    return await _run(service.add_document(session, admin, profile_id, await request.body(), name))
+
+
+@router.get("/documents/{document_id}")
+async def document(document_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> Response:
+    data, content_type, file_name = await _run(service.document_bytes(session, document_id))
+    return Response(content=data, media_type=content_type,
+                    headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(file_name)}", "Cache-Control": "private, no-store",
+                             "X-Content-Type-Options": "nosniff"})
+
+
+@router.delete("/documents/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_document(document_id: UUID, _: User = Depends(require_platform_admin), session: AsyncSession = Depends(get_db)) -> None:
+    await _run(service.delete_document(session, document_id))
 
 
 @router.get("/profiles/{profile_id}/matches")
@@ -199,14 +222,14 @@ async def shared_list_photo(token: str, photo_id: UUID, size: Literal["full", "t
     return Response(content=data, media_type=content_type, headers={"Cache-Control": "no-store"})
 
 
-@public_router.get("/share/{share_id}/profiles/{profile_id}", response_model=SharedProfile)
-async def shared_profile(share_id: UUID, profile_id: UUID, k: str = "", session: AsyncSession = Depends(get_db)) -> SharedProfile:
+@public_router.get("/shared-profile/{ref}", response_model=SharedProfile)
+async def shared_profile(ref: ProfileRef, session: AsyncSession = Depends(get_db)) -> SharedProfile:
     """The per-profile link sent on WhatsApp. Stops working when the master link is revoked or expires."""
-    return await _run(shares.profile_view(session, share_id, profile_id, k))
+    return await _run(shares.profile_view(session, ref))
 
 
-@public_router.get("/share/{share_id}/profiles/{profile_id}/photos/{photo_id}")
-async def shared_profile_photo(share_id: UUID, profile_id: UUID, photo_id: UUID, k: str = "",
-                               size: Literal["full", "thumb"] = "thumb", session: AsyncSession = Depends(get_db)) -> Response:
-    data, content_type = await _run(shares.photo_by_key(session, share_id, profile_id, k, photo_id, size == "thumb"))
+@public_router.get("/shared-profile/{ref}/photos/{photo_id}")
+async def shared_profile_photo(ref: ProfileRef, photo_id: UUID, size: Literal["full", "thumb"] = "thumb",
+                               session: AsyncSession = Depends(get_db)) -> Response:
+    data, content_type = await _run(shares.photo_by_ref(session, ref, photo_id, size == "thumb"))
     return Response(content=data, media_type=content_type, headers={"Cache-Control": "no-store"})

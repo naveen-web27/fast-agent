@@ -50,6 +50,8 @@ PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     # Public marriage-bureau form: a family registers one or two people; photos follow right after.
     ("POST", re.compile(r"^/matrimony/applications$"), (Rule("matrimony-apply", 6, 3600, "ip"),)),
     ("POST", re.compile(r"^/matrimony/applications/[^/]+/photos$"), (Rule("matrimony-photo", 40, 3600, "ip"),)),
+    # Customer shortlist and profile links carry a secret code; limit guessing (photo requests are not counted here).
+    ("GET", re.compile(r"^/matrimony/(share|shared-profile)/[^/]+$"), (Rule("matrimony-link", 60, 600, "ip"),)),
 )
 
 # Paths only attack scanners ask for. RightConnect has no PHP, WordPress or exposed dotfiles.

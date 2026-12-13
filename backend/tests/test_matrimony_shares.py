@@ -1,4 +1,4 @@
-"""Customer shortlist links: key derivation, link status, customer field whitelist, ZIP naming and request limits."""
+"""Customer shortlist links: per-profile link codes, link status, customer field whitelist, ZIP naming and request limits."""
 import unittest
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -10,7 +10,6 @@ from app.features.matrimony import shares
 from app.features.matrimony.schemas import SharedProfile, ShareCreate, ShortlistIds
 
 NOW = datetime(2026, 12, 9, 6, 0, tzinfo=timezone.utc)
-TOKEN_HASH = "a" * 64
 
 
 def share(**fields) -> SimpleNamespace:
@@ -18,28 +17,13 @@ def share(**fields) -> SimpleNamespace:
     return SimpleNamespace(**(base | fields))
 
 
-class ProfileKeyTests(unittest.TestCase):
-    def test_key_is_stable_per_share_and_profile(self):
-        profile_id = uuid4()
-        self.assertEqual(shares.profile_key(TOKEN_HASH, profile_id), shares.profile_key(TOKEN_HASH, profile_id))
+class ProfileRefTests(unittest.TestCase):
+    def test_ref_is_url_safe_and_long_enough(self):
+        ref = shares.new_ref()
+        self.assertRegex(ref, r"^[A-Za-z0-9_-]{16,}$")
 
-    def test_key_changes_with_profile_or_share(self):
-        profile_id, other_id = uuid4(), uuid4()
-        key = shares.profile_key(TOKEN_HASH, profile_id)
-        self.assertNotEqual(key, shares.profile_key(TOKEN_HASH, other_id))
-        self.assertNotEqual(key, shares.profile_key("b" * 64, profile_id))
-
-    def test_key_is_url_safe_without_padding(self):
-        key = shares.profile_key(TOKEN_HASH, uuid4())
-        self.assertNotIn("=", key)
-        self.assertRegex(key, r"^[A-Za-z0-9_-]+$")
-
-    def test_key_matches_only_the_right_key(self):
-        profile_id = uuid4()
-        key = shares.profile_key(TOKEN_HASH, profile_id)
-        self.assertTrue(shares.key_matches(TOKEN_HASH, profile_id, key))
-        self.assertFalse(shares.key_matches(TOKEN_HASH, profile_id, ""))
-        self.assertFalse(shares.key_matches(TOKEN_HASH, uuid4(), key))
+    def test_refs_are_random(self):
+        self.assertEqual(len({shares.new_ref() for _ in range(200)}), 200)
 
 
 class ShareStatusTests(unittest.TestCase):
@@ -84,13 +68,15 @@ class CustomerViewTests(unittest.TestCase):
     CONTACT_AND_ADDRESS_FIELDS = {"phone", "whatsapp", "email", "contact_name", "contact_relation", "birth_place",
                                   "birth_time", "birth_latitude", "birth_longitude", "birth_timezone", "city", "native_place",
                                   "work_location", "about", "expectations", "admin_notes", "assets", "siblings",
-                                  "date_of_birth", "fee_paid", "registration_fee"}
+                                  "date_of_birth", "fee_paid", "registration_fee", "medical_notes", "medical_lab",
+                                  "documents"}
 
     def test_customer_model_has_no_contact_or_address_fields(self):
         self.assertFalse(self.CONTACT_AND_ADDRESS_FIELDS & set(SharedProfile.model_fields))
 
-    def test_customer_model_keeps_photos_and_key(self):
-        self.assertTrue({"photos", "share_key", "district", "state"} <= set(SharedProfile.model_fields))
+    def test_customer_model_keeps_photos_ref_and_medical_summary(self):
+        expected = {"photos", "share_ref", "district", "state", "blood_group", "medical_tested_on", "medical_results"}
+        self.assertTrue(expected <= set(SharedProfile.model_fields))
 
 
 class RequestLimitTests(unittest.TestCase):

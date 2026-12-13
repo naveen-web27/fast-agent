@@ -57,9 +57,7 @@
       const API = '/api/v1/matrimony';
       const params = new URLSearchParams(location.search);
       const token = params.get('t');
-      const shareId = params.get('s');
-      const profileId = params.get('p');
-      const key = params.get('k');
+      const ref = params.get('p');
       const $content = document.getElementById('content');
       const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
       const whenText = value => new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
@@ -69,20 +67,32 @@
         'Phone numbers, WhatsApp and email are hidden.',
         'Birth place, birth time and full address are hidden; only district and state are shown.',
         'Photos and jathagam (horoscope) pages are shown.',
+        'Medical test results are shown as a summary; report files stay with the bureau.',
         'The bureau can stop this link at any time, and the profile links stop working with it.'
       ];
       const shareBase = `${location.origin}/pages/thirumana-shortlist.html`;
-      const childLink = (sid, pid, k) => `${shareBase}?s=${encodeURIComponent(sid)}&p=${encodeURIComponent(pid)}&k=${encodeURIComponent(k)}`;
+      const childLink = profileRef => `${shareBase}?p=${encodeURIComponent(profileRef)}`;
       const waUrl = text => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
       function photoUrl(profile, photo, size) {
         if (token) return `${API}/share/${encodeURIComponent(token)}/photos/${photo.id}?size=${size}`;
-        return `${API}/share/${encodeURIComponent(shareId)}/profiles/${encodeURIComponent(profileId)}/photos/${photo.id}?k=${encodeURIComponent(key)}&size=${size}`;
+        return `${API}/shared-profile/${encodeURIComponent(ref)}/photos/${photo.id}?size=${size}`;
       }
       function row(label, value) {
         return value === null || value === undefined || value === '' ? '' : `<dt>${esc(label)}</dt><dd>${esc(value)}</dd>`;
       }
-      function profileCard(profile, sharedId, master) {
+      function medicalHtml(profile) {
+        const M = window.Matrimony;
+        if (!M) return '';
+        const rows = [
+          row('Medical check', (M.LABELS.medical_check_pref[profile.medical_check_pref] || '').split(' · ')[0] || null),
+          row('Blood group', profile.blood_group),
+          row('Tests done on', profile.medical_tested_on ? new Date(`${profile.medical_tested_on}T00:00:00`).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : null),
+          ...M.medicalRows(profile).map(([label, result]) => row(label, result))
+        ].join('');
+        return rows ? `<h4 style="margin:14px 0 4px">Medical check</h4><dl>${rows}</dl>` : '';
+      }
+      function profileCard(profile, master) {
         const photos = profile.photos.map((photo, index) => {
           const kind = photo.kind === 'horoscope' ? 'Jathagam' : 'Photo';
           return `<a href="${esc(photoUrl(profile, photo, 'full'))}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(profile.full_name)} ${kind} ${index + 1}" src="${esc(photoUrl(profile, photo, 'thumb'))}"><small>${kind} ${index + 1}</small></a>`;
@@ -104,7 +114,7 @@
           row('Pada', profile.pada),
           row('Chevvai dosham', DOSHAM[profile.chevvai_dosham]), row('Rahu-Ketu dosham', DOSHAM[profile.rahu_ketu_dosham])
         ].join('');
-        const link = childLink(sharedId, profile.profile_id, profile.share_key);
+        const link = childLink(profile.share_ref);
         const share = master
           ? `<a class="btn" target="_blank" rel="noopener" href="${esc(waUrl(`${profile.code} · ${profile.full_name}: ${link}`))}">Share on WhatsApp</a>`
           : '';
@@ -113,6 +123,7 @@
           <h3>${esc(profile.full_name)}</h3>
           ${photos ? `<div class="photos">${photos}</div>` : '<p class="meta">No photos or jathagam shared yet.</p>'}
           <dl>${rows}</dl>
+          ${medicalHtml(profile)}
           <div class="actions">${share}</div>
         </article>`;
       }
@@ -124,6 +135,7 @@
       function failure(response) {
         if (response.status === 410) return 'This link has expired or was stopped by the bureau. Please ask the bureau for a new link.';
         if (response.status === 404) return 'This link was not found. Please check the link you received, or ask the bureau for a new one.';
+        if (response.status === 429) return 'Too many tries from your network. Please wait a few minutes and open the link again.';
         return 'Something went wrong. Please try again in a little while.';
       }
       function showError(message) {
@@ -134,19 +146,20 @@
         const response = await fetch(`${API}/share/${encodeURIComponent(token)}`, { cache: 'no-store' });
         if (!response.ok) return showError(failure(response));
         const data = await response.json();
-        const profiles = data.profiles.map(profile => profileCard(profile, data.share_id, true)).join('');
+        const profiles = data.profiles.map(profile => profileCard(profile, true)).join('');
         $content.innerHTML = `${restrictionsHtml(data.expires_at)}
           <h2 style="margin:18px 0 10px;font-size:18px">${data.profiles.length} profile${data.profiles.length === 1 ? '' : 's'}</h2>
           ${profiles || '<div class="notice">No profiles are shared on this link.</div>'}`;
       }
       async function loadOne() {
-        const response = await fetch(`${API}/share/${encodeURIComponent(shareId)}/profiles/${encodeURIComponent(profileId)}?k=${encodeURIComponent(key)}`, { cache: 'no-store' });
+        const response = await fetch(`${API}/shared-profile/${encodeURIComponent(ref)}`, { cache: 'no-store' });
         if (!response.ok) return showError(failure(response));
         const profile = await response.json();
-        $content.innerHTML = profileCard(profile, shareId, false);
+        $content.innerHTML = profileCard(profile, false);
       }
 
-      if (!token && !(shareId && profileId && key)) return showError('This link is incomplete. Please use the link sent to you by the bureau.');
+      if (!token && params.has('k')) return showError('This profile link is from an older version. Please ask the bureau to send the profile link again.');
+      if (!token && !ref) return showError('This link is incomplete. Please use the link sent to you by the bureau.');
       (token ? loadMaster() : loadOne()).catch(() => showError('Could not load the profiles. Check your connection and try again.'));
     });
   </script>

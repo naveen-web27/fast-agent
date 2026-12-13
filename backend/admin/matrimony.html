@@ -521,9 +521,12 @@
         Family: [['Father', [profile.father_name, profile.father_occupation].filter(Boolean).join(' · ')], ['Mother', [profile.mother_name, profile.mother_occupation].filter(Boolean).join(' · ')],
           ['Siblings', profile.siblings], ['Family type', M.LABELS.family_type[profile.family_type]], ['Native place', profile.native_place], ['Living in', [profile.city, profile.district, profile.state, profile.country].filter(Boolean).join(', ')], ['Property', profile.assets]],
         Expectations: [['Partner age', profile.pref_age_min || profile.pref_age_max ? `${profile.pref_age_min || '?'} – ${profile.pref_age_max || '?'} yrs` : ''], ['Caste', profile.pref_castes], ['Location', profile.pref_locations], ['Other', profile.expectations], ['About', profile.about]],
+        Medical: [['Medical check', M.LABELS.medical_check_pref[profile.medical_check_pref]], ['Blood group', profile.blood_group],
+          ['Tests done', profile.medical_tested_on ? [dateText(profile.medical_tested_on), profile.medical_lab].filter(Boolean).join(' · ') : ''], ...M.medicalRows(profile)],
         Contact: [['Contact', [profile.contact_name, profile.contact_relation && `(${profile.contact_relation})`].filter(Boolean).join(' ')], ['Mobile', prettyPhone(profile.phone)], ['WhatsApp', prettyPhone(profile.whatsapp)], ['Email', profile.email]],
         Office: [['Registered', `${dateText(profile.created_at.slice(0, 10))} via ${profile.source === 'web_form' ? 'web form' : 'office'}`], ['Verified', profile.reviewed_at ? dateText(profile.reviewed_at.slice(0, 10)) : ''],
-          ['Fee', profile.registration_fee ? `${money(profile.registration_fee)} · ${profile.fee_paid ? 'Paid ✓' : 'Pending'}` : ''], ['Notes', profile.admin_notes]]
+          ['Fee', profile.registration_fee ? `${money(profile.registration_fee)} · ${profile.fee_paid ? 'Paid ✓' : 'Pending'}` : ''], ['Notes', profile.admin_notes],
+          ['Medical notes (private)', profile.medical_notes]]
       };
     }
     function galleryHtml(profile) {
@@ -532,6 +535,14 @@
       return `<div class="gallery">${profile.photos.map(item).join('')}
         <label class="upload">📷<br>Add photos<input type="file" accept="image/*" multiple data-upload="photo"></label>
         <label class="upload">📜<br>Add jathagam<input type="file" accept="image/*" multiple data-upload="horoscope"></label></div>`;
+    }
+    function reportsHtml(profile) {
+      const reports = profile.documents || [];
+      return `<div class="box"><h4>Medical reports · bureau only (${reports.length})</h4>
+        ${reports.map(report => `<div class="row" style="align-items:center;justify-content:space-between;margin:4px 0"><span>📄 ${h(report.file_name)} <small class="count">${Math.max(1, Math.round(report.size_bytes / 1024))} KB · ${h(dateText(report.created_at.slice(0, 10)))}</small></span>
+          <span><button type="button" class="btn small" data-doc-open="${report.id}">Open</button> <button type="button" class="btn small danger" data-doc-delete="${report.id}">🗑</button></span></div>`).join('')
+          || '<p class="count">No reports attached. Enter results in Edit → Medical check; families see only those results, never these files.</p>'}
+        <label class="btn small" style="margin-top:6px">＋ Attach report (PDF / JPG / PNG, up to 1 MB)<input type="file" hidden accept="application/pdf,image/jpeg,image/png" multiple data-doc-upload></label></div>`;
     }
     function openProfile(id) {
       const profile = byId.get(id);
@@ -548,12 +559,15 @@
             <button type="button" class="btn" data-action="edit">✏️ Edit</button>
             <button type="button" class="btn" data-action="biodata">📋 Copy biodata</button>
             <button type="button" class="btn" data-action="print">🖨 Print</button>
+            <button type="button" class="btn" data-action="pdf">📄 Download PDF</button>
+            ${CAN_SHARE_FILES ? '<button type="button" class="btn good" data-action="pdf-share">📤 Share PDF</button>' : ''}
             <a class="btn" href="tel:${h(profile.phone)}">📞 Call</a>
             <a class="btn" target="_blank" rel="noopener" href="${h(waLink(profile.whatsapp || profile.phone))}">WhatsApp</a>
             <label class="btn" style="gap:6px">Status <select data-action="status" style="min-height:28px;padding:2px 6px;width:auto">${statusOptions}</select></label>
           </div>
           ${duplicatesOf(profile).length ? `<p class="notice error">Possible duplicate of ${duplicatesOf(profile).map(item => `<a href="#" data-open="${item.id}">${h(item.code)} ${h(item.full_name)}</a>`).join(', ')} (same phone).</p>` : ''}
           ${Object.entries(details(profile)).map(([title, rows]) => `<div class="box"><h4>${h(title)}</h4>${kv(rows)}</div>`).join('')}
+          ${reportsHtml(profile)}
           <div class="box"><h4>Proposals (${mine.length})</h4>${mine.length ? mine.map(item => { const other = byId.get(item.bride_id === id ? item.groom_id : item.bride_id); return `<div class="line" style="margin:4px 0"><a href="#" data-compare="${item.bride_id}|${item.groom_id}">${h(other ? `${other.code} ${other.full_name}` : 'Removed profile')}</a> · ${h(STAGES.find(stage => stage[0] === item.stage)[1])}${item.score !== null ? ` · ${item.score}%` : ''}</div>`; }).join('') : '<p class="count">None yet. Use Find matches.</p>'}</div>
           <div class="actions-row"><button type="button" class="btn danger" data-action="delete">Delete profile</button></div>
         </div></aside>`;
@@ -593,6 +607,7 @@
         + line('Education', profile.education) + line('Job', [profile.occupation, profile.work_location].filter(Boolean).join(', ')) + line('Income', profile.monthly_income ? `${money(profile.monthly_income)} / month` : '')
         + line('Father', [profile.father_name, profile.father_occupation].filter(Boolean).join(' – ')) + line('Mother', [profile.mother_name, profile.mother_occupation].filter(Boolean).join(' – '))
         + line('Siblings', profile.siblings) + line('Native', profile.native_place) + line('Living in', [profile.city, profile.district].filter(Boolean).join(', ')) + line('Property', profile.assets)
+        + line('Blood group', profile.blood_group) + line('Medical tests', medicalText(profile))
         + line('Expectations', [profile.pref_age_min || profile.pref_age_max ? `Age ${profile.pref_age_min || ''}–${profile.pref_age_max || ''}` : '', profile.pref_castes, profile.pref_locations, profile.expectations].filter(Boolean).join(' · '))
         + `\nMore details & contact: RightConnect Thirumana Thagaval Maiyam (quote ${profile.code})`;
     }
@@ -603,8 +618,7 @@
     async function printBiodata(profile) {
       const photo = mainPhoto(profile);
       const src = photo ? await photoUrl(photo.id, 'full').catch(() => '') : '';
-      const rows = Object.entries(details(profile)).filter(([title]) => !['Contact', 'Office'].includes(title))
-        .flatMap(([, list]) => list).filter(([, value]) => value);
+      const rows = biodataGroups(profile).flatMap(([, list]) => list);
       $('#print-area').innerHTML = `<div class="bio-head">${src ? `<img src="${src}" alt="">` : ''}<div><div style="color:#7d1410;font-weight:700">RightConnect · திருமண தகவல் மையம்</div>
         <h1 style="margin:4px 0">${h(profile.full_name)}</h1><div>${h(profile.code)} · ${genderWord(profile.gender)} · ${profile.age} yrs</div></div></div>
         <table>${rows.map(([key, value]) => `<tr><td>${h(key)}</td><td>${h(value)}</td></tr>`).join('')}</table>
@@ -612,6 +626,194 @@
       const image = $('#print-area img');
       if (image && !image.complete) await new Promise(resolve => { image.onload = image.onerror = resolve; });
       window.print();
+    }
+
+    // Shared with families: contact and office details are left out; medical notes and report files never appear.
+    const biodataGroups = profile => Object.entries(details(profile)).filter(([title]) => !['Contact', 'Office'].includes(title))
+      .map(([title, rows]) => [title, rows.filter(([, value]) => value)]).filter(([, rows]) => rows.length);
+    function medicalText(profile) {
+      const rows = M.medicalRows(profile);
+      if (!rows.length) return '';
+      return `${rows.map(([label, result]) => `${label} – ${result}`).join(', ')}${profile.medical_tested_on ? ` (tested ${dateText(profile.medical_tested_on)})` : ''}`;
+    }
+
+    // ---------- biodata PDF ----------
+    // Pages are drawn on A4 canvases (150 dpi) so Tamil text uses the system fonts, then stored as JPEG pages in a small PDF.
+    const PAGE_W = 1240, PAGE_H = 1754, MARGIN = 80, KUMKUM = '#7d1410';
+    const PDF_FONT = 'system-ui, -apple-system, "Segoe UI", "Noto Sans Tamil", "Nirmala UI", "Tamil Sangam MN", sans-serif';
+    const CAN_SHARE_FILES = (() => { try { return Boolean(navigator.canShare?.({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch { return false; } })();
+    const loadImageUrl = url => new Promise((resolve, reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = reject; image.src = url; });
+    function wrapLines(context, text, width) {
+      const lines = [];
+      for (const paragraph of String(text).split('\n')) {
+        let line = '';
+        for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+          const next = line ? `${line} ${word}` : word;
+          if (line && context.measureText(next).width > width) { lines.push(line); line = word; } else line = next;
+        }
+        lines.push(line);
+      }
+      return lines;
+    }
+    function drawCover(context, image, x, y, width, height) {
+      const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+      const sw = width / scale, sh = height / scale;
+      context.drawImage(image, (image.naturalWidth - sw) / 2, (image.naturalHeight - sh) / 2, sw, sh, x, y, width, height);
+    }
+    function drawContain(context, image, x, y, width, height) {
+      const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+      const w = image.naturalWidth * scale, h2 = image.naturalHeight * scale;
+      context.drawImage(image, x + (width - w) / 2, y + (height - h2) / 2, w, h2);
+    }
+    async function biodataPages(profile) {
+      const pages = [];
+      let context = null, y = 0;
+      const text = (value, x, top, size, colour = '#1f1a17', weight = 400) => { context.font = `${weight} ${size}px ${PDF_FONT}`; context.fillStyle = colour; context.fillText(value, x, top); };
+      const finish = () => { text(`RightConnect Thirumana Thagaval Maiyam · Contact the bureau quoting ${profile.code}`, MARGIN, PAGE_H - MARGIN + 24, 20, '#777'); pages.push(context.canvas); };
+      const newPage = () => {
+        if (context) finish();
+        const canvas = document.createElement('canvas');
+        canvas.width = PAGE_W; canvas.height = PAGE_H;
+        context = canvas.getContext('2d');
+        context.fillStyle = '#fff'; context.fillRect(0, 0, PAGE_W, PAGE_H);
+        context.textBaseline = 'top';
+        y = MARGIN;
+      };
+      const room = height => { if (y + height > PAGE_H - MARGIN - 10) newPage(); };
+
+      newPage();
+      text('RightConnect · திருமண தகவல் மையம்', MARGIN, y, 30, KUMKUM, 700);
+      const photo = mainPhoto(profile);
+      const picture = photo ? await photoUrl(photo.id, 'full').then(loadImageUrl).catch(() => null) : null;
+      const photoW = 320, photoH = 410, textW = PAGE_W - MARGIN * 2 - (picture ? photoW + 40 : 0);
+      if (picture) {
+        context.save(); context.beginPath();
+        if (context.roundRect) context.roundRect(PAGE_W - MARGIN - photoW, y, photoW, photoH, 24); else context.rect(PAGE_W - MARGIN - photoW, y, photoW, photoH);
+        context.clip();
+        drawCover(context, picture, PAGE_W - MARGIN - photoW, y, photoW, photoH); context.restore();
+      }
+      let top = y + 60;
+      context.font = `700 52px ${PDF_FONT}`;
+      for (const line of wrapLines(context, profile.full_name, textW)) { text(line, MARGIN, top, 52, '#1f1a17', 700); top += 64; }
+      text(`${profile.code} · ${genderWord(profile.gender)} · ${profile.age} yrs`, MARGIN, top + 6, 30, '#5b4a3f'); top += 50;
+      const stars = [starText(profile), rasiText(profile)].filter(Boolean).join(' · ');
+      if (stars) { text(stars, MARGIN, top + 6, 28, '#5b4a3f'); top += 46; }
+      y = Math.max(top, picture ? y + photoH : top) + 30;
+      context.fillStyle = KUMKUM; context.fillRect(MARGIN, y, PAGE_W - MARGIN * 2, 4); y += 30;
+
+      const labelW = 330, valueX = MARGIN + labelW + 20, valueW = PAGE_W - MARGIN - valueX, lineH = 36;
+      for (const [title, rows] of biodataGroups(profile)) {
+        room(110);
+        text(title, MARGIN, y, 30, KUMKUM, 700); y += 46;
+        for (const [label, value] of rows) {
+          context.font = `400 26px ${PDF_FONT}`;
+          const lines = wrapLines(context, value, valueW);
+          context.font = `400 23px ${PDF_FONT}`;
+          const labels = wrapLines(context, label, labelW);
+          const height = Math.max(lines.length, labels.length) * lineH + 8;
+          room(height);
+          labels.forEach((line, index) => text(line, MARGIN, y + 3 + index * lineH, 23, '#76665a'));
+          lines.forEach((line, index) => text(line, valueX, y + index * lineH, 26));
+          context.fillStyle = '#eee3d8'; context.fillRect(MARGIN, y + height - 4, PAGE_W - MARGIN * 2, 1);
+          y += height;
+        }
+        y += 22;
+      }
+
+      for (const [index, page] of profile.photos.filter(item => item.kind === 'horoscope').entries()) {
+        const image = await photoUrl(page.id, 'full').then(loadImageUrl).catch(() => null);
+        if (!image) continue;
+        newPage();
+        text(`Jathagam ${index + 1} · ${profile.code} ${profile.full_name}`, MARGIN, y, 30, KUMKUM, 700);
+        drawContain(context, image, MARGIN, y + 60, PAGE_W - MARGIN * 2, PAGE_H - MARGIN * 2 - 110);
+      }
+      finish();
+      return pages;
+    }
+    // A minimal PDF: one full-page JPEG image per A4 page.
+    async function pdfFromCanvases(canvases) {
+      const encoder = new TextEncoder();
+      const parts = [], offsets = [];
+      let length = 0;
+      const push = part => { const bytes = typeof part === 'string' ? encoder.encode(part) : part; parts.push(bytes); length += bytes.length; };
+      const object = (number, dictionary, stream) => {
+        offsets[number] = length;
+        push(`${number} 0 obj\n${dictionary}\n`);
+        if (stream) { push('stream\n'); push(stream); push('\nendstream\n'); }
+        push('endobj\n');
+      };
+      const images = [];
+      for (const canvas of canvases) {
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+        images.push(new Uint8Array(await blob.arrayBuffer()));
+      }
+      const width = 595.28, height = 841.89;
+      push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+      object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+      object(2, `<< /Type /Pages /Kids [${images.map((_, index) => `${3 + index * 3} 0 R`).join(' ')}] /Count ${images.length} >>`);
+      images.forEach((bytes, index) => {
+        const number = 3 + index * 3, content = encoder.encode(`q ${width} 0 0 ${height} 0 0 cm /Im0 Do Q`);
+        object(number, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /XObject << /Im0 ${number + 2} 0 R >> >> /Contents ${number + 1} 0 R >>`);
+        object(number + 1, `<< /Length ${content.length} >>`, content);
+        object(number + 2, `<< /Type /XObject /Subtype /Image /Width ${PAGE_W} /Height ${PAGE_H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>`, bytes);
+      });
+      const xref = length, count = 3 + images.length * 3;
+      push(`xref\n0 ${count}\n0000000000 65535 f \n${offsets.slice(1).map(offset => `${String(offset).padStart(10, '0')} 00000 n \n`).join('')}`);
+      push(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+      return new Blob(parts, { type: 'application/pdf' });
+    }
+    function saveBlob(blob, name) {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob); link.download = name;
+      document.body.append(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    }
+    async function exportPdf(profile, share = false) {
+      toast('Preparing PDF…');
+      const blob = await pdfFromCanvases(await biodataPages(profile));
+      const name = `${profile.code} ${profile.full_name.replace(/[\\/:*?"<>|]+/g, '').trim()} biodata.pdf`;
+      if (share && CAN_SHARE_FILES) {
+        const file = new File([blob], name, { type: 'application/pdf' });
+        try { await navigator.share({ files: [file], title: name }); return; }
+        catch (error) { if (error.name === 'AbortError') return; }
+      }
+      saveBlob(blob, name);
+    }
+
+    // ---------- medical reports ----------
+    const MAX_REPORT_BYTES = 1_000_000;
+    async function uploadReports(id, files) {
+      let done = 0;
+      for (const file of files) {
+        try {
+          let body = file;
+          if (file.size > MAX_REPORT_BYTES) {
+            if (!file.type.startsWith('image/')) throw new Error(`${file.name} is larger than 1 MB. Compress the PDF or attach photos of the pages.`);
+            const page = await M.preparePhoto(file, 'horoscope');
+            body = new Blob([Uint8Array.from(atob(page.data), char => char.charCodeAt(0))], { type: 'image/jpeg' });
+          }
+          const response = await fetch(`${apiBase}/admin/matrimony/profiles/${id}/documents?name=${encodeURIComponent(file.name)}`, {
+            method: 'POST', headers: { 'Content-Type': body.type || 'application/octet-stream', Authorization: `Bearer ${await token()}` }, body
+          });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            throw new Error(typeof data.detail === 'string' ? data.detail : `Upload failed (${response.status})`);
+          }
+          done += 1;
+        } catch (error) { toast(error.message); }
+      }
+      if (done) { toast(`${done} report${done > 1 ? 's' : ''} attached`); await refreshProfile(id); }
+    }
+    async function openReport(reportId) {
+      // Opened before the fetch so the browser doesn't treat it as a pop-up.
+      const tab = window.open('', '_blank');
+      try {
+        const response = await fetch(`${apiBase}/admin/matrimony/documents/${reportId}`, { headers: { Authorization: `Bearer ${await token()}` } });
+        if (!response.ok) throw new Error('Could not open the report.');
+        const url = URL.createObjectURL(await response.blob());
+        if (tab) tab.location.href = url; else location.assign(url);
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      } catch (error) { tab?.close(); toast(error.message); }
     }
 
     // ---------- add / edit ----------
@@ -938,7 +1140,7 @@
     function shareHtml(share) {
       const closed = share.status !== 'active';
       const items = share.items.map(item => {
-        const url = shareUrl(`/pages/thirumana-shortlist.html?s=${share.id}&p=${item.profile_id}&k=${item.key}`);
+        const url = shareUrl(`/pages/thirumana-shortlist.html?p=${encodeURIComponent(item.ref)}`);
         const text = `${item.code} · ${item.full_name}: ${url}`;
         return `<div class="row" style="align-items:center;justify-content:space-between;margin-top:6px">
           <span style="${item.revoked ? 'text-decoration:line-through;color:var(--muted)' : ''}">${h(item.code)} · ${h(item.full_name)}</span>
@@ -969,14 +1171,14 @@
         </div>
         ${mm.created ? linkBox(mm.created) : ''}
         ${shares.length ? `<h4 style="margin-top:14px">Links for ${h(base.code)} (${shares.length})</h4>${shares.map(shareHtml).join('')}` : ''}
-        <p class="count">Customers see only photos and jathagam. Phone numbers, addresses and birth place are hidden.</p>
+        <p class="count">Customers see photos, jathagam and the medical results summary. Phone numbers, addresses, birth place and medical report files are hidden.</p>
       </div>`;
     }
 
     // ---------- events ----------
     const formLink = () => `${location.origin}/pages/thirumanam.html`;
     document.addEventListener('click', async event => {
-      const target = event.target.closest('[data-view], [data-gender], [data-action], [data-status], [data-close], [data-open], [data-compare], [data-photo-main], [data-photo-delete], [data-rec], [data-base], [data-lang], [data-prop-note], [data-prop-delete], #copy-form-link, #copy-form-link-2');
+      const target = event.target.closest('[data-view], [data-gender], [data-action], [data-status], [data-close], [data-open], [data-compare], [data-photo-main], [data-photo-delete], [data-doc-open], [data-doc-delete], [data-rec], [data-base], [data-lang], [data-prop-note], [data-prop-delete], #copy-form-link, #copy-form-link-2');
       if (!target) { if (!event.target.closest('.picker')) $('#mm-suggest')?.setAttribute('hidden', ''); return; }
       const card = target.closest('[data-id]');
       const id = card?.dataset.id;
@@ -1004,6 +1206,8 @@
       if (target.dataset.rec) { mm.other = target.dataset.rec; mm.detail = null; render(); if (window.innerWidth < 900) $('#mm-detail').scrollIntoView({ behavior: 'smooth' }); return; }
       if (target.dataset.lang) { mm.lang = target.dataset.lang; mm.detail = null; return render(); }
       if (target.dataset.photoMain) { await api(`/photos/${target.dataset.photoMain}/main`, { method: 'POST' }).catch(error => toast(error.message)); return refreshProfile(id); }
+      if (target.dataset.docOpen) return openReport(target.dataset.docOpen);
+      if (target.dataset.docDelete) { if (!confirm('Delete this medical report?')) return; await api(`/documents/${target.dataset.docDelete}`, { method: 'DELETE' }).catch(error => toast(error.message)); return refreshProfile(id); }
       if (target.dataset.photoDelete) { if (!confirm('Delete this photo?')) return; await api(`/photos/${target.dataset.photoDelete}`, { method: 'DELETE' }).catch(error => toast(error.message)); return refreshProfile(id); }
       if (target.dataset.propNote) {
         const item = proposals.find(entry => entry.id === target.dataset.propNote);
@@ -1027,6 +1231,8 @@
         case 'edit': return openEditor(byId.get(id));
         case 'biodata': return copyText(biodataText(byId.get(id)), 'Biodata copied — paste in WhatsApp');
         case 'print': return printBiodata(byId.get(id));
+        case 'pdf': return exportPdf(byId.get(id)).catch(error => toast(error.message || 'Could not make the PDF'));
+        case 'pdf-share': return exportPdf(byId.get(id), true).catch(error => toast(error.message || 'Could not make the PDF'));
         case 'zoom': layer().insertAdjacentHTML('beforeend', `<div class="lightbox" data-close><img src="${target.src}" alt=""></div>`); return;
         case 'delete': {
           const profile = byId.get(id);
@@ -1058,6 +1264,7 @@
         return renderResults();
       }
       if (target.dataset.action === 'status') return changeStatus(target.closest('[data-id]').dataset.id, target.value);
+      if ('docUpload' in target.dataset) { uploadReports(target.closest('[data-id]').dataset.id, [...target.files]); target.value = ''; return; }
       if (target.dataset.upload) { uploadPhotos(target.closest('[data-id]').dataset.id, [...target.files], target.dataset.upload); target.value = ''; return; }
       if (target.dataset.stage) return updateProposal(target.dataset.stage, { stage: target.value });
       if (target.id === 'rec-min') { mm.recFilters.minScore = Number(target.value); return render(); }

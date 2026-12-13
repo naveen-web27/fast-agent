@@ -18,6 +18,13 @@ Employment = Literal["government", "private", "business", "self_employed", "abro
 FamilyType = Literal["nuclear", "joint"]
 PhotoKind = Literal["photo", "horoscope"]
 Stage = Literal["suggested", "shared", "talking", "ponnu_paarthal", "nichayam", "married", "dropped"]
+MedicalPref = Literal["required", "preferred", "not_needed"]
+BloodGroup = Literal["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+MedicalTest = Literal["hiv", "hbsag", "hcv", "vdrl", "thalassemia", "sickle_cell", "haemoglobin", "blood_sugar", "thyroid",
+                      "kidney", "liver", "semen", "amh", "pcod"]
+MedicalResult = Literal["normal", "abnormal"]
+# Tests that apply to one side only; the rest apply to both.
+GENDER_TESTS = {"semen": "groom", "amh": "bride", "pcod": "bride"}
 
 TEXT_FIELDS = (
     "birth_place", "birth_timezone", "religion", "caste", "sub_caste", "gothram", "kula_deivam", "mother_tongue", "education",
@@ -26,7 +33,8 @@ TEXT_FIELDS = (
     "expectations", "pref_castes", "pref_locations",
 )
 OPTIONAL_VALUES = ("birth_time", "birth_latitude", "birth_longitude", "rasi", "nakshatra", "pada", "lagnam", "height_cm",
-                   "employment_type", "monthly_income", "family_type", "pref_age_min", "pref_age_max")
+                   "employment_type", "monthly_income", "family_type", "pref_age_min", "pref_age_max", "medical_check_pref",
+                   "blood_group")
 
 
 def _blank_to_none(value):
@@ -97,6 +105,8 @@ class ProfileFields(BaseModel):
     pref_age_max: int | None = Field(default=None, ge=18, le=80)
     pref_castes: str | None = Field(default=None, max_length=300)
     pref_locations: str | None = Field(default=None, max_length=300)
+    medical_check_pref: MedicalPref | None = None
+    blood_group: BloodGroup | None = None
 
     @field_validator(*TEXT_FIELDS, *OPTIONAL_VALUES, mode="before")
     @classmethod
@@ -155,11 +165,30 @@ class AdminFields(PersonCore):
     admin_notes: str | None = Field(default=None, max_length=4000)
     registration_fee: int | None = Field(default=None, ge=0, le=10_000_000)
     fee_paid: bool = False
+    # Entered by the bureau from the lab reports.
+    medical_tested_on: date | None = None
+    medical_lab: str | None = Field(default=None, max_length=160)
+    medical_results: dict[MedicalTest, MedicalResult] = Field(default_factory=dict)
+    medical_notes: str | None = Field(default=None, max_length=2000)
 
-    @field_validator("admin_notes", "registration_fee", mode="before")
+    @field_validator("admin_notes", "registration_fee", "medical_tested_on", "medical_lab", "medical_notes", mode="before")
     @classmethod
     def _blank_admin(cls, value):
         return _blank_to_none(value)
+
+    @field_validator("medical_tested_on")
+    @classmethod
+    def _tested_on(cls, value: date | None) -> date | None:
+        if value is not None and not date(2000, 1, 1) <= value <= date.today():
+            raise ValueError("Medical test date must be a real date, not in the future.")
+        return value
+
+    @model_validator(mode="after")
+    def _medical_for_gender(self):
+        wrong = [test for test in self.medical_results if GENDER_TESTS.get(test, self.gender) != self.gender]
+        if wrong:
+            raise ValueError(f"These medical tests don't apply to a {self.gender}: {', '.join(wrong)}")
+        return self
 
 
 class ProfileCreate(AdminFields):
@@ -208,6 +237,14 @@ class PhotoOut(BaseModel):
     id: UUID
     kind: PhotoKind
     position: int
+
+
+class DocumentOut(BaseModel):
+    id: UUID
+    file_name: str
+    content_type: str
+    size_bytes: int
+    created_at: datetime
 
 
 class StatusChange(BaseModel):
@@ -281,7 +318,14 @@ class ProfileOut(BaseModel):
     admin_notes: str | None
     registration_fee: int | None
     fee_paid: bool
+    medical_check_pref: MedicalPref | None
+    blood_group: BloodGroup | None
+    medical_tested_on: date | None
+    medical_lab: str | None
+    medical_results: dict[str, str]
+    medical_notes: str | None
     photos: list[PhotoOut]
+    documents: list[DocumentOut]
     reviewed_at: datetime | None
     created_at: datetime
     updated_at: datetime
@@ -367,7 +411,7 @@ class ShareItemOut(BaseModel):
     code: str
     full_name: str
     revoked: bool
-    key: str
+    ref: str
 
 
 class ShareOut(BaseModel):
@@ -392,7 +436,8 @@ class SharedPhoto(BaseModel):
 
 
 class SharedProfile(BaseModel):
-    """Only the fields a customer may see. Contact details, birth place and addresses are never included."""
+    """Only the fields a customer may see. Contact details, birth place, addresses, medical notes and report files are
+    never included."""
     profile_id: UUID
     code: str
     full_name: str
@@ -421,8 +466,12 @@ class SharedProfile(BaseModel):
     lagnam: int | None
     chevvai_dosham: Dosham
     rahu_ketu_dosham: Dosham
+    medical_check_pref: MedicalPref | None
+    blood_group: BloodGroup | None
+    medical_tested_on: date | None
+    medical_results: dict[str, str]
     photos: list[SharedPhoto]
-    share_key: str
+    share_ref: str
 
 
 class PublicShare(BaseModel):

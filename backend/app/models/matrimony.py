@@ -3,8 +3,8 @@ import uuid
 from datetime import date, datetime, time
 
 from sqlalchemy import (Boolean, Date, DateTime, Float, ForeignKey, Identity, Integer, LargeBinary, SmallInteger, String, Text,
-                        Time, func)
-from sqlalchemy.dialects.postgresql import UUID
+                        Time, func, text)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -77,6 +77,14 @@ class MatrimonyProfile(Base):
     admin_notes: Mapped[str | None] = mapped_column(Text)
     registration_fee: Mapped[int | None] = mapped_column(Integer)
     fee_paid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Pre-marriage medical check. Results map a test key (hiv, hbsag, ...) to normal | abnormal; a missing key means not done.
+    medical_check_pref: Mapped[str | None] = mapped_column(String)  # required | preferred | not_needed
+    blood_group: Mapped[str | None] = mapped_column(String)
+    medical_tested_on: Mapped[date | None] = mapped_column(Date)
+    medical_lab: Mapped[str | None] = mapped_column(String)
+    medical_results: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    # Declared long-term illness or medication; bureau only.
+    medical_notes: Mapped[str | None] = mapped_column(Text)
     # Lets a family attach photos right after submitting the public form, without an account.
     upload_token_hash: Mapped[str | None] = mapped_column(String)
     upload_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -150,4 +158,23 @@ class MatrimonyShareItem(Base):
         UUID(as_uuid=True), ForeignKey("matrimony_profiles.id", ondelete="CASCADE"), primary_key=True
     )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Random code in the per-profile link (?p=...), so the link never shows the TM number or IDs.
+    ref: Mapped[str] = mapped_column(String, nullable=False, unique=True)
+
+
+class MatrimonyDocument(Base):
+    """Medical report files. Broker-only: never served on customer links."""
+    __tablename__ = "matrimony_documents"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("matrimony_profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String, nullable=False, default="medical_report")
+    file_name: Mapped[str] = mapped_column(String, nullable=False)
+    content_type: Mapped[str] = mapped_column(String, nullable=False)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
