@@ -132,7 +132,8 @@
   // Form sections shared by both pages. `admin: true` fields only show in the console; `half` places two per row on wide screens.
   const SECTIONS = [
     { id: 'basic', title: 'Basic details', ta: 'அடிப்படை விவரம்', fields: [
-      { name: 'gender', label: 'Registering for · யாருக்கு?', type: 'choice', options: options(LABELS.gender), required: true },
+      { name: 'gender', label: 'Registering for · யாருக்கு?', type: 'choice', options: options(LABELS.gender), required: true, value: 'groom',
+        images: { groom: '/assets/matrimony-groom.svg', bride: '/assets/matrimony-bride.svg' }, help: 'Tap to change · மாற்ற தொடவும்' },
       { name: 'full_name', label: 'Full name · முழுப் பெயர்', required: true, max: 120 },
       { name: 'date_of_birth', label: 'Date of birth · பிறந்த தேதி', type: 'date', required: true, half: true },
       { name: 'height_cm', label: 'Height (cm) · உயரம்', type: 'number', min: 120, max: 220, half: true, help: 'e.g. 165 cm = 5 ft 5 in' },
@@ -219,7 +220,11 @@
     const select = (pairs, blank) => `<select ${common}>${blank ? `<option value="">${escapeHtml(field.blankLabel || '—')}</option>` : ''}${pairs.map(([key, label]) => `<option value="${escapeHtml(key)}"${String(current) === String(key) ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}</select>`;
     switch (field.type) {
       case 'choice':
-        return `<div class="mt-choice" role="radiogroup">${field.options.map(([key, label]) => `<label><input type="radio" name="${field.name}" value="${key}"${String(current) === key ? ' checked' : ''}${field.required ? ' required' : ''}><span>${escapeHtml(label)}</span></label>`).join('')}</div>`;
+        return `<div class="mt-choice${field.images ? ' with-images' : ''}" role="radiogroup">${field.options.map(([key, label]) => {
+          const [english, tamil] = label.split(' · ');
+          const image = field.images?.[key] ? `<img src="${escapeHtml(field.images[key])}" alt="" width="120" height="120">` : '';
+          return `<label><input type="radio" name="${field.name}" value="${key}"${String(current) === key ? ' checked' : ''}${field.required ? ' required' : ''}><span>${image}<strong>${escapeHtml(english)}</strong>${tamil ? `<em lang="ta">${escapeHtml(tamil)}</em>` : ''}</span></label>`;
+        }).join('')}</div>`;
       case 'select': return select(field.options, field.blank);
       case 'rasi': return select(RASIS.en.map((_, index) => [index, rasiLabel(index)]), true);
       case 'star': return select(STARS.en.map((_, index) => [index, starLabel(index)]), true);

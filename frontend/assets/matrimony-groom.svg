@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Mappillai">
+  <defs><clipPath id="groom-round"><circle cx="60" cy="60" r="60"/></clipPath></defs>
+  <circle cx="60" cy="60" r="60" fill="#e3ecfa"/>
+  <g clip-path="url(#groom-round)">
+    <path d="M18 122c2-23 18-34 42-34s40 11 42 34z" fill="#fff" stroke="#d6dde8" stroke-width="1.5"/>
+    <path d="M36 92c9 9 17 22 20 30h12L44 89z" fill="#f6e9c4"/>
+    <path d="M44 89l25 33" stroke="#c8962e" stroke-width="3"/>
+    <path d="M52 74h16v15c0 5-16 5-16 0z" fill="#b8763d"/>
+    <path d="M50 88l10 9 10-9" fill="none" stroke="#d6dde8" stroke-width="2"/>
+    <ellipse cx="38.5" cy="56" rx="4" ry="6" fill="#bf7d45"/>
+    <ellipse cx="81.5" cy="56" rx="4" ry="6" fill="#bf7d45"/>
+    <ellipse cx="60" cy="54" rx="21" ry="25" fill="#c98a52"/>
+    <path d="M38 53c-3-21 9-31 23-31 15 0 26 10 22 31-3-9-8-14-14-16-8 5-20 7-31 16z" fill="#1d1612"/>
+    <circle cx="60" cy="44.5" r="1.7" fill="#c0251c"/>
+    <path d="M47 48q4.5-3 9 0M64 48q4.5-3 9 0" stroke="#1d1612" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <circle cx="51.5" cy="54" r="2.3" fill="#1d1612"/>
+    <circle cx="68.5" cy="54" r="2.3" fill="#1d1612"/>
+    <path d="M60 56v6q-1.5 1.2-3 0" stroke="#a0663a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M49 67.5q5-5 11-2 6-3 11 2-5 1.2-11-.8-6 2-11 .8z" fill="#1d1612"/>
+    <path d="M54 71.5q6 4 12 0" stroke="#7a3b22" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

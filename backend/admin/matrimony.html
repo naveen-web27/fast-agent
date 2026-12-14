@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/assets/matrimony.js?v=20261210"></script>
+  <script src="/assets/matrimony.js?v=20261214"></script>
   <style>
     :root { --ink:#2b1a12; --muted:#6f5a4a; --line:#ecdcc0; --bg:#fbf6ec; --card:#fff; --kumkum:#a3201b; --kumkum-dark:#7d1410; --gold:#c8962e; --good:#1f7a3a; --mid:#b26b00; --bad:#b42318; --groom:#1d4f91; --bride:#a3216b; --shadow:0 10px 30px #3a1d1214; }
     * { box-sizing:border-box; }
@@ -109,6 +109,8 @@
     .mt-choice input { position:absolute; opacity:0; inset:0; }
     .mt-choice span { display:block; padding:10px; border:2px solid var(--line); border-radius:12px; background:#fff; color:var(--ink); text-align:center; font-weight:700; cursor:pointer; }
     .mt-choice input:checked + span { border-color:var(--kumkum); background:#fff0ec; }
+    .mt-choice img { display:block; width:48px; height:48px; margin:0 auto 4px; border-radius:50%; }
+    .mt-choice em { display:block; font-style:normal; font-weight:600; font-size:12px; color:var(--muted); }
     .form-error { min-height:18px; margin:0; color:var(--bad); font-weight:700; flex:1; align-self:center; }
     /* match maker */
     .mm { display:grid; grid-template-columns:minmax(300px, 400px) 1fr; gap:14px; align-items:start; }

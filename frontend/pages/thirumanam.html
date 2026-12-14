@@ -47,9 +47,20 @@
     .mt-choice { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
     .mt-choice label { position:relative; }
     .mt-choice input { position:absolute; opacity:0; inset:0; min-height:0; }
-    .mt-choice span { display:grid; place-items:center; min-height:64px; padding:10px; border:2px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); font-weight:700; text-align:center; cursor:pointer; }
+    .mt-choice span { display:grid; place-items:center; min-height:64px; padding:10px; border:2px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); font-weight:700; text-align:center; cursor:pointer; transition:border-color .15s, background .15s, box-shadow .15s, transform .15s; }
+    .mt-choice strong { font-size:16px; }
+    .mt-choice em { font-style:normal; font-size:14px; color:var(--muted); }
     .mt-choice input:checked + span { border-color:var(--kumkum); background:#fff0ec; color:var(--kumkum-dark); }
     .mt-choice input:focus-visible + span { outline:3px solid #c8962e88; }
+    .mt-choice.with-images span { gap:4px; padding:14px 8px 12px; }
+    .mt-choice img { width:96px; height:96px; margin-bottom:4px; border-radius:50%; box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--line); filter:grayscale(.45); opacity:.8; transition:filter .15s, opacity .15s, box-shadow .15s; }
+    .mt-choice label:hover img { filter:none; opacity:1; }
+    .mt-choice label:hover span { box-shadow:0 6px 16px #7d141014; }
+    .mt-choice input:checked + span { box-shadow:0 8px 20px #a3201b22; }
+    .mt-choice input:checked + span img { filter:none; opacity:1; box-shadow:0 0 0 3px #fff, 0 0 0 5px var(--kumkum); }
+    .mt-choice input:checked + span em { color:var(--kumkum-dark); }
+    .mt-choice input:checked + span::after { content:"✓"; content:"✓" / ""; position:absolute; top:8px; right:8px; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--kumkum); color:#fff; font-size:15px; }
+    .mt-choice label:active span { transform:scale(.98); }
     .nav { position:sticky; bottom:0; display:flex; gap:10px; margin:18px -18px -18px; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); border-radius:0 0 18px 18px; background:#fffdf6f2; backdrop-filter:blur(6px); }
     .btn { min-height:48px; padding:10px 18px; border:1px solid var(--line); border-radius:12px; background:#fff; font-weight:700; cursor:pointer; }
     .btn.primary { flex:1; border-color:var(--kumkum); background:var(--kumkum); color:#fff; }
@@ -78,7 +89,7 @@
       .mt-field { grid-column:span 6; } .mt-field.half { grid-column:span 3; } .mt-field.third { grid-column:span 2; }
     }
   </style>
-  <script defer src="/assets/matrimony.js?v=20261210"></script>
+  <script defer src="/assets/matrimony.js?v=20261214"></script>
 </head>
 <body>
   <header class="hero">
