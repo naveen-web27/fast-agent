@@ -1,0 +1,239 @@
+"""Oor Offers rules with no web or database dependencies: validation, abuse-word filter, dates, slots and images.
+
+Kept standard-library only so tests can load this file directly.
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import re
+import secrets
+import unicodedata
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta, timezone
+from urllib.parse import urlsplit
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+CATEGORIES = (
+    "food", "bakery", "grocery", "textiles", "fashion", "jewellery", "mobile", "electronics", "home",
+    "beauty", "health", "education", "auto", "hardware", "services", "other",
+)
+FESTIVALS = (
+    "pongal", "tamil_new_year", "aadi", "vinayagar", "ayudha_pooja", "diwali", "christmas", "ramzan", "new_year", "other",
+)
+REPORT_REASONS = ("adult", "abusive", "fake", "wrong_info", "other")
+EVENT_KINDS = ("view", "share", "click")
+SHOP_EVENT_KINDS = ("view", "call", "whatsapp", "maps", "share")
+
+MAX_SHOPS_PER_OWNER = 5
+MAX_POSTER_BYTES = 450_000
+MAX_THUMB_BYTES = 90_000
+MAX_MENU_IMAGE_BYTES = 300_000
+MAX_MENU_PDF_BYTES = 1_000_000
+MAX_MENU_IMAGES = 6
+# Ended posters stay on the owner's dashboard this long (for stats and "run again"), then are deleted.
+ENDED_KEEP_DAYS = 7
+TREND_WINDOW_HOURS = 72
+ENDING_SOON_DAYS = 3
+
+IMAGE_SIGNATURES = ((b"\xff\xd8\xff", "image/jpeg"), (b"\x89PNG\r\n\x1a\n", "image/png"))
+SLUG_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789"
+
+# Matched at the start of a word so suffixes ("...ing") are caught. A trailing space means "whole word only".
+LATIN_BLOCKED = (
+    "fuck", "fuk ", "shit", "bitch", "bastard", "asshole", "motherf", "cunt", "dickhead", "pussy", "slut", "whore",
+    "porn", "xxx ", "nude", "sexy", "sex ", "boobs", "escort",
+    "punda", "thevidiya", "thevdiya", "thevudiya", "ommala", "otha ", "oombu", "koothi", "baadu ", "sootha",
+    "chutiya", "chutiye", "madarchod", "bhenchod", "behenchod", "randi ", "gaandu",
+)
+# Tamil script: matched anywhere, because Tamil words take suffixes and spacing varies.
+TAMIL_BLOCKED = ("புண்டை", "ஓத்தா", "ஓம்மால", "தேவடியா", "தேவுடியா", "சுன்னி", "கூதி", "ஊம்பு")
+# Ordinary words that would otherwise trip the filter after repeated letters are collapsed.
+ALLOWED = ("shiitake", "essex", "sussex", "middlesex", "scunthorpe")
+LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s", "!": "i"})
+
+
+class RuleError(ValueError):
+    """Input that breaks an Oor Offers rule; the message is shown to the user."""
+
+
+def new_slug(length: int = 10) -> str:
+    return "".join(secrets.choice(SLUG_ALPHABET) for _ in range(length))
+
+
+def _normalize(text: str) -> str:
+    text = unicodedata.normalize("NFKC", text).lower()
+    for word in ALLOWED:
+        text = text.replace(word, " ")
+    text = text.translate(LEET)
+    # "f.u.c.k" / "f u c k": join single letters separated by spaces or punctuation.
+    return re.sub(r"(?<=\b\w)[\s._\-*]+(?=\w\b)", "", text)
+
+
+def blocked_word(text: str, extra: str | tuple[str, ...] = ()) -> str | None:
+    """The first abusive/adult word found in the text, or None."""
+    if not text:
+        return None
+    if isinstance(extra, str):
+        extra = tuple(word.strip().lower() for word in extra.split(",") if word.strip())
+    plain = f" {_normalize(text)} "
+    collapsed = re.sub(r"([a-z])\1+", r"\1", plain)
+    for word in (*LATIN_BLOCKED, *extra):
+        stem = word.strip()
+        pattern = rf"(?<![a-z]){re.escape(stem)}" + (r"(?![a-z])" if word.endswith(" ") else "")
+        if re.search(pattern, plain) or re.search(pattern, collapsed):
+            return stem
+    for word in TAMIL_BLOCKED:
+        if word in plain:
+            return word
+    return None
+
+
+def check_text(extra_words: str, *values: str | None) -> None:
+    for value in values:
+        if blocked_word(value or "", extra_words):
+            raise RuleError("Please remove abusive or adult words from the text.")
+
+
+def phone_number(value: str | None, *, mobile: bool = False, required: bool = True) -> str | None:
+    """Indian phone as 10 digits. Accepts +91 / 0 prefixes and spaces. Mobile numbers start with 6-9."""
+    digits = re.sub(r"\D", "", value or "")
+    if not digits:
+        if required:
+            raise RuleError("Enter a 10-digit phone number.")
+        return None
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    elif len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if len(digits) != 10 or digits[0] == "0" or (mobile and digits[0] not in "6789"):
+        raise RuleError("Enter a valid 10-digit mobile number." if mobile else "Enter a valid 10-digit phone number.")
+    return digits
+
+
+GOOGLE_MAPS_HOSTS = ("maps.app.goo.gl", "maps.google.com", "goo.gl", "google.com", "www.google.com", "g.co")
+
+
+def https_url(value: str | None, *, maps: bool = False) -> str | None:
+    """A plain https link (no credentials, ports or spaces); map links must be Google Maps."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    if "://" not in value:
+        value = f"https://{value}"
+    try:
+        parts = urlsplit(value)
+        port = parts.port
+    except ValueError as exc:
+        raise RuleError("Enter a valid https link.") from exc
+    host = (parts.hostname or "").lower()
+    if (parts.scheme != "https" or parts.username or parts.password or port is not None or "." not in host
+            or re.search(r"[\s\\<>\"'\x00-\x1f\x7f]", value) or len(value) > 500):
+        raise RuleError("Enter a valid https link.")
+    if maps:
+        short = host in ("maps.app.goo.gl", "g.co") or host.startswith("maps.google.")
+        long = host in ("goo.gl", "google.com", "www.google.com") and parts.path.startswith("/maps")
+        if not (short or long):
+            raise RuleError("Paste a Google Maps share link for the shop location.")
+    return value
+
+
+def coupon(value: str | None) -> str | None:
+    value = re.sub(r"\s+", "", value or "").upper()
+    if not value:
+        return None
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{1,23}", value):
+        raise RuleError("Coupon codes use letters, numbers, - or _ (2 to 24 characters).")
+    return value
+
+
+def image_bytes(data: str, limit: int, label: str = "poster") -> tuple[bytes, str]:
+    """Decode a base64 (or data URL) image and check its real type by signature."""
+    try:
+        raw = base64.b64decode(data.split(",", 1)[-1], validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise RuleError(f"The {label} could not be read. Please choose it again.") from exc
+    if not raw:
+        raise RuleError(f"The {label} is empty. Please choose it again.")
+    if len(raw) > limit:
+        raise RuleError(f"The {label} is larger than {limit // 1000} KB. Please choose a smaller image.")
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return raw, "image/webp"
+    for signature, content_type in IMAGE_SIGNATURES:
+        if raw.startswith(signature):
+            return raw, content_type
+    raise RuleError("Only JPG, PNG or WebP images are allowed.")
+
+
+def pdf_bytes(raw: bytes) -> bytes:
+    if not raw.startswith(b"%PDF-"):
+        raise RuleError("Upload a PDF file for the menu card.")
+    if len(raw) > MAX_MENU_PDF_BYTES:
+        raise RuleError("The menu PDF is larger than 1 MB. Upload a smaller PDF or photos of the pages.")
+    return raw
+
+
+def end_of_day(day: date) -> datetime:
+    """23:59:59 India time on that date, in UTC."""
+    return datetime.combine(day, time(23, 59, 59), IST).astimezone(timezone.utc)
+
+
+def latest_end(start: datetime, pack_expires_at: datetime, max_days: int) -> datetime:
+    return min(start + timedelta(days=max_days), pack_expires_at)
+
+
+def offer_window(now: datetime, pack_expires_at: datetime, ends_on: date | None, default_days: int, max_days: int,
+                 start: datetime | None = None) -> datetime:
+    """When an offer ends: the chosen date (end of day, India time) or the default, never past the pack or
+    `max_days` after the offer started."""
+    latest = latest_end(start or now, pack_expires_at, max_days)
+    if ends_on is None:
+        return min(now + timedelta(days=default_days), latest)
+    if ends_on < now.astimezone(IST).date():
+        raise RuleError("The end date is in the past.")
+    end = end_of_day(ends_on)
+    if end <= latest:
+        return end
+    if ends_on == latest.astimezone(IST).date():
+        return latest
+    raise RuleError(f"This offer can run until {latest.astimezone(IST).date().isoformat()} at most. "
+                    "Buy a new pack to run longer.")
+
+
+@dataclass(frozen=True)
+class PackSlots:
+    pack_id: object
+    expires_at: datetime
+    slots: int
+    used: int
+
+    @property
+    def free(self) -> int:
+        return max(self.slots - self.used, 0)
+
+
+def pick_pack(packs: list[PackSlots], now: datetime) -> PackSlots | None:
+    """The live pack with a free slot that runs longest, so the new poster can stay up as long as possible."""
+    open_packs = [pack for pack in packs if pack.expires_at > now and pack.free > 0]
+    return max(open_packs, key=lambda pack: pack.expires_at, default=None)
+
+
+def trend_weight(age_hours: float) -> float:
+    """A like counts 1 when new, 0.5 after a day, 0.33 after two; nothing after the trending window."""
+    if age_hours < 0 or age_hours > TREND_WINDOW_HOURS:
+        return 0.0
+    return 1 / (1 + age_hours / 24)
+
+
+def boost_until(now: datetime, current: datetime | None, days: int) -> datetime:
+    """Boosts stack: a second boost starts when the first ends."""
+    start = current if current and current > now else now
+    return start + timedelta(days=days)
+
+
+def vote_change(previous: int | None, new: int) -> tuple[int, int]:
+    """(like delta, dislike delta) when a person's vote moves from previous (None = none) to new (0 = cleared)."""
+    likes = (new == 1) - (previous == 1)
+    dislikes = (new == -1) - (previous == -1)
+    return likes, dislikes

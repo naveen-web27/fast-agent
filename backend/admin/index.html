@@ -88,7 +88,7 @@
   </style>
 </head>
 <body>
-  <header><div><strong>RightConnect admin</strong><a href="/pages/marketplace.html">Open marketplace ↗</a><a id="marketing-leads-link" href="#">Marketing leads ↗</a><a id="matrimony-link" href="#">Thirumanam ↗</a></div><span id="whoami"></span></header>
+  <header><div><strong>RightConnect admin</strong><a href="/pages/marketplace.html">Open marketplace ↗</a><a id="marketing-leads-link" href="#">Marketing leads ↗</a><a id="matrimony-link" href="#">Thirumanam ↗</a><a id="offers-link" href="#">Oor Offers ↗</a></div><span id="whoami"></span></header>
   <nav class="sections" id="sections">
     <button data-section="overview" class="active">Overview</button>
     <button data-section="leads">Leads<span class="count" id="leads-due-count" hidden></span></button>
@@ -1102,6 +1102,7 @@
     // ---------- startup ----------
     document.querySelector('#marketing-leads-link').href = `${location.pathname.replace(/\/$/, '')}/marketing-leads`;
     document.querySelector('#matrimony-link').href = `${location.pathname.replace(/\/$/, '')}/matrimony`;
+    document.querySelector('#offers-link').href = `${location.pathname.replace(/\/$/, '')}/offers`;
     (async () => {
       try {
         const config = await (await fetch(`${apiBase}/auth/provider-config`)).json();

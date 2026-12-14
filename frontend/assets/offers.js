@@ -1,0 +1,1200 @@
+// Oor Offers: local shop offer posters by PIN code, video showcases, shops & menu cards, and the
+// shop-owner dashboard (₹99 poster packs, ₹49 boosts via Razorpay). Browsing needs no login; liking, reporting and
+// publishing use Google sign-in (Supabase). Dislike counts are never shown here; only admins see them.
+(() => {
+  'use strict';
+  const API = '/api/v1';
+  const RAZORPAY_CHECKOUT = 'https://checkout.razorpay.com/v1/checkout.js';
+  const SEEN_KEY = 'oor-offers-seen';
+  const MEMBER_KEY = 'oor-offers-member-asked';
+  const RETURN_KEY = 'oor-offers-return';
+  const PAGE_SIZE = 12;
+  const VIDEO_EVERY = 8;
+
+  const STRINGS = {
+    en: {
+      skip: 'Skip to content', brand: 'Oor Offers', viewOffer: 'View offer →', login: 'Sign in', logout: 'Sign out',
+      navOffers: 'Offers', navVideos: 'Videos', navShops: 'Shops & menus', navBusiness: 'For shop owners',
+      kicker: "Today's offers in your town", heroSmall: 'Deals from shops near you',
+      heroText: 'Discounts, coupons and new offers from local shops — no login needed to browse.',
+      searchHint: 'Search shops and offers', shopSearchHint: 'Search shop name', more: 'Show more',
+      videosTitle: 'Video showcases', videosText: 'Short videos from shops and experts near you.',
+      shopsTitle: 'Shops & menu cards', shopsText: 'Phone, directions and menu cards — all in one place.',
+      marketplace: 'Marketplace', privacy: 'Privacy',
+      tabTrending: '🔥 Trending', tabNew: '✨ New', tabEnding: '⏳ Ending soon', tabLiked: '❤️ Most liked', tabFestival: '🎉 Festival',
+      all: 'All', near: 'Near you', setLocation: 'Choose your area — shops near you come first.',
+      locTitle: 'Your town / PIN', locHint: 'Offers from shops in your area are shown first.',
+      endsToday: 'Ends today', endsHours: 'Ends in {n} h', endsDays: '{n} days left', endsOn: 'Till {d}',
+      ended: 'Ended', boosted: 'Featured', fresh: 'New', video: 'Video',
+      like: 'Like', dislike: 'Dislike', share: 'Share', report: 'Report', copy: 'Copy',
+      linkCopied: 'Link copied ✓ Opening WhatsApp…', copied: 'Copied ✓',
+      coupon: 'Coupon code — tap to copy', orderOnline: 'Order online', viewShop: 'Shop, contact & menu',
+      call: 'Call', whatsapp: 'WhatsApp', maps: 'Directions', menu: 'Menu card', offers: 'Offers', videos: 'Videos',
+      noOffers: 'No offers yet', noOffersText: 'No offers here yet. Try another area or category.',
+      ownShop: 'Own a shop? Post your offer poster here →',
+      noVideos: 'No videos yet', noShops: 'No shops yet', noMenu: 'No menu card added yet.',
+      videoStrip: '▶ Video showcases near you', seeAll: 'See all →', liveOffers: '{n} offers', noLive: 'No live offers',
+      signInTitle: 'Sign in', signInLike: 'Sign in with Google to like or report. This stops fake likes.',
+      signInOwner: 'Sign in with Google to manage your shop and offers.', google: 'Continue with Google', cancel: 'Cancel',
+      memberAsk: '📱 Mobile number for new offer alerts (optional)', save: 'Save', later: 'Later', saved: 'Saved ✓',
+      reportTitle: 'Report this offer', reportNote: 'Details (optional)', send: 'Send', reported: 'Thank you. Our team will check it.',
+      rAdult: 'Adult content', rAbusive: 'Abusive words', rFake: 'Fake offer', rWrong: 'Wrong information', rOther: 'Other',
+      error: 'Something went wrong. Please try again.', loading: 'Loading…', notFound: 'This offer has ended or was removed.',
+      back: '← Back', close: 'Close',
+      bizTitle: "Show your shop's offers to the whole town", bizText: 'Post posters, collect likes and get more calls.',
+      perk1: '🖼️ {n} offer posters live at a time', perk2: '📅 {d} days — each offer runs {x} days by default, up to {m}',
+      perk3: '📋 Menu card free', perk4: '📊 Views, likes and calls stats', perk5: '🚀 Boost to the top for {bd} days at ₹{b}',
+      perPack: '{n} posters · {d} days', createShop: 'Add your shop', addShop: '+ Another shop', editShop: 'Edit shop details',
+      buyPack: 'Pay ₹{p} for {n} posters', renew: 'Renew — ₹{p}', addOffer: '+ New offer poster', viewPublic: 'Public page',
+      shareShop: 'Share shop', slotsFree: '{f}/{t} slots free', planUntil: 'Plan till {d}', noPlan: 'No active plan',
+      planExpired: 'Your plan has ended. Pay ₹{p} again to post new offers.', hiddenShop: 'This shop is hidden by RightConnect: ',
+      statViews: 'Views', statLikes: 'Likes', statShares: 'Shares', statCalls: 'Calls', statWa: 'WhatsApp', statMaps: 'Directions', statClicks: 'Clicks', statShopViews: 'Shop views',
+      yourOffers: 'Your offers', live: 'Live', hidden: 'Hidden', edit: 'Edit', remove: 'Delete', boost: '🚀 Boost ₹{p}',
+      runAgain: 'Run again', boostedUntil: 'Featured till {d}', confirmDelete: 'Delete this offer? The poster disappears at once.',
+      menuTitle: 'Menu card / price list', menuLocked: 'Menu cards are free after your first poster pack.',
+      menuHelp: 'Images (≤{k} KB each, up to {n}) or one PDF (≤{p} KB). Images are compressed automatically.',
+      addMenuImage: '+ Menu image', addMenuPdf: '+ PDF menu',
+      shopName: 'Shop name', category: 'Category', phone: 'Phone number', whatsappNo: 'WhatsApp number (optional)', address: 'Address',
+      place: 'Area / PIN code', placeHelp: 'Type your town or PIN and pick it from the list.', mapsUrl: 'Google Maps link (optional)',
+      orderUrl: 'Online order link (optional)', about: 'About the shop (optional)', profileLink: 'RightConnect profile link (optional — shows your videos)',
+      offerTitle: 'Offer title', discountLabel: 'Discount (e.g. 50% OFF, Only ₹99)', details: 'Details', couponCode: 'Coupon code (for online orders, optional)',
+      videoUrl: 'YouTube Shorts / Instagram Reel link (optional)', festival: 'Festival offer (optional)', none: '— None —',
+      endsOnLabel: 'End date', endsHelp: 'Leave empty for {x} days. Latest {d}.', poster: 'Offer poster',
+      posterHelp: 'Choose an image — it is fitted to 4:5 automatically.', choosePoster: '📷 Choose poster',
+      publish: 'Publish', publishing: 'Publishing…', saving: 'Saving…', newOffer: 'New offer', editOffer: 'Edit offer',
+      payOpening: 'Opening payment…', payVerifying: 'Checking payment…', paid: 'Payment received ✓ You can post your posters now!',
+      boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
+      payCancelled: 'Payment cancelled.', payFailed: 'Payment failed. Please try again.',
+      payUnavailable: 'Online payment is not available right now.', imageTooBig: 'Could not compress this image. Please choose a smaller one.',
+      pdfTooBig: 'The PDF is larger than 1 MB. Upload a smaller PDF or images.', choosePosterFirst: 'Choose a poster first.',
+      ownerMemberPhone: 'Your account', loginNeeded: 'Sign in to see your shop dashboard here.',
+      cat_food: 'Restaurant', cat_bakery: 'Bakery & sweets', cat_grocery: 'Grocery', cat_textiles: 'Textiles', cat_fashion: 'Fashion & footwear', cat_jewellery: 'Jewellery',
+      cat_mobile: 'Mobiles', cat_electronics: 'Electronics', cat_home: 'Home needs', cat_beauty: 'Beauty & salon', cat_health: 'Health & pharmacy',
+      cat_education: 'Education & coaching', cat_auto: 'Automobile', cat_hardware: 'Hardware', cat_services: 'Services', cat_other: 'Other',
+      fest_pongal: 'Pongal', fest_tamil_new_year: 'Tamil New Year', fest_aadi: 'Aadi sale', fest_vinayagar: 'Vinayagar Chathurthi', fest_ayudha_pooja: 'Ayudha Pooja',
+      fest_diwali: 'Diwali', fest_christmas: 'Christmas', fest_ramzan: 'Ramzan', fest_new_year: 'New Year', fest_other: 'Festival',
+    },
+  };
+  const CATEGORIES = ['food', 'bakery', 'grocery', 'textiles', 'fashion', 'jewellery', 'mobile', 'electronics', 'home', 'beauty', 'health', 'education', 'auto', 'hardware', 'services', 'other'];
+  const FESTIVALS = ['pongal', 'tamil_new_year', 'aadi', 'vinayagar', 'ayudha_pooja', 'diwali', 'christmas', 'ramzan', 'new_year', 'other'];
+  const TABS = [['trending', 'tabTrending'], ['new', 'tabNew'], ['ending', 'tabEnding'], ['liked', 'tabLiked'], ['festival', 'tabFestival']];
+
+  const state = {
+    lang: 'en',
+    view: 'offers', tab: 'trending', category: '', q: '', page: 1, total: 0, offers: [], loading: false,
+    videos: [], videoPage: 1, videoTotal: 0, shops: [], shopPage: 1, shopTotal: 0, shopCategory: '', shopQ: '',
+    votes: {}, client: null, session: null, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null,
+  };
+
+  // ---------- helpers ----------
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = (url) => (typeof url === 'string' && (/^https:\/\//i.test(url) || /^\/(?!\/)/.test(url)) ? url : '');
+  function t(key, vars = {}) {
+    let text = (STRINGS[state.lang] && STRINGS[state.lang][key]) || STRINGS.en[key] || key;
+    for (const [name, value] of Object.entries(vars)) text = text.split(`{${name}}`).join(String(value));
+    return text;
+  }
+  const rupees = (paise) => Math.round((paise || 0) / 100);
+  const place = () => (window.RCLocation ? window.RCLocation.place(null) : null);
+  const placeLabel = () => { const p = place(); return p ? (window.RCLocation.label(p) || p.pincode) : ''; };
+  function fmtDate(value) {
+    try { return new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); } catch (_) { return ''; }
+  }
+  function endsText(value) {
+    const ms = new Date(value).getTime() - Date.now();
+    if (ms <= 0) return t('ended');
+    const hours = Math.ceil(ms / 3_600_000);
+    if (hours <= 12) return t('endsHours', { n: hours });
+    const end = new Date(value);
+    const today = new Date();
+    if (end.toDateString() === today.toDateString()) return t('endsToday');
+    const days = Math.ceil(ms / 86_400_000);
+    return days <= 7 ? t('endsDays', { n: days }) : t('endsOn', { d: fmtDate(value) });
+  }
+  const isFresh = (offer) => Date.now() - new Date(offer.starts_at).getTime() < 48 * 3_600_000;
+  const initial = (name) => esc((String(name || '?').trim()[0] || '?').toUpperCase());
+  function toast(message, bad = false) {
+    $$('.toast').forEach((node) => node.remove());
+    const node = document.createElement('div');
+    node.className = `toast${bad ? ' bad' : ''}`;
+    node.setAttribute('role', 'status');
+    node.textContent = message;
+    document.body.append(node);
+    setTimeout(() => node.remove(), 3200);
+  }
+  function errorText(problem) { return (problem && problem.message) || t('error'); }
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if ($(`script[src="${src}"]`)) { resolve(); return; }
+      const script = document.createElement('script');
+      script.src = src; script.async = true; script.onload = resolve; script.onerror = () => reject(new Error(t('payUnavailable')));
+      document.head.append(script);
+    });
+  }
+  async function api(path, { method = 'GET', body, auth = false, raw = null, contentType } = {}) {
+    const headers = {};
+    if (auth || state.session) {
+      const token = state.client ? (await state.client.auth.getSession()).data.session?.access_token : null;
+      if (token) headers.Authorization = `Bearer ${token}`;
+      else if (auth) throw Object.assign(new Error(t('signInLike')), { needsLogin: true });
+    }
+    let payload;
+    if (raw) { payload = raw; headers['Content-Type'] = contentType || 'application/octet-stream'; }
+    else if (body !== undefined) { payload = JSON.stringify(body); headers['Content-Type'] = 'application/json'; }
+    const response = await fetch(`${API}${path}`, { method, headers, body: payload });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const detail = typeof data.detail === 'string' ? data.detail
+        : Array.isArray(data.detail) && data.detail[0] ? String(data.detail[0].msg || '').replace(/^Value error, /, '') : '';
+      throw Object.assign(new Error(detail || t('error')), { status: response.status, needsLogin: response.status === 401 });
+    }
+    return response.status === 204 ? null : response.json();
+  }
+  // ---------- text ----------
+  function applyLanguage() {
+    $$('[data-t]').forEach((node) => { node.textContent = t(node.dataset.t); });
+    $$('[data-tp]').forEach((node) => { node.placeholder = t(node.dataset.tp); });
+  }
+
+  // ---------- sheets ----------
+  function openSheet(html, { onClose } = {}) {
+    closeSheet();
+    const scrim = document.createElement('div');
+    scrim.className = 'scrim';
+    scrim.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}</div>`;
+    const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); if (!$('.viewer')) document.body.classList.remove('locked'); onClose?.(); };
+    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    scrim.addEventListener('click', (event) => { if (event.target === scrim) close(); });
+    scrim.addEventListener('click', (event) => { if (event.target.closest('[data-close]')) close(); });
+    document.addEventListener('keydown', onKey);
+    document.body.append(scrim);
+    document.body.classList.add('locked');
+    scrim.closeSheet = close;
+    $('input, select, textarea, button', scrim)?.focus();
+    return scrim;
+  }
+  function closeSheet() { $$('.scrim').forEach((node) => node.closeSheet ? node.closeSheet() : node.remove()); }
+  function askLogin(reason = 'signInLike') {
+    const sheet = openSheet(`<h2>${esc(t('signInTitle'))}</h2><p>${esc(t(reason))}</p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button>
+      <button type="button" class="pill-btn glow" data-google>${esc(t('google'))}</button></div>`);
+    $('[data-google]', sheet).addEventListener('click', () => signIn());
+  }
+
+  // ---------- auth ----------
+  async function signIn() {
+    if (!state.client) { toast(t('error'), true); return; }
+    sessionStorage.setItem(RETURN_KEY, location.search);
+    const { error } = await state.client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}${location.pathname}` } });
+    if (error) toast(t('error'), true);
+  }
+  async function applySession(session) {
+    const changed = (state.session?.user?.id || null) !== (session?.user?.id || null);
+    state.session = session;
+    $('#login').hidden = !!session;
+    $('#logout').hidden = !session;
+    if (!changed) return;
+    state.votes = {};
+    state.dashboard = null;
+    if (session) { await loadVotes(state.offers.map((offer) => offer.id)); renderMemberBanner(); }
+    refreshVoteButtons();
+    if (state.view === 'business') renderBusiness();
+  }
+  async function initAuth() {
+    try {
+      const config = await (await fetch(`${API}/auth/provider-config`, { cache: 'no-store' })).json();
+      if (!config.supabase_url || !config.supabase_publishable_key || !window.supabase) throw new Error('no auth');
+      state.client = window.supabase.createClient(config.supabase_url, config.supabase_publishable_key);
+      const { data } = await state.client.auth.getSession();
+      await applySession(data.session);
+      state.client.auth.onAuthStateChange((_event, session) => { setTimeout(() => applySession(session), 0); });
+    } catch (_) {
+      state.client = null;
+      $('#login').disabled = true;
+    }
+  }
+  function renderMemberBanner() {
+    const slot = $('#member-slot');
+    if (!slot) return;
+    slot.innerHTML = '';
+    if (!state.session || localStorage.getItem(`${MEMBER_KEY}:${state.session.user.id}`)) return;
+    slot.innerHTML = `<form class="member-banner"><span>${esc(t('memberAsk'))}</span>
+      <input name="phone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="98xxxxxxxx">
+      <button class="pill-btn small glow" type="submit">${esc(t('save'))}</button>
+      <button class="pill-btn small ghost" type="button" data-later>${esc(t('later'))}</button></form>`;
+    const form = $('form', slot);
+    const done = () => { localStorage.setItem(`${MEMBER_KEY}:${state.session.user.id}`, '1'); slot.innerHTML = ''; };
+    $('[data-later]', form).addEventListener('click', done);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await api('/offers/member', { method: 'PUT', auth: true, body: { phone: form.phone.value || null, pincode: place()?.pincode || null } });
+        toast(t('saved'));
+        done();
+      } catch (problem) { toast(errorText(problem), true); }
+    });
+  }
+
+  // ---------- routing ----------
+  function setUrl(params, replace = false) {
+    const url = new URL(location.href);
+    url.search = '';
+    for (const [key, value] of Object.entries(params)) if (value) url.searchParams.set(key, value);
+    if (url.href === location.href) return;
+    history[replace ? 'replaceState' : 'pushState']({}, '', url);
+  }
+  function showView(view, { push = true, params = {} } = {}) {
+    const changed = state.view !== view;
+    state.view = view;
+    ['offers', 'videos', 'shops', 'shop', 'business'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
+    $$('.switcher [data-view]').forEach((button) => {
+      const current = button.dataset.view === view || (view === 'shop' && button.dataset.view === 'shops');
+      if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+    });
+    if (push) setUrl(view === 'offers' ? params : { view: view === 'shop' ? null : view, ...params });
+    if (view === 'offers') { if (!state.offers.length) loadOffers(true); }
+    else if (view === 'videos') { if (!state.videos.length) loadVideos(true); }
+    else if (view === 'shops') { if (!state.shops.length) loadShops(true); }
+    else if (view === 'business') renderBusiness();
+    if (changed) window.scrollTo(0, 0);
+  }
+  async function route() {
+    const params = new URLSearchParams(location.search);
+    closeViewer(false);
+    if (params.get('shop')) { showView('shop', { push: false }); await openShop(params.get('shop'), false); return; }
+    const view = params.get('view');
+    showView(['videos', 'shops', 'business'].includes(view) ? view : 'offers', { push: false });
+    if (params.get('o')) openOfferBySlug(params.get('o'));
+  }
+  // ---------- feed ----------
+  function renderFilters() {
+    $('#tabs').innerHTML = TABS.map(([key, label]) => `<button type="button" data-tab="${key}" aria-pressed="${state.tab === key}">${esc(t(label))}</button>`).join('');
+    const chips = (current) => [`<button type="button" data-cat="" aria-pressed="${!current}">${esc(t('all'))}</button>`,
+      ...CATEGORIES.map((key) => `<button type="button" data-cat="${key}" aria-pressed="${current === key}">${esc(t(`cat_${key}`))}</button>`)].join('');
+    $('#chips').innerHTML = chips(state.category);
+    $('#shop-chips').innerHTML = chips(state.shopCategory);
+  }
+  function feedParams(extra = {}) {
+    const params = new URLSearchParams({ tab: state.tab, page: String(state.page), page_size: String(PAGE_SIZE), ...extra });
+    if (state.category) params.set('category', state.category);
+    if (state.q) params.set('q', state.q);
+    if (window.RCLocation) window.RCLocation.apply(params, null);
+    return params;
+  }
+  async function loadOffers(reset = false) {
+    if (state.loading) return;
+    state.loading = true;
+    if (reset) {
+      state.page = 1; state.offers = [];
+      $('#grid').innerHTML = Array.from({ length: 8 }, () => '<div class="skeleton" aria-hidden="true"></div>').join('');
+    }
+    try {
+      const data = await api(`/offers?${feedParams()}`);
+      state.total = data.total;
+      const start = state.offers.length;
+      state.offers.push(...data.results);
+      if (reset) $('#grid').innerHTML = '';
+      await appendCards(data.results, start);
+      if (state.session) { await loadVotes(data.results.map((offer) => offer.id)); refreshVoteButtons(); }
+      if (reset && state.tab === 'trending' && !state.category && !state.q) renderSpotlight(data.results);
+      if (!state.offers.length) renderEmptyFeed();
+      state.page += 1;
+    } catch (problem) {
+      if (reset) $('#grid').innerHTML = `<div class="oo-empty"><strong>${esc(t('error'))}</strong>${esc(errorText(problem))}</div>`;
+    } finally {
+      state.loading = false;
+      $('#more').hidden = state.offers.length >= state.total;
+    }
+  }
+  function renderEmptyFeed() {
+    $('#grid').innerHTML = `<div class="oo-empty" style="grid-column:1/-1"><strong>${esc(t('noOffers'))}</strong>${esc(t('noOffersText'))}
+      <div class="actions" style="justify-content:center"><button class="pill-btn glow" type="button" data-goto="business">${esc(t('ownShop'))}</button></div></div>`;
+  }
+  function cardHtml(offer) {
+    const shop = offer.shop;
+    const flags = [offer.boosted ? `<span class="flag boost">${esc(t('boosted'))}</span>` : '',
+      isFresh(offer) ? `<span class="flag new">${esc(t('fresh'))}</span>` : '',
+      offer.video_url ? `<span class="flag video">▶ ${esc(t('video'))}</span>` : '',
+      offer.festival ? `<span class="flag">${esc(t(`fest_${offer.festival}`))}</span>` : ''].join('');
+    const vote = state.votes[offer.id] || 0;
+    return `<article class="card" data-id="${esc(offer.id)}">
+      <button class="poster" type="button" data-open="${esc(offer.id)}" aria-label="${esc(offer.title)}">
+        <img src="${esc(safeUrl(offer.thumb_url))}" alt="" loading="lazy" decoding="async">
+        <span class="shine"></span>
+        ${offer.discount_label ? `<span class="badge">${esc(offer.discount_label)}</span>` : ''}
+        <span class="flags">${flags}</span>
+        <span class="over"><h3>${esc(offer.title)}</h3><div class="ends">⏳ ${esc(endsText(offer.ends_at))}</div></span>
+      </button>
+      <div class="meta">
+        <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
+          <span><strong>${esc(shop.name)}</strong><small>📍 ${esc(shop.area || shop.district || shop.pincode)}</small></span></button>
+        <button class="icon-btn${vote === 1 ? ' liked' : ''}" type="button" data-like="${esc(offer.id)}" aria-label="${esc(t('like'))}" aria-pressed="${vote === 1}">❤ <span>${offer.like_count || ''}</span></button>
+        <button class="icon-btn" type="button" data-share="${esc(offer.id)}" aria-label="${esc(t('share'))}">↗</button>
+      </div></article>`;
+  }
+  async function appendCards(offers, start) {
+    const grid = $('#grid');
+    const videos = offers.length && state.view === 'offers' ? await stripVideos() : [];
+    const html = [];
+    offers.forEach((offer, index) => {
+      html.push(cardHtml(offer));
+      const position = start + index + 1;
+      if (videos.length && position % VIDEO_EVERY === 0) html.push(videoStripHtml(videos, position / VIDEO_EVERY - 1));
+    });
+    if (start === 0 && offers.length < VIDEO_EVERY && videos.length) html.push(videoStripHtml(videos, 0));
+    grid.insertAdjacentHTML('beforeend', html.join(''));
+    $$('.card:not([data-ready])', grid).forEach(prepareCard);
+  }
+
+  // Cards fade in on scroll, tilt toward the pointer, and count a view once per browser session.
+  const seen = new Set(JSON.parse(sessionStorage.getItem(SEEN_KEY) || '[]'));
+  let pendingViews = new Set();
+  const revealer = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('in');
+      revealer.unobserve(entry.target);
+      const id = entry.target.dataset.id;
+      if (id && !seen.has(id)) { seen.add(id); pendingViews.add(id); }
+    });
+  }, { rootMargin: '0px 0px -8% 0px' }) : null;
+  setInterval(flushViews, 5000);
+  window.addEventListener('pagehide', flushViews);
+  function flushViews() {
+    if (!pendingViews.size) return;
+    const ids = Array.from(pendingViews).slice(0, 30);
+    ids.forEach((id) => pendingViews.delete(id));
+    sessionStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(seen).slice(-400)));
+    fetch(`${API}/offers/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'view', offer_ids: ids }) }).catch(() => {});
+  }
+  const track = (kind, ids) => fetch(`${API}/offers/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, offer_ids: ids }) }).catch(() => {});
+  const trackShop = (slug, kind) => fetch(`${API}/offers/shops/${encodeURIComponent(slug)}/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind }) }).catch(() => {});
+  const fineHover = matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function prepareCard(card) {
+    card.dataset.ready = '1';
+    if (revealer) revealer.observe(card); else card.classList.add('in');
+    if (!fineHover) return;
+    card.addEventListener('pointermove', (event) => {
+      const box = card.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      card.style.transform = `perspective(900px) rotateY(${(x - 0.5) * 10}deg) rotateX(${(0.5 - y) * 10}deg) translateZ(0)`;
+      card.style.setProperty('--mx', `${x * 100}%`);
+      card.style.setProperty('--my', `${y * 100}%`);
+    });
+    card.addEventListener('pointerleave', () => { card.style.transform = ''; });
+  }
+
+  // ---------- spotlight + ticker ----------
+  function renderSpotlight(offers) {
+    clearInterval(state.spotTimer);
+    const picks = offers.slice(0, 5);
+    const spot = $('#spotlight');
+    const ticker = $('#ticker');
+    spot.hidden = picks.length === 0;
+    ticker.hidden = offers.length < 3;
+    if (offers.length >= 3) {
+      const items = offers.map((offer) => `<button type="button" data-open="${esc(offer.id)}">🔥 <b>${esc(offer.discount_label || offer.title)}</b> · ${esc(offer.shop.name)}</button>`).join('');
+      $('#ticker-track').innerHTML = items + items;
+    }
+    if (!picks.length) return;
+    spot.innerHTML = picks.map((offer, index) => `<div class="slide${index === 0 ? ' on' : ''}" aria-roledescription="slide" aria-label="${index + 1} / ${picks.length}">
+        <div class="backdrop" style="background-image:url('${esc(safeUrl(offer.thumb_url))}')"></div>
+        <div class="copy">
+          ${offer.discount_label ? `<span class="disc">${esc(offer.discount_label)}</span>` : ''}
+          <h2>${esc(offer.title)}</h2>
+          <div class="shop-line">🏪 ${esc(offer.shop.name)} · 📍 ${esc(offer.shop.area || offer.shop.district || offer.shop.pincode)} · ⏳ ${esc(endsText(offer.ends_at))}</div>
+          ${offer.details ? `<p>${esc(offer.details.slice(0, 140))}</p>` : ''}
+          <div class="actions"><button class="pill-btn glow" type="button" data-open="${esc(offer.id)}">${esc(t('viewOffer'))}</button>
+          <button class="pill-btn" type="button" data-share="${esc(offer.id)}">↗ ${esc(t('share'))}</button></div>
+        </div>
+        <div class="art"><img src="${esc(safeUrl(index === 0 ? offer.poster_url : offer.thumb_url))}" alt="" ${index ? 'loading="lazy"' : ''}></div>
+      </div>`).join('')
+      + (picks.length > 1 ? `<button class="spot-nav prev" type="button" data-spot="-1" aria-label="Previous">‹</button><button class="spot-nav next" type="button" data-spot="1" aria-label="Next">›</button>
+        <div class="dots">${picks.map((_, index) => `<button type="button" data-dot="${index}" class="${index === 0 ? 'on' : ''}" aria-label="${index + 1}"></button>`).join('')}</div>` : '');
+    let current = 0;
+    const go = (index) => {
+      const slides = $$('.slide', spot);
+      current = (index + slides.length) % slides.length;
+      slides.forEach((slide, i) => slide.classList.toggle('on', i === current));
+      $$('.dots button', spot).forEach((dot, i) => dot.classList.toggle('on', i === current));
+      const img = $('.art img', slides[current]);
+      const offer = picks[current];
+      if (img && offer && !img.dataset.full) { img.dataset.full = '1'; img.src = safeUrl(offer.poster_url); }
+    };
+    spot.onclick = (event) => {
+      const step = event.target.closest('[data-spot]');
+      const dot = event.target.closest('[data-dot]');
+      if (step) { go(current + Number(step.dataset.spot)); restart(); }
+      if (dot) { go(Number(dot.dataset.dot)); restart(); }
+    };
+    let touchX = null;
+    spot.ontouchstart = (event) => { touchX = event.touches[0].clientX; };
+    spot.ontouchend = (event) => {
+      if (touchX === null) return;
+      const moved = event.changedTouches[0].clientX - touchX;
+      touchX = null;
+      if (Math.abs(moved) > 40) { go(current + (moved < 0 ? 1 : -1)); restart(); }
+    };
+    const restart = () => { clearInterval(state.spotTimer); if (picks.length > 1) state.spotTimer = setInterval(() => { if (!document.hidden) go(current + 1); }, 6000); };
+    restart();
+  }
+
+  // ---------- votes ----------
+  async function loadVotes(ids) {
+    if (!state.session || !ids.length) return;
+    try { Object.assign(state.votes, await api(`/offers/votes?ids=${ids.slice(0, 30).join(',')}`, { auth: true })); } catch (_) { /* Votes are optional decoration. */ }
+  }
+  function refreshVoteButtons() {
+    $$('[data-like]').forEach((button) => {
+      const on = state.votes[button.dataset.like] === 1;
+      button.classList.toggle('liked', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+    $$('[data-dislike]').forEach((button) => {
+      const on = state.votes[button.dataset.dislike] === -1;
+      button.classList.toggle('disliked', on);
+      button.setAttribute('aria-pressed', String(on));
+    });
+  }
+  function findOffer(id) {
+    return state.offers.find((offer) => offer.id === id) || state.shop?.offers?.find((offer) => offer.id === id)
+      || (state.viewer && state.viewer.offer.id === id ? state.viewer.offer : null);
+  }
+  async function vote(id, value, button) {
+    if (!state.session) { askLogin('signInLike'); return; }
+    const current = state.votes[id] || 0;
+    const next = current === value ? 0 : value;
+    try {
+      const result = await api(`/offers/${id}/vote`, { method: 'PUT', auth: true, body: { value: next } });
+      state.votes[id] = next;
+      const offer = findOffer(id);
+      if (offer) offer.like_count = result.like_count;
+      $$(`[data-like="${CSS.escape(id)}"] span`).forEach((span) => { span.textContent = result.like_count || ''; });
+      refreshVoteButtons();
+      if (button && next === 1) { button.classList.remove('heart-pop'); void button.offsetWidth; button.classList.add('heart-pop'); }
+    } catch (problem) {
+      if (problem.needsLogin) askLogin('signInLike'); else toast(errorText(problem), true);
+    }
+  }
+
+  // ---------- share ----------
+  async function shareLink(path, text, onShared) {
+    const url = `${location.origin}${path}`;
+    try { await navigator.clipboard.writeText(url); } catch (_) {
+      const field = document.createElement('textarea');
+      field.value = url; document.body.append(field); field.select();
+      try { document.execCommand('copy'); } catch (__) { /* Copy is best-effort. */ }
+      field.remove();
+    }
+    toast(t('linkCopied'));
+    onShared?.();
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, '_blank', 'noopener');
+  }
+  function shareOffer(offer) {
+    const headline = [offer.discount_label, offer.title].filter(Boolean).join(' · ');
+    shareLink(`/o/${offer.slug}`, `🔥 ${headline} — ${offer.shop.name}`, () => track('share', [offer.id]));
+  }
+  // ---------- videos ----------
+  function embedUrl(source) {
+    const youtube = /youtube\.com\/shorts\/([A-Za-z0-9_-]{6,})/.exec(source || '');
+    if (youtube) return `https://www.youtube-nocookie.com/embed/${youtube[1]}?autoplay=1&playsinline=1&rel=0`;
+    const insta = /instagram\.com\/reel\/([A-Za-z0-9_-]+)/.exec(source || '');
+    if (insta) return `https://www.instagram.com/reel/${insta[1]}/embed`;
+    return '';
+  }
+  function videoParams(page, size, extra = {}) {
+    const params = new URLSearchParams({ page: String(page), page_size: String(size), ...extra });
+    if (window.RCLocation) window.RCLocation.apply(params, null);
+    return params;
+  }
+  let stripCache = { key: null, videos: [] };
+  async function stripVideos() {
+    const key = place()?.pincode || '-';
+    if (stripCache.key === key) return stripCache.videos;
+    try {
+      const data = await api(`/showcases?${videoParams(1, 24)}`);
+      stripCache = { key, videos: data.results || [] };
+    } catch (_) { stripCache = { key, videos: [] }; }
+    return stripCache.videos;
+  }
+  const reelHtml = (video) => `<button class="reel" type="button" data-video="${esc(video.id)}">
+      <div class="cover"><img src="${esc(safeUrl(video.cover_url))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>
+      <strong>${esc(video.title)}</strong><small>${esc(video.provider_name)}</small></button>`;
+  function videoStripHtml(videos, round) {
+    const size = 8;
+    const offset = (round * size) % Math.max(videos.length, 1);
+    const pick = videos.slice(offset, offset + size).concat(videos.slice(0, Math.max(0, size - (videos.length - offset)))).slice(0, Math.min(size, videos.length));
+    return `<section class="video-strip" aria-label="${esc(t('videoStrip'))}"><header><h3>${esc(t('videoStrip'))}</h3>
+      <button class="pill-btn small" type="button" data-goto="videos">${esc(t('seeAll'))}</button></header>
+      <div class="reel-row">${pick.map(reelHtml).join('')}</div></section>`;
+  }
+  async function loadVideos(reset = false) {
+    if (reset) { state.videoPage = 1; state.videos = []; $('#video-grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton" aria-hidden="true"></div>').join(''); }
+    try {
+      const data = await api(`/showcases?${videoParams(state.videoPage, 24)}`);
+      if (reset) $('#video-grid').innerHTML = '';
+      state.videoTotal = data.total;
+      state.videos.push(...data.results);
+      $('#video-grid').insertAdjacentHTML('beforeend', data.results.map(reelHtml).join(''));
+      if (!state.videos.length) $('#video-grid').innerHTML = `<div class="oo-empty" style="grid-column:1/-1"><strong>${esc(t('noVideos'))}</strong></div>`;
+      state.videoPage += 1;
+    } catch (problem) {
+      if (reset) $('#video-grid').innerHTML = `<div class="oo-empty" style="grid-column:1/-1">${esc(errorText(problem))}</div>`;
+    }
+    $('#more-videos').hidden = state.videos.length >= state.videoTotal;
+  }
+  function findVideo(id) {
+    return state.videos.find((video) => video.id === id) || stripCache.videos.find((video) => video.id === id)
+      || (state.shopVideos || []).find((video) => video.id === id);
+  }
+  function playVideo(video) {
+    const src = embedUrl(video.source_url);
+    const sheet = openSheet(`<h2>${esc(video.title)}</h2><p>${esc(video.provider_name)}</p>
+      ${src ? `<div class="video-frame"><iframe src="${esc(src)}" title="${esc(video.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : ''}
+      ${video.description ? `<p style="margin-top:12px">${esc(video.description)}</p>` : ''}
+      <div class="actions"><a class="pill-btn" href="${esc(safeUrl(video.source_url))}" target="_blank" rel="noopener">↗ ${video.platform === 'instagram' ? 'Instagram' : 'YouTube'}</a>
+      <a class="pill-btn" href="/pages/marketplace.html?profile=${encodeURIComponent(video.profile_id)}">RightConnect →</a>
+      <button class="pill-btn glow" type="button" data-close>${esc(t('close'))}</button></div>`);
+    return sheet;
+  }
+
+  // ---------- offer viewer ----------
+  async function openOfferBySlug(slug) {
+    try {
+      const offer = await api(`/offers/o/${encodeURIComponent(slug)}`);
+      openViewer(offer, [offer], false);
+    } catch (_) {
+      toast(t('notFound'), true);
+      setUrl({}, true);
+    }
+  }
+  function openViewer(offer, list, push = true) {
+    state.viewer = { offer, list: list && list.length ? list : [offer] };
+    if (push) setUrl({ o: offer.slug, view: state.view === 'offers' ? null : state.view === 'shop' ? null : state.view, shop: state.view === 'shop' ? state.shop?.slug : null });
+    track('click', [offer.id]);
+    renderViewer();
+    if (state.session) loadVotes([offer.id]).then(refreshVoteButtons);
+  }
+  function renderViewer() {
+    const { offer, list } = state.viewer;
+    const index = list.findIndex((item) => item.id === offer.id);
+    const shop = offer.shop;
+    const vote = state.votes[offer.id] || 0;
+    const video = offer.video_url ? embedUrl(offer.video_url) : '';
+    let node = $('.viewer');
+    if (!node) {
+      node = document.createElement('div');
+      node.className = 'viewer';
+      node.setAttribute('role', 'dialog');
+      node.setAttribute('aria-modal', 'true');
+      document.body.append(node);
+      document.addEventListener('keydown', viewerKeys);
+    }
+    document.body.classList.add('locked');
+    node.setAttribute('aria-label', offer.title);
+    node.innerHTML = `<div class="stage"><div class="backdrop" style="background-image:url('${esc(safeUrl(offer.thumb_url))}')"></div>
+        <button class="close" type="button" data-viewer-close aria-label="${esc(t('close'))}">✕</button>
+        ${list.length > 1 ? `<button class="nav prev" type="button" data-step="-1" aria-label="Previous">‹</button><button class="nav next" type="button" data-step="1" aria-label="Next">›</button>` : ''}
+        <img src="${esc(safeUrl(offer.poster_url))}" alt="${esc(offer.title)}"></div>
+      <aside>
+        ${offer.discount_label ? `<span class="disc">${esc(offer.discount_label)}</span>` : ''}
+        ${offer.festival ? ` <span class="flag" style="display:inline-block;vertical-align:middle">🎉 ${esc(t(`fest_${offer.festival}`))}</span>` : ''}
+        <h2>${esc(offer.title)}</h2>
+        ${offer.details ? `<div class="details">${esc(offer.details)}</div>` : ''}
+        <div class="when">⏳ ${esc(endsText(offer.ends_at))} · ${esc(fmtDate(offer.ends_at))}</div>
+        ${offer.coupon_code ? `<button class="coupon" type="button" data-coupon="${esc(offer.coupon_code)}"><span><small>${esc(t('coupon'))}</small><strong>${esc(offer.coupon_code)}</strong></span><span>📋</span></button>` : ''}
+        <div class="actions">
+          ${safeUrl(offer.order_url) ? `<a class="pill-btn glow" href="${esc(safeUrl(offer.order_url))}" target="_blank" rel="noopener nofollow" data-order>🛒 ${esc(t('orderOnline'))}</a>` : ''}
+        </div>
+        <div class="vote-row">
+          <button class="icon-btn${vote === 1 ? ' liked' : ''}" type="button" data-like="${esc(offer.id)}" aria-pressed="${vote === 1}">❤ ${esc(t('like'))} <span>${offer.like_count || ''}</span></button>
+          <button class="icon-btn${vote === -1 ? ' disliked' : ''}" type="button" data-dislike="${esc(offer.id)}" aria-pressed="${vote === -1}">👎 ${esc(t('dislike'))}</button>
+          <button class="icon-btn" type="button" data-share="${esc(offer.id)}">↗ ${esc(t('share'))}</button>
+        </div>
+        ${video ? `<div class="video-frame"><iframe src="${esc(video.replace('autoplay=1', 'autoplay=0'))}" title="${esc(offer.title)}" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : ''}
+        <div class="shop-box">
+          <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
+            <span><strong>${esc(shop.name)}</strong><small>${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</small></span></button>
+          <div class="actions"><button class="pill-btn small" type="button" data-shop="${esc(shop.slug)}">🏪 ${esc(t('viewShop'))}</button></div>
+        </div>
+        <button class="report-link" type="button" data-report="${esc(offer.id)}">⚑ ${esc(t('report'))}</button>
+        ${index >= 0 && list.length > 1 ? `<p class="when">${index + 1} / ${list.length}</p>` : ''}
+      </aside>`;
+    $('[data-order]', node)?.addEventListener('click', () => track('click', [offer.id]));
+    $('[data-viewer-close]', node).focus();
+  }
+  function viewerKeys(event) {
+    if ($('.scrim')) return;
+    if (event.key === 'Escape') closeViewer();
+    if (event.key === 'ArrowRight') stepViewer(1);
+    if (event.key === 'ArrowLeft') stepViewer(-1);
+  }
+  function stepViewer(step) {
+    if (!state.viewer || state.viewer.list.length < 2) return;
+    const { list, offer } = state.viewer;
+    const index = list.findIndex((item) => item.id === offer.id);
+    state.viewer.offer = list[(index + step + list.length) % list.length];
+    setUrl({ o: state.viewer.offer.slug, view: ['videos', 'shops', 'business'].includes(state.view) ? state.view : null, shop: state.view === 'shop' ? state.shop?.slug : null }, true);
+    track('click', [state.viewer.offer.id]);
+    renderViewer();
+  }
+  function closeViewer(updateUrl = true) {
+    const node = $('.viewer');
+    if (!node) return;
+    node.remove();
+    document.removeEventListener('keydown', viewerKeys);
+    document.body.classList.remove('locked');
+    state.viewer = null;
+    if (updateUrl) setUrl(state.view === 'shop' && state.shop ? { shop: state.shop.slug } : { view: state.view === 'offers' ? null : state.view }, true);
+  }
+  function openReport(id) {
+    if (!state.session) { askLogin('signInLike'); return; }
+    const reasons = [['adult', 'rAdult'], ['abusive', 'rAbusive'], ['fake', 'rFake'], ['wrong_info', 'rWrong'], ['other', 'rOther']];
+    const sheet = openSheet(`<form><h2>${esc(t('reportTitle'))}</h2>
+      ${reasons.map(([value, label], i) => `<label class="field" style="grid-template-columns:auto 1fr;align-items:center"><input type="radio" name="reason" value="${value}" ${i === 0 ? 'checked' : ''} style="min-height:auto;width:auto"><span>${esc(t(label))}</span></label>`).join('')}
+      <div class="field"><label for="report-note">${esc(t('reportNote'))}</label><textarea id="report-note" name="note" maxlength="300"></textarea></div>
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(t('send'))}</button></div></form>`);
+    const form = $('form', sheet);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await api(`/offers/${id}/report`, { method: 'POST', auth: true, body: { reason: form.reason.value, note: form.note.value.trim() } });
+        sheet.closeSheet();
+        toast(t('reported'));
+      } catch (problem) {
+        const box = $('.error', form); box.textContent = errorText(problem); box.hidden = false;
+      }
+    });
+  }
+  // ---------- shops ----------
+  function shopParams() {
+    const params = new URLSearchParams({ page: String(state.shopPage), page_size: '18' });
+    if (state.shopCategory) params.set('category', state.shopCategory);
+    if (state.shopQ) params.set('q', state.shopQ);
+    if (window.RCLocation) window.RCLocation.apply(params, null);
+    return params;
+  }
+  const shopCardHtml = (shop) => `<button class="shop-card" type="button" data-shop="${esc(shop.slug)}">
+      <span class="thumb">${shop.cover_url ? `<img src="${esc(safeUrl(shop.cover_url))}" alt="" loading="lazy">` : initial(shop.name)}</span>
+      <span><h3>${esc(shop.name)}</h3><p>${esc(t(`cat_${shop.category}`))}</p><p>📍 ${esc([shop.area, shop.district].filter(Boolean).join(', ') || shop.pincode)}</p>
+      <span class="count${shop.offer_count ? '' : ' none'}">${esc(shop.offer_count ? t('liveOffers', { n: shop.offer_count }) : t('noLive'))}</span></span></button>`;
+  async function loadShops(reset = false) {
+    if (reset) { state.shopPage = 1; state.shops = []; $('#shop-grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton" style="aspect-ratio:3/1" aria-hidden="true"></div>').join(''); }
+    try {
+      const data = await api(`/offers/shops?${shopParams()}`);
+      if (reset) $('#shop-grid').innerHTML = '';
+      state.shopTotal = data.total;
+      state.shops.push(...data.results);
+      $('#shop-grid').insertAdjacentHTML('beforeend', data.results.map(shopCardHtml).join(''));
+      if (!state.shops.length) $('#shop-grid').innerHTML = `<div class="oo-empty" style="grid-column:1/-1"><strong>${esc(t('noShops'))}</strong>
+        <div class="actions" style="justify-content:center"><button class="pill-btn glow" type="button" data-goto="business">${esc(t('ownShop'))}</button></div></div>`;
+      state.shopPage += 1;
+    } catch (problem) {
+      if (reset) $('#shop-grid').innerHTML = `<div class="oo-empty" style="grid-column:1/-1">${esc(errorText(problem))}</div>`;
+    }
+    $('#more-shops').hidden = state.shops.length >= state.shopTotal;
+  }
+  async function openShop(slug, push = true) {
+    closeViewer(false);
+    if (state.view !== 'shop') showView('shop', { push: false });
+    if (push) setUrl({ shop: slug });
+    const root = $('#view-shop');
+    root.innerHTML = `<div class="skeleton" style="aspect-ratio:3/1;margin-top:18px" aria-hidden="true"></div>`;
+    try {
+      state.shop = await api(`/offers/shops/${encodeURIComponent(slug)}`);
+      state.shopVideos = [];
+      renderShop('offers');
+      trackShop(slug, 'view');
+      if (state.shop.profile_id) {
+        api(`/showcases?profile_id=${encodeURIComponent(state.shop.profile_id)}&page_size=24`).then((data) => {
+          state.shopVideos = data.results || [];
+          const tab = $('#shop-videos-tab');
+          if (tab) tab.hidden = !state.shopVideos.length;
+        }).catch(() => {});
+      }
+      if (state.session) loadVotes(state.shop.offers.map((offer) => offer.id)).then(refreshVoteButtons);
+    } catch (problem) {
+      root.innerHTML = `<div class="oo-empty"><strong>${esc(t('noShops'))}</strong>${esc(errorText(problem))}
+        <div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-goto="offers">${esc(t('back'))}</button></div></div>`;
+    }
+  }
+  function renderShop(section) {
+    const shop = state.shop;
+    const root = $('#view-shop');
+    const wa = shop.whatsapp || shop.phone;
+    const waText = encodeURIComponent(`Hi ${shop.name}, I saw your offer on Oor Offers.`);
+    root.innerHTML = `<button class="pill-btn small ghost" type="button" data-goto="${history.length > 1 ? 'back' : 'shops'}" style="margin-top:14px">${esc(t('back'))}</button>
+      <div class="shop-hero"><div class="backdrop${shop.cover_url ? '' : ' plain'}" ${shop.cover_url ? `style="background-image:url('${esc(safeUrl(shop.cover_url))}')"` : ''}></div>
+        <span class="flag" style="display:inline-block">${esc(t(`cat_${shop.category}`))}</span>
+        <h1>${esc(shop.name)}</h1>
+        <div class="sub">📍 ${esc([shop.address, shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</div>
+        ${shop.about ? `<p class="about">${esc(shop.about)}</p>` : ''}
+        <div class="actions">
+          <a class="pill-btn glow" href="tel:+91${esc(shop.phone)}" data-track="call">📞 ${esc(t('call'))}</a>
+          <a class="pill-btn" href="https://wa.me/91${esc(wa)}?text=${waText}" target="_blank" rel="noopener" data-track="whatsapp">💬 ${esc(t('whatsapp'))}</a>
+          ${safeUrl(shop.maps_url) ? `<a class="pill-btn" href="${esc(safeUrl(shop.maps_url))}" target="_blank" rel="noopener" data-track="maps">🧭 ${esc(t('maps'))}</a>` : ''}
+          ${safeUrl(shop.order_url) ? `<a class="pill-btn" href="${esc(safeUrl(shop.order_url))}" target="_blank" rel="noopener nofollow">🛒 ${esc(t('orderOnline'))}</a>` : ''}
+          <button class="pill-btn" type="button" data-share-shop>↗ ${esc(t('share'))}</button>
+        </div></div>
+      <div class="subtabs" role="tablist">
+        <button type="button" data-section="offers" aria-pressed="${section === 'offers'}">🔥 ${esc(t('offers'))} (${shop.offers.length})</button>
+        <button type="button" data-section="menu" aria-pressed="${section === 'menu'}">📋 ${esc(t('menu'))}${shop.menu.length ? ` (${shop.menu.filter((page) => page.kind === 'image').length || 'PDF'})` : ''}</button>
+        <button type="button" data-section="videos" id="shop-videos-tab" aria-pressed="${section === 'videos'}" ${state.shopVideos?.length ? '' : 'hidden'}>▶ ${esc(t('videos'))}</button>
+      </div>
+      <div id="shop-section"></div>`;
+    const target = $('#shop-section');
+    if (section === 'offers') {
+      target.className = 'grid';
+      target.innerHTML = shop.offers.length ? shop.offers.map(cardHtml).join('') : `<div class="oo-empty" style="grid-column:1/-1">${esc(t('noLive'))}</div>`;
+      $$('.card', target).forEach(prepareCard);
+    } else if (section === 'menu') {
+      target.className = 'menu-grid';
+      target.innerHTML = shop.menu.length ? shop.menu.map((page, i) => page.kind === 'pdf'
+        ? `<a href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener"><div class="menu-pdf">📄</div><span>PDF · ${Math.round(page.size_bytes / 1000)} KB</span></a>`
+        : `<a href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener"><img src="${esc(safeUrl(page.url))}" alt="${esc(t('menu'))} ${i + 1}" loading="lazy"><span>${esc(t('menu'))} ${i + 1}</span></a>`).join('')
+        : `<div class="oo-empty" style="grid-column:1/-1">${esc(t('noMenu'))}</div>`;
+    } else {
+      target.className = 'video-grid';
+      target.innerHTML = (state.shopVideos || []).map(reelHtml).join('');
+    }
+    $$('[data-track]', root).forEach((link) => link.addEventListener('click', () => trackShop(shop.slug, link.dataset.track)));
+    $('[data-share-shop]', root).addEventListener('click', () => shareLink(`/s/${shop.slug}`, `🏪 ${shop.name} — ${t('offers')} & ${t('menu')}`, () => trackShop(shop.slug, 'share')));
+    $$('[data-section]', root).forEach((button) => button.addEventListener('click', () => renderShop(button.dataset.section)));
+  }
+  // ---------- business dashboard ----------
+  async function loadConfig() {
+    if (!state.config) state.config = await api('/offers/config');
+    return state.config;
+  }
+  function pitchHtml(config) {
+    return `<div class="biz-hero"><div><h2>${esc(t('bizTitle'))}</h2><p style="color:#e4e0fa">${esc(t('bizText'))}</p>
+        <ul class="perks"><li>${esc(t('perk1', { n: config.pack_posters }))}</li><li>${esc(t('perk2', { d: config.pack_days, x: config.default_days, m: config.max_days }))}</li>
+        <li>${esc(t('perk3'))}</li><li>${esc(t('perk4'))}</li><li>${esc(t('perk5', { b: rupees(config.boost_amount_paise), bd: config.boost_days }))}</li></ul></div>
+      <div class="price-tag"><strong>₹${rupees(config.pack_amount_paise)}</strong><span>${esc(t('perPack', { n: config.pack_posters, d: config.pack_days }))}</span></div></div>`;
+  }
+  async function renderBusiness() {
+    const root = $('#view-business');
+    let config;
+    try { config = await loadConfig(); } catch (problem) { root.innerHTML = `<div class="oo-empty">${esc(errorText(problem))}</div>`; return; }
+    if (!state.session) {
+      root.innerHTML = `<div class="biz">${pitchHtml(config)}<div class="panel"><h2>${esc(t('signInTitle'))}</h2><p>${esc(t('signInOwner'))}</p>
+        <button class="pill-btn glow" type="button" data-google>${esc(t('google'))}</button></div></div>`;
+      $('[data-google]', root).addEventListener('click', () => signIn());
+      return;
+    }
+    if (!state.dashboard) {
+      root.innerHTML = `<div class="skeleton" style="aspect-ratio:3/1;margin-top:18px" aria-hidden="true"></div>`;
+      try { state.dashboard = await api('/offers/owner', { auth: true }); } catch (problem) {
+        root.innerHTML = `<div class="oo-empty">${esc(errorText(problem))}</div>`; return;
+      }
+    }
+    const { shops } = state.dashboard;
+    root.innerHTML = `<div class="biz">${pitchHtml(config)}
+      ${shops.map(shopPanelHtml).join('')}
+      <div class="panel" style="text-align:center"><button class="pill-btn glow" type="button" data-new-shop>${esc(shops.length ? t('addShop') : t('createShop'))}</button>
+      <p style="margin:10px 0 0;font-size:13px">${esc(state.session.user.email || '')}</p></div></div>`;
+  }
+  function shopPanelHtml(shop) {
+    const config = state.config;
+    const now = Date.now();
+    const plans = shop.packs.filter((pack) => pack.kind === 'posters' && pack.expires_at && new Date(pack.expires_at).getTime() > now);
+    const totalSlots = plans.reduce((sum, pack) => sum + pack.slots, 0);
+    const until = plans.reduce((latest, pack) => (!latest || pack.expires_at > latest ? pack.expires_at : latest), null);
+    const sum = (key) => shop.offers.reduce((total, offer) => total + (offer[key] || 0), 0);
+    const price = rupees(config.pack_amount_paise);
+    const slotBar = totalSlots ? `<div class="slot-bar" aria-label="${esc(t('slotsFree', { f: shop.free_slots, t: totalSlots }))}">${Array.from({ length: totalSlots }, (_, i) => `<i class="${i < totalSlots - shop.free_slots ? 'used' : ''}"></i>`).join('')}</div>` : '';
+    return `<section class="panel" data-shop-panel="${esc(shop.id)}">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+        <div><h2>🏪 ${esc(shop.name)}</h2><p style="margin:0;color:var(--muted)">${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</p></div>
+        <div class="actions" style="margin:0"><button class="pill-btn small" type="button" data-edit-shop="${esc(shop.id)}">✎ ${esc(t('editShop'))}</button>
+          ${shop.ever_paid ? `<button class="pill-btn small" type="button" data-shop="${esc(shop.slug)}">👁 ${esc(t('viewPublic'))}</button>
+          <button class="pill-btn small" type="button" data-share-owner-shop="${esc(shop.slug)}">↗ ${esc(t('shareShop'))}</button>` : ''}</div>
+      </div>
+      ${shop.status === 'hidden' ? `<p class="locked-note" style="margin-top:12px">${esc(t('hiddenShop'))}${esc(shop.admin_note || '')}</p>` : ''}
+      <div class="stats">
+        <div class="stat"><strong>${shop.view_count + sum('view_count')}</strong><span>${esc(t('statViews'))}</span></div>
+        <div class="stat"><strong>${sum('like_count')}</strong><span>${esc(t('statLikes'))}</span></div>
+        <div class="stat"><strong>${shop.call_count}</strong><span>${esc(t('statCalls'))}</span></div>
+        <div class="stat"><strong>${shop.whatsapp_count}</strong><span>${esc(t('statWa'))}</span></div>
+        <div class="stat"><strong>${shop.maps_count}</strong><span>${esc(t('statMaps'))}</span></div>
+        <div class="stat"><strong>${shop.share_count + sum('share_count')}</strong><span>${esc(t('statShares'))}</span></div>
+      </div>
+      <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+        <div><strong>${until ? esc(t('planUntil', { d: fmtDate(until) })) : esc(t('noPlan'))}</strong>
+          ${totalSlots ? ` · <span style="color:var(--muted)">${esc(t('slotsFree', { f: shop.free_slots, t: totalSlots }))}</span>` : ''}${slotBar}</div>
+        <div class="actions" style="margin:0">
+          ${shop.free_slots > 0 && shop.status === 'active' ? `<button class="pill-btn glow" type="button" data-new-offer="${esc(shop.id)}">${esc(t('addOffer'))}</button>` : ''}
+          ${shop.status === 'active' ? `<button class="pill-btn${shop.free_slots > 0 ? '' : ' glow'}" type="button" data-buy="${esc(shop.id)}" ${config.available ? '' : 'disabled'}>💳 ${esc(until ? t('renew', { p: price }) : t('buyPack', { p: price, n: config.pack_posters }))}</button>` : ''}
+        </div>
+      </div>
+      ${!until && shop.ever_paid ? `<p class="locked-note" style="margin-top:12px">${esc(t('planExpired', { p: price }))}</p>` : ''}
+      ${!config.available ? `<p class="locked-note" style="margin-top:12px">${esc(t('payUnavailable'))}</p>` : ''}
+      ${shop.offers.length ? `<h3 style="margin:22px 0 0">${esc(t('yourOffers'))}</h3><div class="owner-offers">${shop.offers.map((offer) => ownerOfferHtml(shop, offer)).join('')}</div>` : ''}
+      <h3 style="margin:22px 0 4px">📋 ${esc(t('menuTitle'))}</h3>
+      ${shop.ever_paid ? `<p style="margin:0;color:var(--muted);font-size:13px">${esc(t('menuHelp', { k: config.max_menu_image_kb, n: config.max_menu_images, p: config.max_menu_pdf_kb }))}</p>
+        <div class="menu-admin">${shop.menu.map((page) => `<figure>${page.kind === 'pdf' ? '<div class="menu-pdf" style="display:grid;place-items:center">📄</div>' : `<img src="${esc(safeUrl(page.url))}" alt="" loading="lazy">`}
+          <button type="button" data-del-menu="${esc(page.id)}" aria-label="${esc(t('remove'))}">✕</button></figure>`).join('')}</div>
+        <div class="actions"><label class="pill-btn small">${esc(t('addMenuImage'))}<input type="file" accept="image/*" data-menu-image="${esc(shop.id)}" hidden multiple></label>
+          <label class="pill-btn small">${esc(t('addMenuPdf'))}<input type="file" accept="application/pdf" data-menu-pdf="${esc(shop.id)}" hidden></label></div>`
+        : `<p class="locked-note">${esc(t('menuLocked'))}</p>`}
+    </section>`;
+  }
+  function ownerOfferHtml(shop, offer) {
+    const ended = new Date(offer.ends_at).getTime() <= Date.now();
+    const status = offer.status === 'hidden' ? 'hidden' : ended ? 'ended' : 'live';
+    const boostedUntil = offer.boosted_until && new Date(offer.boosted_until).getTime() > Date.now() ? offer.boosted_until : null;
+    const config = state.config;
+    return `<div class="owner-offer"><div class="pic">${status === 'hidden' ? esc(t('hidden')) : `<img src="${esc(safeUrl(offer.thumb_url))}" alt="" loading="lazy">`}</div>
+      <div><h3>${esc(offer.discount_label ? `${offer.discount_label} · ${offer.title}` : offer.title)}</h3>
+        <span class="status ${status}">${esc(status === 'live' ? t('live') : status === 'ended' ? t('ended') : t('hidden'))}</span>
+        <span class="nums">${esc(status === 'live' ? endsText(offer.ends_at) : fmtDate(offer.ends_at))}${boostedUntil ? ` · 🚀 ${esc(t('boostedUntil', { d: fmtDate(boostedUntil) }))}` : ''}</span>
+        ${offer.hidden_reason ? `<div class="nums" style="color:#ffb3be">${esc(offer.hidden_reason)}</div>` : ''}
+        <div class="nums">👁 ${offer.view_count} · ❤ ${offer.like_count} · ↗ ${offer.share_count} · 👆 ${offer.click_count}</div>
+        <div class="actions">
+          ${status === 'live' ? `<button class="pill-btn small" type="button" data-edit-offer="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">✎ ${esc(t('edit'))}</button>
+            <button class="pill-btn small" type="button" data-boost="${esc(offer.id)}" data-shop-id="${esc(shop.id)}" ${config.available ? '' : 'disabled'}>${esc(t('boost', { p: rupees(config.boost_amount_paise) }))}</button>
+            <button class="pill-btn small" type="button" data-share-owner-offer="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">↗ ${esc(t('share'))}</button>` : ''}
+          ${status === 'ended' && shop.free_slots > 0 ? `<button class="pill-btn small glow" type="button" data-relaunch="${esc(offer.id)}">↻ ${esc(t('runAgain'))}</button>` : ''}
+          ${status !== 'hidden' ? `<button class="pill-btn small danger" type="button" data-del-offer="${esc(offer.id)}">🗑 ${esc(t('remove'))}</button>` : ''}
+        </div></div></div>`;
+  }
+  const ownerShop = (id) => state.dashboard?.shops.find((shop) => shop.id === id);
+  function replaceShop(shop) {
+    const shops = state.dashboard.shops;
+    const index = shops.findIndex((item) => item.id === shop.id);
+    if (index >= 0) shops[index] = shop; else shops.push(shop);
+    renderBusiness();
+  }
+  function parseProfileId(value) {
+    const match = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(value || '');
+    return match ? match[0].toLowerCase() : null;
+  }
+  function shopForm(shop) {
+    const field = (name, label, value, attrs = '') => `<div class="field"><label for="shop-${name}">${esc(t(label))}</label><input id="shop-${name}" name="${name}" value="${esc(value ?? '')}" ${attrs}></div>`;
+    const sheet = openSheet(`<form novalidate><h2>${esc(shop ? t('editShop') : t('createShop'))}</h2>
+      ${field('name', 'shopName', shop?.name, 'required maxlength="80" autocomplete="organization"')}
+      <div class="field"><label for="shop-category">${esc(t('category'))}</label><select id="shop-category" name="category">${CATEGORIES.map((key) => `<option value="${key}" ${shop?.category === key ? 'selected' : ''}>${esc(t(`cat_${key}`))}</option>`).join('')}</select></div>
+      <div class="row2">${field('phone', 'phone', shop?.phone, 'required type="tel" inputmode="tel" maxlength="16"')}${field('whatsapp', 'whatsappNo', shop?.whatsapp, 'type="tel" inputmode="tel" maxlength="16"')}</div>
+      ${field('address', 'address', shop?.address, 'required maxlength="200" autocomplete="street-address"')}
+      <div class="field"><label for="shop-place">${esc(t('place'))}</label><input id="shop-place" name="place" value="${esc(shop?.pincode || place()?.pincode || '')}" required><small>${esc(t('placeHelp'))}</small></div>
+      ${field('maps_url', 'mapsUrl', shop?.maps_url, 'type="url" inputmode="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"')}
+      ${field('order_url', 'orderUrl', shop?.order_url, 'type="url" inputmode="url" maxlength="500" placeholder="https://…"')}
+      <div class="field"><label for="shop-about">${esc(t('about'))}</label><textarea id="shop-about" name="about" maxlength="300">${esc(shop?.about || '')}</textarea></div>
+      ${field('profile', 'profileLink', shop?.profile_id ? `${location.origin}/pages/marketplace.html?profile=${shop.profile_id}` : '', 'maxlength="300"')}
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(t('save'))}</button></div></form>`);
+    const form = $('form', sheet);
+    const placeInput = form.place;
+    window.RCLocation?.attach(placeInput);
+    if (shop?.area) { placeInput.rcPlace = { pincode: shop.pincode, area: shop.area, district: shop.district }; placeInput.value = `${shop.area} (${shop.pincode})`; }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const errorBox = $('.error', form);
+      errorBox.hidden = true;
+      const picked = window.RCLocation ? window.RCLocation.picked(placeInput) : (/^[1-9]\d{5}$/.test(placeInput.value.trim()) ? { pincode: placeInput.value.trim() } : null);
+      if (!picked) { errorBox.textContent = t('placeHelp'); errorBox.hidden = false; return; }
+      const body = {
+        name: form.name.value.trim(), category: form.category.value, phone: form.phone.value.trim(), whatsapp: form.whatsapp.value.trim() || null,
+        address: form.address.value.trim(), area: picked.area || shop?.area || '', district: picked.district || shop?.district || '', pincode: picked.pincode,
+        maps_url: form.maps_url.value.trim() || null, order_url: form.order_url.value.trim() || null, about: form.about.value.trim(),
+        profile_id: parseProfileId(form.profile.value),
+      };
+      const submit = $('button[type=submit]', form);
+      submit.disabled = true; submit.textContent = t('saving');
+      try {
+        const saved = await api(shop ? `/offers/owner/shops/${shop.id}` : '/offers/owner/shops', { method: shop ? 'PUT' : 'POST', auth: true, body });
+        sheet.closeSheet();
+        replaceShop(saved);
+        toast(t('saved'));
+      } catch (problem) {
+        errorBox.textContent = errorText(problem); errorBox.hidden = false;
+        submit.disabled = false; submit.textContent = t('save');
+      }
+    });
+  }
+  // ---------- images (compressed in the browser) ----------
+  async function loadImage(file) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch (_) { /* Fall back to <img>. */ }
+    }
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(t('imageTooBig'))); };
+      img.src = url;
+    });
+  }
+  const sizeOf = (img) => ({ w: img.naturalWidth || img.width, h: img.naturalHeight || img.height });
+  // Whole poster fitted into 4:5 over a blurred, darkened copy of itself (no cropping of the shop's text).
+  function posterCanvas(img, width, height) {
+    const { w, h } = sizeOf(img);
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const tiny = document.createElement('canvas');
+    tiny.width = 24; tiny.height = 30;
+    const cover = Math.max(24 / w, 30 / h);
+    tiny.getContext('2d').drawImage(img, (24 - w * cover) / 2, (30 - h * cover) / 2, w * cover, h * cover);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tiny, 0, 0, width, height);
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.fillRect(0, 0, width, height);
+    const fit = Math.min(width / w, height / h);
+    ctx.drawImage(img, (width - w * fit) / 2, (height - h * fit) / 2, w * fit, h * fit);
+    return canvas;
+  }
+  function scaledCanvas(img, maxWidth) {
+    const { w, h } = sizeOf(img);
+    const scale = Math.min(1, maxWidth / w);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+  const toBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  async function encode(canvas, type, maxBytes) {
+    for (const quality of [0.86, 0.8, 0.72, 0.64, 0.56, 0.48, 0.4]) {
+      let blob = await toBlob(canvas, type, quality);
+      if (blob && blob.type !== type) blob = await toBlob(canvas, 'image/jpeg', quality);
+      if (blob && blob.size <= maxBytes) return blob;
+    }
+    throw new Error(t('imageTooBig'));
+  }
+  const dataUrl = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error(t('imageTooBig')));
+    reader.readAsDataURL(blob);
+  });
+  async function preparePoster(file) {
+    const img = await loadImage(file);
+    const poster = await encode(posterCanvas(img, 1080, 1350), 'image/webp', 440_000);
+    const thumb = await encode(posterCanvas(img, 540, 675), 'image/jpeg', 85_000);
+    return { poster: await dataUrl(poster), thumb: await dataUrl(thumb) };
+  }
+
+  // ---------- offer form ----------
+  const isoDay = (date) => date.toLocaleDateString('en-CA');
+  function offerForm(shop, offer) {
+    const config = state.config;
+    let maxDay = shop.last_end_date;
+    if (offer) {
+      const pack = shop.packs.find((item) => item.id === offer.pack_id);
+      const limit = Math.min(new Date(offer.starts_at).getTime() + config.max_days * 86_400_000, pack?.expires_at ? new Date(pack.expires_at).getTime() : Infinity);
+      maxDay = isoDay(new Date(limit));
+    }
+    const text = (name, label, value, attrs = '') => `<div class="field"><label for="offer-${name}">${esc(t(label))}</label><input id="offer-${name}" name="${name}" value="${esc(value ?? '')}" ${attrs}></div>`;
+    const sheet = openSheet(`<form novalidate><h2>${esc(offer ? t('editOffer') : t('newOffer'))} · ${esc(shop.name)}</h2>
+      ${offer ? '' : `<div class="field"><span>${esc(t('poster'))}</span><label class="poster-drop" id="poster-drop"><span>${esc(t('choosePoster'))}<br><small>${esc(t('posterHelp'))}</small></span><input type="file" accept="image/*" name="poster"></label></div>`}
+      ${text('title', 'offerTitle', offer?.title, 'required maxlength="80"')}
+      ${text('discount_label', 'discountLabel', offer?.discount_label, 'maxlength="24"')}
+      <div class="field"><label for="offer-details">${esc(t('details'))}</label><textarea id="offer-details" name="details" maxlength="400">${esc(offer?.details || '')}</textarea></div>
+      <div class="row2">${text('coupon_code', 'couponCode', offer?.coupon_code, 'maxlength="24" autocapitalize="characters" style="text-transform:uppercase"')}
+        ${text('order_url', 'orderUrl', offer?.order_url && offer.order_url !== shop.order_url ? offer.order_url : '', 'type="url" maxlength="500" placeholder="https://…"')}</div>
+      ${text('video_url', 'videoUrl', offer?.video_url, 'type="url" maxlength="500" placeholder="https://youtube.com/shorts/…"')}
+      <div class="row2"><div class="field"><label for="offer-festival">${esc(t('festival'))}</label><select id="offer-festival" name="festival"><option value="">${esc(t('none'))}</option>
+        ${FESTIVALS.map((key) => `<option value="${key}" ${offer?.festival === key ? 'selected' : ''}>${esc(t(`fest_${key}`))}</option>`).join('')}</select></div>
+        <div class="field"><label for="offer-ends">${esc(t('endsOnLabel'))}</label><input id="offer-ends" name="ends_on" type="date" min="${isoDay(new Date())}" ${maxDay ? `max="${esc(maxDay)}"` : ''} value="${offer ? esc(isoDay(new Date(offer.ends_at))) : ''}">
+        <small>${esc(t('endsHelp', { x: config.default_days, d: maxDay ? fmtDate(maxDay) : '—' }))}</small></div></div>
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(offer ? t('save') : t('publish'))}</button></div></form>`);
+    const form = $('form', sheet);
+    let images = null;
+    const errorBox = $('.error', form);
+    const fail = (message) => { errorBox.textContent = message; errorBox.hidden = false; };
+    if (!offer) {
+      form.poster.addEventListener('change', async () => {
+        const file = form.poster.files[0];
+        if (!file) return;
+        errorBox.hidden = true;
+        const drop = $('#poster-drop', form);
+        drop.style.opacity = '.6';
+        try {
+          images = await preparePoster(file);
+          $('img', drop)?.remove();
+          drop.insertAdjacentHTML('afterbegin', `<img src="${images.poster}" alt="">`);
+        } catch (problem) { images = null; fail(errorText(problem)); }
+        drop.style.opacity = '';
+      });
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorBox.hidden = true;
+      if (!offer && !images) { fail(t('choosePosterFirst')); return; }
+      const body = {
+        title: form.title.value.trim(), discount_label: form.discount_label.value.trim(), details: form.details.value.trim(),
+        coupon_code: form.coupon_code.value.trim() || null, order_url: form.order_url.value.trim() || null,
+        video_url: form.video_url.value.trim() || null, festival: form.festival.value || null, ends_on: form.ends_on.value || null,
+        ...(offer ? {} : images),
+      };
+      const submit = $('button[type=submit]', form);
+      submit.disabled = true; submit.textContent = offer ? t('saving') : t('publishing');
+      try {
+        const saved = await api(offer ? `/offers/owner/offers/${offer.id}` : `/offers/owner/shops/${shop.id}/offers`, { method: offer ? 'PUT' : 'POST', auth: true, body });
+        sheet.closeSheet();
+        replaceShop(saved);
+        state.offers = [];
+        toast(t('saved'));
+      } catch (problem) {
+        fail(errorText(problem));
+        submit.disabled = false; submit.textContent = offer ? t('save') : t('publish');
+      }
+    });
+  }
+  async function ownerAction(request) {
+    try { replaceShop(await request()); state.offers = []; } catch (problem) { toast(errorText(problem), true); }
+  }
+  async function uploadMenuImages(shopId, files) {
+    for (const file of files) {
+      try {
+        const blob = await encode(scaledCanvas(await loadImage(file), 1200), 'image/webp', 290_000);
+        replaceShop(await api(`/offers/owner/shops/${shopId}/menu`, { method: 'POST', auth: true, body: { image: await dataUrl(blob) } }));
+      } catch (problem) { toast(errorText(problem), true); return; }
+    }
+    toast(t('saved'));
+  }
+  async function uploadMenuPdf(shopId, file) {
+    if (file.size > 1_000_000) { toast(t('pdfTooBig'), true); return; }
+    try {
+      replaceShop(await api(`/offers/owner/shops/${shopId}/menu/pdf`, { method: 'POST', auth: true, raw: file, contentType: 'application/pdf' }));
+      toast(t('saved'));
+    } catch (problem) { toast(errorText(problem), true); }
+  }
+
+  // ---------- payments ----------
+  async function buy(shopId, kind = 'posters', offerId = null) {
+    if (!state.session) { askLogin('signInOwner'); return; }
+    toast(t('payOpening'));
+    try {
+      await loadScript(RAZORPAY_CHECKOUT);
+      if (!window.Razorpay) throw new Error(t('payUnavailable'));
+      const order = await api('/offers/owner/packs/order', { method: 'POST', auth: true, body: { shop_id: shopId, kind, offer_id: offerId } });
+      const shop = ownerShop(shopId);
+      const checkout = new window.Razorpay({
+        key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect · Oor Offers',
+        description: kind === 'boost' ? t('boost', { p: rupees(order.amount) }) : `${shop?.name || ''} · ${t('perPack', { n: order.slots, d: order.days })}`,
+        theme: { color: '#ff4d8d' }, prefill: state.session.user?.email ? { email: state.session.user.email } : {},
+        handler: (response) => confirmPayment(response, kind),
+        modal: { ondismiss: () => toast(t('payCancelled')) },
+      });
+      checkout.on('payment.failed', () => toast(t('payFailed'), true));
+      checkout.open();
+    } catch (problem) { toast(errorText(problem), true); }
+  }
+  async function confirmPayment(response, kind) {
+    toast(t('payVerifying'));
+    try {
+      const result = await api('/offers/owner/packs/verify', { method: 'POST', auth: true, body: {
+        razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature } });
+      if (result.status === 'paid') {
+        replaceShop(result.shop);
+        state.offers = [];
+        toast(kind === 'boost' ? t('boostPaid') : t('paid'));
+        const shop = ownerShop(result.shop.id);
+        if (kind === 'posters' && shop && shop.free_slots > 0) offerForm(shop);
+      } else toast(t('payPending'));
+    } catch (_) { toast(t('payPending'), true); }
+  }
+
+  // ---------- events ----------
+  function viewerList() {
+    return state.view === 'shop' && state.shop ? state.shop.offers : state.offers;
+  }
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('button, a, label');
+    if (!target) return;
+    const data = target.dataset;
+    if (data.open) {
+      const offer = findOffer(data.open);
+      if (offer) openViewer(offer, viewerList());
+    } else if (data.shop) {
+      event.preventDefault();
+      closeSheet();
+      openShop(data.shop);
+    } else if (data.like) vote(data.like, 1, target);
+    else if (data.dislike) vote(data.dislike, -1, target);
+    else if (data.share) { const offer = findOffer(data.share); if (offer) shareOffer(offer); }
+    else if (data.report) openReport(data.report);
+    else if (data.coupon) {
+      navigator.clipboard?.writeText(data.coupon).then(() => toast(t('copied')), () => toast(data.coupon));
+      if (state.viewer) track('click', [state.viewer.offer.id]);
+    } else if (data.goto) {
+      if (data.goto === 'back') history.back(); else showView(data.goto);
+    } else if (data.video) { const video = findVideo(data.video); if (video) playVideo(video); }
+    else if (data.step) stepViewer(Number(data.step));
+    else if ('viewerClose' in data) closeViewer();
+    else if (data.tab) {
+      state.tab = data.tab;
+      renderFilters();
+      $('#spotlight').hidden = data.tab !== 'trending' || !!state.category || !!state.q;
+      loadOffers(true);
+    } else if ('cat' in data) {
+      if (target.closest('#shop-chips')) { state.shopCategory = data.cat; renderFilters(); loadShops(true); }
+      else { state.category = data.cat; renderFilters(); $('#spotlight').hidden = true; loadOffers(true); }
+    } else if ('newShop' in data) shopForm(null);
+    else if (data.editShop) shopForm(ownerShop(data.editShop));
+    else if (data.newOffer) offerForm(ownerShop(data.newOffer));
+    else if (data.editOffer) { const shop = ownerShop(data.shopId); offerForm(shop, shop.offers.find((offer) => offer.id === data.editOffer)); }
+    else if (data.buy) buy(data.buy);
+    else if (data.boost) buy(data.shopId, 'boost', data.boost);
+    else if (data.relaunch) ownerAction(() => api(`/offers/owner/offers/${data.relaunch}/relaunch`, { method: 'POST', auth: true, body: {} }));
+    else if (data.delOffer) { if (confirm(t('confirmDelete'))) ownerAction(() => api(`/offers/owner/offers/${data.delOffer}`, { method: 'DELETE', auth: true })); }
+    else if (data.delMenu) ownerAction(() => api(`/offers/owner/menu/${data.delMenu}`, { method: 'DELETE', auth: true }));
+    else if (data.shareOwnerShop) { const shop = state.dashboard.shops.find((item) => item.slug === data.shareOwnerShop); shareLink(`/s/${shop.slug}`, `🏪 ${shop.name} — ${t('offers')} & ${t('menu')}`); }
+    else if (data.shareOwnerOffer) { const shop = ownerShop(data.shopId); const offer = shop.offers.find((item) => item.id === data.shareOwnerOffer); shareOffer({ ...offer, shop }); }
+    else if (data.view && target.closest('.switcher')) { closeViewer(false); showView(data.view); }
+  });
+  document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (input.dataset.menuImage && input.files.length) uploadMenuImages(input.dataset.menuImage, Array.from(input.files).slice(0, 6));
+    if (input.dataset.menuPdf && input.files[0]) uploadMenuPdf(input.dataset.menuPdf, input.files[0]);
+    if (input.dataset.menuImage || input.dataset.menuPdf) input.value = '';
+  });
+  function debounce(fn, wait) { let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), wait); }; }
+  const searchOffers = debounce(() => { state.q = $('#search').value.trim(); $('#spotlight').hidden = true; loadOffers(true); }, 350);
+  const searchShops = debounce(() => { state.shopQ = $('#shop-search').value.trim(); loadShops(true); }, 350);
+  $('#search').addEventListener('input', searchOffers);
+  $('#search-form').addEventListener('submit', (event) => { event.preventDefault(); searchOffers(); });
+  $('#shop-search').addEventListener('input', searchShops);
+  $('#shop-search-form').addEventListener('submit', (event) => { event.preventDefault(); searchShops(); });
+  $('#more').addEventListener('click', () => loadOffers());
+  $('#more-videos').addEventListener('click', () => loadVideos());
+  $('#more-shops').addEventListener('click', () => loadShops());
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting) && !$('#more').hidden && state.view === 'offers') loadOffers(); }, { rootMargin: '400px' }).observe($('#more'));
+  }
+  $('#login').addEventListener('click', () => signIn());
+  $('#logout').addEventListener('click', async () => { if (state.client) await state.client.auth.signOut(); await applySession(null); });
+  window.addEventListener('popstate', route);
+
+  // ---------- start ----------
+  applyLanguage();
+  renderFilters();
+  if (window.RCLocation) {
+    window.RCLocation.mountChip($('#loc-slot'), {
+      getAccount: () => null,
+      onChange: async () => {
+        stripCache = { key: null, videos: [] };
+        state.offers = []; state.shops = []; state.videos = [];
+        if (state.view === 'shop' && state.shop) return;
+        showView(state.view, { push: false });
+      },
+    });
+  }
+  const returnTo = sessionStorage.getItem(RETURN_KEY);
+  if (returnTo !== null) {
+    sessionStorage.removeItem(RETURN_KEY);
+    if (!location.search && returnTo) history.replaceState(null, '', `${location.pathname}${returnTo}${location.hash}`);
+  }
+  route();
+  initAuth();
+})();

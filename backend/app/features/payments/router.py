@@ -254,6 +254,9 @@ async def razorpay_webhook(request: Request, session: AsyncSession = Depends(get
         notes = order.get("notes") or {}
         if isinstance(notes, dict) and notes.get("rightconnect_pack_id"):
             return await activate_pack_from_webhook(notes["rightconnect_pack_id"], order, captured, session)
+        if isinstance(notes, dict) and notes.get("rightconnect_offer_pack_id"):
+            from app.features.offers.payments import activate_from_webhook as activate_offer_pack
+            return await activate_offer_pack(session, notes["rightconnect_offer_pack_id"], order, captured)
         if not isinstance(notes, dict) or not notes.get("rightconnect_payment_id"):
             return {"status": "ignored"}
         try:

@@ -1,0 +1,179 @@
+"""Oor Offers: local shops, paid poster packs, offer posters, votes, reports and menu cards (migration 038)."""
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (CHAR, CheckConstraint, DateTime, ForeignKey, Index, Integer, LargeBinary, SmallInteger, String,
+                        UniqueConstraint, func, text)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class OfferShop(Base):
+    __tablename__ = "offer_shops"
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'hidden')"),
+        CheckConstraint("pincode ~ '^[1-9][0-9]{5}$'"),
+        Index("offer_shops_owner_idx", "owner_auth_id"),
+        Index("offer_shops_pincode_idx", "pincode"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # Supabase auth id: Google sign-in is enough, marketplace onboarding is not required.
+    owner_auth_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    slug: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    category: Mapped[str] = mapped_column(String(24), nullable=False)
+    about: Mapped[str] = mapped_column(String(300), nullable=False, default="", server_default="")
+    phone: Mapped[str] = mapped_column(String(10), nullable=False)
+    whatsapp: Mapped[str | None] = mapped_column(String(10))
+    address: Mapped[str] = mapped_column(String(200), nullable=False)
+    area: Mapped[str] = mapped_column(String(100), nullable=False, default="", server_default="")
+    district: Mapped[str] = mapped_column(String(100), nullable=False, default="", server_default="")
+    pincode: Mapped[str] = mapped_column(CHAR(6), nullable=False)
+    maps_url: Mapped[str | None] = mapped_column(String(500))
+    order_url: Mapped[str | None] = mapped_column(String(500))
+    # Optional RightConnect expert/company profile whose video showcases appear on the shop page.
+    profile_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(8), nullable=False, default="active", server_default="active")
+    admin_note: Mapped[str | None] = mapped_column(String(300))
+    view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    call_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    whatsapp_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    maps_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    share_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferPack(Base):
+    """A Razorpay purchase: 'posters' gives poster slots for some days; 'boost' lifts one offer to the top for some days."""
+    __tablename__ = "offer_packs"
+    __table_args__ = (
+        CheckConstraint("kind IN ('posters', 'boost')"),
+        CheckConstraint("status IN ('pending', 'paid')"),
+        CheckConstraint("amount_paise >= 100"),
+        CheckConstraint("slots >= 0 AND days > 0"),
+        Index("offer_packs_shop_idx", "shop_id", "status", "expires_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    owner_auth_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False, default="posters", server_default="posters")
+    # Boost packs only; plain column (no FK) so deleting an offer never touches payment records.
+    offer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    amount_paise: Mapped[int] = mapped_column(Integer, nullable=False)
+    slots: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    days: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(8), nullable=False, default="pending", server_default="pending")
+    razorpay_order_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class Offer(Base):
+    __tablename__ = "offers"
+    __table_args__ = (
+        CheckConstraint("status IN ('active', 'hidden')"),
+        CheckConstraint("auto_check IN ('clean', 'skipped', 'error')"),
+        CheckConstraint("ends_at > starts_at"),
+        Index("offers_live_idx", "status", "ends_at"),
+        Index("offers_shop_idx", "shop_id", "ends_at"),
+        Index("offers_pack_idx", "pack_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    slug: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    pack_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_packs.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(80), nullable=False)
+    details: Mapped[str] = mapped_column(String(400), nullable=False, default="", server_default="")
+    discount_label: Mapped[str] = mapped_column(String(24), nullable=False, default="", server_default="")
+    coupon_code: Mapped[str | None] = mapped_column(String(24))
+    order_url: Mapped[str | None] = mapped_column(String(500))
+    video_url: Mapped[str | None] = mapped_column(String(500))
+    festival: Mapped[str | None] = mapped_column(String(20))
+    poster: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    poster_type: Mapped[str] = mapped_column(String(12), nullable=False)
+    thumb: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    boosted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(8), nullable=False, default="active", server_default="active")
+    hidden_reason: Mapped[str | None] = mapped_column(String(200))
+    auto_check: Mapped[str] = mapped_column(String(8), nullable=False, default="skipped", server_default="skipped")
+    like_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    dislike_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    report_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    share_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    click_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferVote(Base):
+    """One like (1) or dislike (-1) per signed-in person per offer. Dislikes are shown only to admins."""
+    __tablename__ = "offer_votes"
+    __table_args__ = (
+        CheckConstraint("value IN (-1, 1)"),
+        Index("offer_votes_recent_idx", "offer_id", "voted_at"),
+    )
+
+    offer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offers.id", ondelete="CASCADE"), primary_key=True)
+    auth_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    value: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    voted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferReport(Base):
+    __tablename__ = "offer_reports"
+    __table_args__ = (
+        UniqueConstraint("offer_id", "auth_user_id"),
+        CheckConstraint("reason IN ('adult', 'abusive', 'fake', 'wrong_info', 'other')"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    offer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offers.id", ondelete="CASCADE"), nullable=False)
+    auth_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    reason: Mapped[str] = mapped_column(String(12), nullable=False)
+    note: Mapped[str] = mapped_column(String(300), nullable=False, default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferMenuPage(Base):
+    """Menu card / price list: images (≤300 KB each) or one PDF (≤1 MB). Free after the shop's first paid pack."""
+    __tablename__ = "offer_menu_pages"
+    __table_args__ = (
+        CheckConstraint("kind IN ('image', 'pdf')"),
+        Index("offer_menu_pages_shop_idx", "shop_id", "position"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferMember(Base):
+    """Visitors who signed in to like offers; the mobile number is optional."""
+    __tablename__ = "offer_members"
+    __table_args__ = (CheckConstraint("phone IS NULL OR phone ~ '^[6-9][0-9]{9}$'"),)
+
+    auth_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    phone: Mapped[str | None] = mapped_column(String(10))
+    pincode: Mapped[str | None] = mapped_column(CHAR(6))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())

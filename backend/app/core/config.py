@@ -28,6 +28,22 @@ class Settings(BaseSettings):
     razorpay_porutham_pack_amount_paise: int = 29900
     porutham_pack_reports: int = 20
     porutham_pack_days: int = 90
+    # Oor Offers (local shop offer posters): one pack = poster slots for a number of days; boost = top of the local feed.
+    razorpay_offer_pack_amount_paise: int = 9900
+    offer_pack_posters: int = 3
+    offer_pack_days: int = 30
+    razorpay_offer_boost_amount_paise: int = 4900
+    offer_boost_days: int = 3
+    offer_default_days: int = 15
+    offer_max_days: int = 30
+    # Distinct user reports that hide an offer until an admin reviews it.
+    offer_report_hide_threshold: int = 3
+    # Comma-separated extra words blocked in offer text (added to the built-in list).
+    offer_blocked_words: str = ""
+    # Optional automatic poster check (OpenAI moderation API, accepts images). Empty key = skipped.
+    offer_moderation_api_key: str = ""
+    offer_moderation_url: str = "https://api.openai.com/v1/moderations"
+    offer_moderation_model: str = "omni-moderation-latest"
     porutham_history_limit: int = 30
     porutham_admin_history_limit: int = 200
     app_base_url: str = "http://127.0.0.1:8000"

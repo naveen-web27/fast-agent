@@ -1,0 +1,86 @@
+# 15. Oor Offers: local shop offers by PIN code
+
+Status: ✅ Built (December 2026). Needs migration 038 and live Razorpay keys before release.
+
+Shops in a town or panchayat post offer posters. Anyone can browse them by PIN code without logging in. People who sign in with Google can like, dislike and report posters. Shops pay ₹99 for 3 poster slots for 30 days. The menu card is free after the first payment. A ₹49 boost puts one offer at the top of its area.
+
+## Workflow
+
+```mermaid
+flowchart LR
+  V[Visitor, no login] --> F[Feed: Trending / New / Ending soon / Most liked / Festival]
+  F -->|tap poster| O[Offer viewer: coupon, order online, video, share, like]
+  O -->|shop name| S[Shop page: call, WhatsApp, directions, menu card, videos]
+  O -->|like / dislike / report| L{Signed in?}
+  L -->|no| G[Google sign-in]
+  B[Shop owner] --> G2[Google sign-in] --> D[Dashboard: add shop]
+  D -->|₹99 Razorpay| P[3 poster slots · 30 days]
+  P --> U[Upload poster: compressed in the browser, abuse-word filter, optional auto image check]
+  U --> F
+  D -->|₹49| X[Boost: top of the area for 3 days]
+  R[3 reports] -->|auto-hide| A[Admin console: restore or keep hidden]
+```
+
+## Pages
+
+| Page | Who | What |
+|---|---|---|
+| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips and search. Nearest PIN code first using the shared location chip. A video-showcase strip appears after every 8 posters. **Videos**: nearby video showcases. English only. |
+| `/pages/offers.html?o=<code>` / `/o/<code>` | Everyone | Offer viewer. `/o/<code>` is the share link: it carries WhatsApp/Facebook preview tags (poster thumbnail) and forwards to the page. |
+| `/pages/offers.html?view=shops` | Everyone | **Shops & menus** directory. Shops with a running plan come first, then nearest. Shops whose plan has expired stay listed (menu still visible) but move to the end. |
+| `/pages/offers.html?shop=<code>` / `/s/<code>` | Everyone | Shop page: Call, WhatsApp (pre-filled message), Google Maps, Order online, Share. Tabs: Offers, Menu card, Videos (from a linked RightConnect profile). |
+| `/pages/offers.html?view=business` | Shop owners (Google sign-in) | Add/edit shops (max 5 per account), buy packs, publish/edit/delete/run-again posters, boost, menu card upload, stats (views, likes, calls, WhatsApp, directions, shares, clicks). |
+| `ADMIN_PATH/offers` | Platform admins | Needs-review list (hidden, reported, disliked, auto-check errors), dislikes and reports (never shown publicly), hide/restore offers and shops, 30-day revenue. Linked from the admin console header (**Oor Offers ↗**). |
+
+## Rules
+
+- **Pack:** `RAZORPAY_OFFER_PACK_AMOUNT_PAISE` (₹99) gives `OFFER_PACK_POSTERS` (3) live posters at a time for `OFFER_PACK_DAYS` (30). There is no free trial. When a poster ends or is deleted, its slot can be reused until the pack ends. Buying again adds another pack (more slots or a later end date).
+- **Offer length:** default `OFFER_DEFAULT_DAYS` (15). The owner can pick an end date up to `OFFER_MAX_DAYS` (30) after the start, never past the pack's end. It ends at 23:59 India time on that date.
+- **Ended posters** disappear from the public feed at once. They stay on the owner's dashboard for 7 days (stats and **Run again**) and are then deleted by an hourly cleanup. Hidden posters are kept for 30 days for admin review.
+- **Menu card:** free after the shop's first paid pack. Up to 6 images (compressed in the browser to ≤300 KB each) or one PDF (≤1 MB; a new PDF replaces the old one). Stays visible after the plan expires.
+- **Boost:** `RAZORPAY_OFFER_BOOST_AMOUNT_PAISE` (₹49) for `OFFER_BOOST_DAYS` (3) on one running offer. A boosted offer sorts first among offers equally near the viewer. Boosts stack.
+- **Likes:** one vote per Google account per offer: like (1), dislike (-1) or clear. Only the like count is public. **Trending** sums likes from the last 72 hours, each weighted `1 / (1 + age_in_days)`. **Most liked** uses the total.
+- **Optional mobile number:** after sign-in, visitors see a skippable banner to add a mobile number (`offer_members`).
+- **Moderation:**
+  - Text (shop name, address, offer title, details, discount, coupon) is checked against a built-in English, Tamil and Tanglish abuse/adult word list, plus `OFFER_BLOCKED_WORDS`.
+  - Posters are checked with the OpenAI moderation API (`omni-moderation-latest`, free) when `OFFER_MODERATION_API_KEY` is set. Flagged posters are rejected. If the API is down, the poster is published with `auto_check='error'` for admin review.
+  - `OFFER_REPORT_HIDE_THRESHOLD` (3) distinct reports hide an offer until an admin restores it. Restoring clears its reports.
+- **Images:** posters are fitted (not cropped) to 1080×1350 WebP (≤450 KB) over a blurred copy of themselves, with a 540×675 JPEG thumbnail (≤90 KB) for cards and WhatsApp previews. The server checks the real file type from its signature.
+
+## API (`/api/v1/offers`)
+
+| Method & path | Auth | Purpose |
+|---|---|---|
+| `GET /config` | – | Prices, limits, categories, festivals |
+| `GET ?tab=&near=&near_city=&category=&q=&shop=&page=` | – | Live offers feed |
+| `GET /o/{code}` · `GET /posters/{id}?size=full\|thumb` | – | Offer detail · poster image (cached 1 day) |
+| `GET /shops` · `GET /shops/{code}` · `GET /menu/{id}` | – | Directory · shop page · menu file |
+| `POST /events` · `POST /shops/{code}/events` | – | View/share/click and view/call/whatsapp/maps/share counters |
+| `GET /votes?ids=` · `PUT /{id}/vote` · `POST /{id}/report` · `PUT /member` | Google | My votes · vote · report · optional mobile number |
+| `GET /owner` · `POST/PUT /owner/shops[/{id}]` | Google | Dashboard · shop |
+| `POST /owner/shops/{id}/offers` · `PUT/DELETE /owner/offers/{id}` · `POST /owner/offers/{id}/relaunch` | Google | Posters |
+| `POST /owner/shops/{id}/menu` (base64 image) · `POST /owner/shops/{id}/menu/pdf` (raw PDF body) · `DELETE /owner/menu/{id}` | Google | Menu card |
+| `POST /owner/packs/order` · `POST /owner/packs/verify` | Google | Razorpay Standard Checkout. The `order.paid` webhook (`notes.rightconnect_offer_pack_id`) activates packs if the browser closes. |
+| `/api/v1/admin/offers` (`GET`, `GET /summary`, `GET /{id}/poster`, `GET /{id}/reports`, `POST /{id}/status`, `POST /shops/{id}/status`) | Platform admin | Moderation |
+
+Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 min per user, reports 10/hour, uploads 30/hour, checkout 20 per 10 min.
+
+## Code
+
+- Backend: [`backend/app/features/offers/`](../../backend/app/features/offers/):
+  - `rules.py`: standard-library rules (abuse filter, phone/link/coupon checks, image sniffing, dates, slots, trending, boosts).
+  - `service.py`: database work.
+  - `payments.py`: Razorpay.
+  - `moderation.py`: optional poster check.
+  - `share.py`: `/o/`, `/s/` preview pages.
+  - `maintenance.py`: hourly cleanup.
+- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migration: [`db/migrations/038_local_offers.sql`](../../db/migrations/038_local_offers.sql) (also in `db/schema.sql`).
+- Frontend: [`frontend/pages/offers.html`](../../frontend/pages/offers.html) and [`frontend/assets/offers.js`](../../frontend/assets/offers.js). Admin: [`backend/admin/offers.html`](../../backend/admin/offers.html).
+- Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_offers.py' -v`. These are standard-library only and cover the rules, the rate limits, and migration/schema/ORM agreement.
+
+## Not done / next
+
+- No end-to-end test with FastAPI + PostgreSQL + Razorpay yet. Run the release checks in [DEPLOYMENT.md](../DEPLOYMENT.md#5-check-after-go-live).
+- Festival offers use a fixed festival list. A dated "festival season" banner is still to be built.
+- Optional mobile numbers are stored but no offer alerts are sent yet (needs WhatsApp/SMS provider).
+- Counters live on the offer and shop rows, with no per-day history. Add a daily stats table if owners need charts.

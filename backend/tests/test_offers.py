@@ -1,0 +1,196 @@
+"""Oor Offers rules (standard library only): abuse filter, phone/link/coupon checks, images, offer dates, poster slots,
+trending weights, boosts, vote counting, rate limits and the migration/schema/ORM staying in step."""
+import base64
+import importlib.util
+import re
+import sys
+import unittest
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).parents[1]
+SPEC = importlib.util.spec_from_file_location("offer_rules", ROOT / "app/features/offers/rules.py")
+rules = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = rules
+SPEC.loader.exec_module(rules)
+
+NOW = datetime(2026, 12, 14, 6, 0, tzinfo=timezone.utc)  # 11:30 India time
+JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+WEBP = b"RIFF\x00\x00\x00\x00WEBPVP8 " + b"0" * 100
+
+
+class AbuseFilterTests(unittest.TestCase):
+    def test_blocks_english_tamil_and_tanglish_abuse(self):
+        for text in ["F u c k this", "fuuuuck deal", "sh1t price", "Sexy saree sale", "xxx videos", "punda",
+                     "புண்டை", "மோசம் ஓத்தா", "nude photos", "Th3vidiya"]:
+            with self.subTest(text=text):
+                self.assertIsNotNone(rules.blocked_word(text))
+
+    def test_allows_ordinary_offer_text(self):
+        for text in ["50% OFF on all shirts", "XXXL sizes available", "Unisex salon", "Sunni mosque road", "Essex blue",
+                     "Shiitake mushroom biryani", "அருமையான பொங்கல் சலுகை", "Buy 1 get 1 free", "Mothers day special",
+                     "Scunthorpe", "Dickson street", "Assorted sweets"]:
+            with self.subTest(text=text):
+                self.assertIsNone(rules.blocked_word(text))
+
+    def test_extra_words_come_from_settings(self):
+        self.assertEqual(rules.blocked_word("cheap fake brand", "fake brand, copy"), "fake brand")
+        with self.assertRaises(rules.RuleError):
+            rules.check_text("scam", "ok title", "total scam")
+
+
+class FieldTests(unittest.TestCase):
+    def test_phone_numbers_are_ten_digits(self):
+        self.assertEqual(rules.phone_number("+91 98765 43210"), "9876543210")
+        self.assertEqual(rules.phone_number("098765-43210"), "9876543210")
+        self.assertEqual(rules.phone_number("4142 234567"), "4142234567")
+        self.assertIsNone(rules.phone_number("", required=False))
+        for bad in ["12345", "0123456789", "41422345678"]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.phone_number(bad)
+        with self.assertRaises(rules.RuleError):
+            rules.phone_number("4142234567", mobile=True)
+
+    def test_links_must_be_plain_https(self):
+        self.assertEqual(rules.https_url("swiggy.com/menu/abc"), "https://swiggy.com/menu/abc")
+        self.assertIsNone(rules.https_url("  "))
+        for bad in ["http://shop.in", "https://user:pw@shop.in", "https://shop.in:8443/x", "javascript:alert(1)",
+                    "https://shop.in/<script>", "https://localhost/x"]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.https_url(bad)
+
+    def test_map_links_must_be_google_maps(self):
+        for good in ["https://maps.app.goo.gl/AbC123", "https://www.google.com/maps/place/Shop", "https://goo.gl/maps/xyz",
+                     "https://maps.google.co.in/?q=1"]:
+            with self.subTest(good=good):
+                self.assertEqual(rules.https_url(good, maps=True), good)
+        for bad in ["https://evil.example/maps", "https://www.google.com/search?q=x", "https://goo.gl/abc"]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.https_url(bad, maps=True)
+
+    def test_coupon_codes(self):
+        self.assertEqual(rules.coupon(" pongal 50 "), "PONGAL50")
+        self.assertIsNone(rules.coupon(""))
+        for bad in ["A", "SAVE%20", "-START", "X" * 25]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.coupon(bad)
+
+
+class ImageTests(unittest.TestCase):
+    def test_real_type_comes_from_signature(self):
+        for raw, kind in [(JPEG, "image/jpeg"), (PNG, "image/png"), (WEBP, "image/webp")]:
+            data = "data:image/anything;base64," + base64.b64encode(raw).decode()
+            self.assertEqual(rules.image_bytes(data, 1000), (raw, kind))
+
+    def test_rejects_other_files_bad_base64_and_large_images(self):
+        with self.assertRaisesRegex(rules.RuleError, "JPG, PNG or WebP"):
+            rules.image_bytes(base64.b64encode(b"GIF89a" + b"0" * 20).decode(), 1000)
+        with self.assertRaisesRegex(rules.RuleError, "could not be read"):
+            rules.image_bytes("not base64!!", 1000)
+        with self.assertRaisesRegex(rules.RuleError, "larger than"):
+            rules.image_bytes(base64.b64encode(JPEG).decode(), 50)
+
+    def test_menu_pdf(self):
+        self.assertEqual(rules.pdf_bytes(b"%PDF-1.7 menu"), b"%PDF-1.7 menu")
+        with self.assertRaises(rules.RuleError):
+            rules.pdf_bytes(JPEG)
+        with self.assertRaises(rules.RuleError):
+            rules.pdf_bytes(b"%PDF-" + b"0" * rules.MAX_MENU_PDF_BYTES)
+
+
+class OfferDateTests(unittest.TestCase):
+    pack_end = NOW + timedelta(days=30)
+
+    def test_default_is_fifteen_days_but_never_past_the_pack(self):
+        self.assertEqual(rules.offer_window(NOW, self.pack_end, None, 15, 30), NOW + timedelta(days=15))
+        short_pack = NOW + timedelta(days=4)
+        self.assertEqual(rules.offer_window(NOW, short_pack, None, 15, 30), short_pack)
+
+    def test_chosen_date_ends_at_midnight_india_time(self):
+        end = rules.offer_window(NOW, self.pack_end, date(2026, 12, 20), 15, 30)
+        self.assertEqual(end.astimezone(rules.IST).isoformat(), "2026-12-20T23:59:59+05:30")
+        self.assertEqual(rules.offer_window(NOW, self.pack_end, date(2026, 12, 14), 15, 30).astimezone(rules.IST).date(),
+                         date(2026, 12, 14))
+
+    def test_last_allowed_day_is_clamped_and_later_days_are_refused(self):
+        last_day = self.pack_end.astimezone(rules.IST).date()
+        self.assertEqual(rules.offer_window(NOW, self.pack_end, last_day, 15, 30), self.pack_end)
+        with self.assertRaisesRegex(rules.RuleError, "at most"):
+            rules.offer_window(NOW, self.pack_end, last_day + timedelta(days=1), 15, 30)
+        with self.assertRaisesRegex(rules.RuleError, "past"):
+            rules.offer_window(NOW, self.pack_end, date(2026, 12, 13), 15, 30)
+
+    def test_editing_counts_thirty_days_from_the_original_start(self):
+        started = NOW - timedelta(days=20)
+        with self.assertRaises(rules.RuleError):
+            rules.offer_window(NOW, self.pack_end, date(2027, 1, 5), 15, 30, start=started)
+        self.assertLessEqual(rules.offer_window(NOW, self.pack_end, date(2026, 12, 23), 15, 30, start=started),
+                             started + timedelta(days=30))
+
+
+class SlotAndRankingTests(unittest.TestCase):
+    def test_pick_pack_uses_the_longest_running_pack_with_a_free_slot(self):
+        packs = [
+            rules.PackSlots("old", NOW + timedelta(days=5), 3, 1),
+            rules.PackSlots("new", NOW + timedelta(days=28), 3, 2),
+            rules.PackSlots("full", NOW + timedelta(days=29), 3, 3),
+            rules.PackSlots("expired", NOW - timedelta(days=1), 3, 0),
+        ]
+        self.assertEqual(rules.pick_pack(packs, NOW).pack_id, "new")
+        self.assertIsNone(rules.pick_pack(packs[2:], NOW))
+        self.assertEqual(rules.PackSlots("x", NOW, 3, 5).free, 0)
+
+    def test_trending_weight_fades_and_stops_after_three_days(self):
+        self.assertEqual(rules.trend_weight(0), 1)
+        self.assertAlmostEqual(rules.trend_weight(24), 0.5)
+        self.assertGreater(rules.trend_weight(48), rules.trend_weight(72))
+        self.assertEqual(rules.trend_weight(73), 0)
+        self.assertEqual(rules.trend_weight(-1), 0)
+
+    def test_boosts_stack(self):
+        self.assertEqual(rules.boost_until(NOW, None, 3), NOW + timedelta(days=3))
+        self.assertEqual(rules.boost_until(NOW, NOW + timedelta(days=1), 3), NOW + timedelta(days=4))
+        self.assertEqual(rules.boost_until(NOW, NOW - timedelta(days=1), 3), NOW + timedelta(days=3))
+
+    def test_vote_changes(self):
+        self.assertEqual(rules.vote_change(None, 1), (1, 0))
+        self.assertEqual(rules.vote_change(1, -1), (-1, 1))
+        self.assertEqual(rules.vote_change(-1, 0), (0, -1))
+        self.assertEqual(rules.vote_change(1, 1), (0, 0))
+
+    def test_slugs_are_short_and_unambiguous(self):
+        slug = rules.new_slug()
+        self.assertRegex(slug, r"^[a-z2-9]{10}$")
+        self.assertFalse(set(slug) & set("01lo"))
+
+
+class WiringTests(unittest.TestCase):
+    def test_offer_endpoints_are_rate_limited(self):
+        sys.path.insert(0, str(ROOT))
+        from app.core.protection import rules_for
+        names = lambda method, path: {rule.name for rule in rules_for(method, path)}  # noqa: E731
+        self.assertIn("offer-vote", names("PUT", "/offers/7c1f/vote"))
+        self.assertIn("offer-report", names("POST", "/offers/7c1f/report"))
+        self.assertIn("offer-events", names("POST", "/offers/events"))
+        self.assertIn("offer-events", names("POST", "/offers/shops/abc123xyz/events"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/offers"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/menu/pdf"))
+        self.assertIn("offer-payments", names("POST", "/offers/owner/packs/order"))
+        self.assertEqual(names("GET", "/offers"), {"api"})
+
+    def test_migration_schema_and_models_list_the_same_tables_and_columns(self):
+        migration = (ROOT.parent / "db/migrations/038_local_offers.sql").read_text()
+        schema = (ROOT.parent / "db/schema.sql").read_text()
+        models = (ROOT / "app/models/offer.py").read_text()
+        for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", migration):
+            with self.subTest(table=table):
+                self.assertIn(f"CREATE TABLE {table} (", schema)
+                self.assertIn(f'__tablename__ = "{table}"', models)
+                block = migration.split(f"CREATE TABLE IF NOT EXISTS {table} (", 1)[1].split("\n);", 1)[0]
+                for column in re.findall(r"^\s{4}([a-z_]+) ", block, re.M):
+                    self.assertRegex(models, rf"\b{column}: Mapped", f"{table}.{column} missing in the ORM")
+
+
+if __name__ == "__main__":
+    unittest.main()

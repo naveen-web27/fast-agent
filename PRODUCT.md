@@ -34,6 +34,12 @@ RightConnect is a trust marketplace for complex purchases. Customers discover ve
 - Build a trusted work history: skills confirmed by a verified employer show as verified; others are self-declared.
 - Receive hire requests or apply to job posts; contact details are shared after acceptance; employers review completed work.
 
+### Local shop (Oor Offers)
+
+- Shop owners sign in with Google, add their shop (contact, address, PIN code, Google Maps, online order link) and pay ₹99 for 3 offer posters for 30 days.
+- Each offer runs 15 days by default and at most 30; coupon codes and online order links are supported; the menu card is free after the first payment; ₹49 boosts an offer to the top of its area.
+- Anyone browses offers by PIN code without logging in (Trending, New, Ending soon, Most liked, Festival) and shares posters on WhatsApp; likes, dislikes and reports need Google sign-in, and dislikes are visible only to admins.
+
 ### Platform Admin
 
 - Verify identity, credentials, and business information.
@@ -49,6 +55,7 @@ RightConnect is a trust marketplace for complex purchases. Customers discover ve
 5. Expert dashboard: incoming leads, availability, profile completion, and reviews.
 6. Company dashboard: request pipeline, team, and response quality.
 7. Admin verification: applications, evidence checks, and review moderation.
+8. Oor Offers (`/pages/offers.html`): local shop offer posters, shops & menu cards, and the shop-owner dashboard.
 
 ## Authentication And Onboarding
 

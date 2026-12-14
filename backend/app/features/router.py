@@ -14,6 +14,8 @@ from app.features.marketing.router import router as marketing_router
 from app.features.marketplace.router import router as marketplace_router
 from app.features.matrimony.router import public_router as matrimony_public_router
 from app.features.matrimony.router import router as matrimony_router
+from app.features.offers.router import admin_router as offers_admin_router
+from app.features.offers.router import router as offers_router
 from app.features.organizations.router import router as organizations_router
 from app.features.payments.router import router as payments_router
 from app.features.porutham.router import router as porutham_router
@@ -34,6 +36,8 @@ feature_router.include_router(leads_router, prefix="/admin/leads", tags=["admin"
 feature_router.include_router(marketing_router, prefix="/admin/marketing-leads", tags=["admin"])
 feature_router.include_router(matrimony_router, prefix="/admin/matrimony", tags=["admin"])
 feature_router.include_router(matrimony_public_router, prefix="/matrimony", tags=["matrimony"])
+feature_router.include_router(offers_admin_router, prefix="/admin/offers", tags=["admin"])
+feature_router.include_router(offers_router, prefix="/offers", tags=["offers"])
 feature_router.include_router(admin_router, prefix="/admin", tags=["admin"])
 feature_router.include_router(requests_router, prefix="/requests", tags=["requests"])
 feature_router.include_router(booking_router, prefix="/requests", tags=["booking"])

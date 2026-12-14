@@ -1,0 +1,340 @@
+"""Request and response contracts for Oor Offers."""
+from datetime import date, datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.features.offers import rules
+from app.features.showcases.links import parse_video_link
+
+Category = Literal[rules.CATEGORIES]  # type: ignore[valid-type]
+Festival = Literal[rules.FESTIVALS]  # type: ignore[valid-type]
+Tab = Literal["trending", "new", "ending", "liked", "festival"]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+
+# ---------- owner input ----------
+
+
+class ShopInput(Strict):
+    name: str = Field(min_length=2, max_length=80)
+    category: Category
+    about: str = Field(default="", max_length=300)
+    phone: str = Field(min_length=6, max_length=20)
+    whatsapp: str | None = Field(default=None, max_length=20)
+    address: str = Field(min_length=4, max_length=200)
+    area: str = Field(default="", max_length=100)
+    district: str = Field(default="", max_length=100)
+    pincode: str = Field(pattern=r"^[1-9][0-9]{5}$")
+    maps_url: str | None = Field(default=None, max_length=500)
+    order_url: str | None = Field(default=None, max_length=500)
+    profile_id: UUID | None = None
+
+    @field_validator("phone")
+    @classmethod
+    def valid_phone(cls, value: str) -> str:
+        return rules.phone_number(value)
+
+    @field_validator("whatsapp")
+    @classmethod
+    def valid_whatsapp(cls, value: str | None) -> str | None:
+        return rules.phone_number(value, mobile=True, required=False)
+
+    @field_validator("maps_url")
+    @classmethod
+    def valid_maps(cls, value: str | None) -> str | None:
+        return rules.https_url(value, maps=True)
+
+    @field_validator("order_url")
+    @classmethod
+    def valid_order(cls, value: str | None) -> str | None:
+        return rules.https_url(value)
+
+
+class OfferText(Strict):
+    title: str = Field(min_length=3, max_length=80)
+    details: str = Field(default="", max_length=400)
+    discount_label: str = Field(default="", max_length=24)
+    coupon_code: str | None = Field(default=None, max_length=30)
+    order_url: str | None = Field(default=None, max_length=500)
+    video_url: str | None = Field(default=None, max_length=500)
+    festival: Festival | None = None
+    ends_on: date | None = None
+
+    @field_validator("coupon_code")
+    @classmethod
+    def valid_coupon(cls, value: str | None) -> str | None:
+        return rules.coupon(value)
+
+    @field_validator("order_url")
+    @classmethod
+    def valid_order(cls, value: str | None) -> str | None:
+        return rules.https_url(value)
+
+    @field_validator("video_url")
+    @classmethod
+    def valid_video(cls, value: str | None) -> str | None:
+        return parse_video_link(value).url if value and value.strip() else None
+
+
+class OfferCreate(OfferText):
+    # Base64 or data URL. The browser resizes to 1080x1350 (poster) and 540x675 JPEG (thumbnail).
+    poster: str = Field(min_length=16, max_length=620_000)
+    thumb: str = Field(min_length=16, max_length=125_000)
+
+
+class RelaunchInput(Strict):
+    ends_on: date | None = None
+
+
+class MenuImageInput(Strict):
+    image: str = Field(min_length=16, max_length=410_000)
+
+
+class PackOrderInput(Strict):
+    shop_id: UUID
+    kind: Literal["posters", "boost"] = "posters"
+    offer_id: UUID | None = None
+
+
+class PaymentProof(Strict):
+    razorpay_order_id: str = Field(min_length=6, max_length=64)
+    razorpay_payment_id: str = Field(min_length=6, max_length=64)
+    razorpay_signature: str = Field(min_length=16, max_length=256)
+
+
+# ---------- visitor input ----------
+
+
+class VoteInput(Strict):
+    value: Literal[-1, 0, 1]
+
+
+class ReportInput(Strict):
+    reason: Literal[rules.REPORT_REASONS]  # type: ignore[valid-type]
+    note: str = Field(default="", max_length=300)
+
+
+class EventInput(Strict):
+    kind: Literal["view", "share", "click"]
+    offer_ids: list[UUID] = Field(min_length=1, max_length=30)
+
+
+class ShopEventInput(Strict):
+    kind: Literal["view", "call", "whatsapp", "maps", "share"]
+
+
+class MemberInput(Strict):
+    phone: str | None = Field(default=None, max_length=20)
+    pincode: str | None = Field(default=None, pattern=r"^[1-9][0-9]{5}$")
+
+    @field_validator("phone")
+    @classmethod
+    def valid_phone(cls, value: str | None) -> str | None:
+        return rules.phone_number(value, mobile=True, required=False)
+
+
+# ---------- public output ----------
+
+
+class ShopBrief(BaseModel):
+    slug: str
+    name: str
+    category: str
+    area: str
+    district: str
+    pincode: str
+
+
+class OfferCard(BaseModel):
+    id: UUID
+    slug: str
+    title: str
+    details: str
+    discount_label: str
+    coupon_code: str | None
+    order_url: str | None
+    video_url: str | None
+    festival: str | None
+    poster_url: str
+    thumb_url: str
+    starts_at: datetime
+    ends_at: datetime
+    created_at: datetime
+    boosted: bool
+    like_count: int
+    shop: ShopBrief
+
+
+class OfferPage(BaseModel):
+    results: list[OfferCard]
+    total: int
+    page: int
+    page_size: int
+
+
+class MenuPageOut(BaseModel):
+    id: UUID
+    kind: Literal["image", "pdf"]
+    url: str
+    size_bytes: int
+
+
+class PublicShop(ShopBrief):
+    about: str
+    phone: str
+    whatsapp: str | None
+    address: str
+    maps_url: str | None
+    order_url: str | None
+    profile_id: UUID | None
+    plan_active: bool
+    cover_url: str | None
+    offer_count: int
+
+
+class ShopPage(BaseModel):
+    results: list[PublicShop]
+    total: int
+    page: int
+    page_size: int
+
+
+class ShopDetail(PublicShop):
+    offers: list[OfferCard]
+    menu: list[MenuPageOut]
+
+
+class OfferDetail(OfferCard):
+    shop_detail: PublicShop
+
+
+# ---------- owner output ----------
+
+
+class PackOut(BaseModel):
+    id: UUID
+    kind: str
+    slots: int
+    used: int
+    days: int
+    amount_paise: int
+    paid_at: datetime | None
+    expires_at: datetime | None
+    offer_id: UUID | None
+
+
+class OwnerOffer(OfferCard):
+    status: str
+    hidden_reason: str | None
+    live: bool
+    view_count: int
+    share_count: int
+    click_count: int
+    boosted_until: datetime | None
+    pack_id: UUID
+
+
+class OwnerShop(BaseModel):
+    id: UUID
+    slug: str
+    name: str
+    category: str
+    about: str
+    phone: str
+    whatsapp: str | None
+    address: str
+    area: str
+    district: str
+    pincode: str
+    maps_url: str | None
+    order_url: str | None
+    profile_id: UUID | None
+    status: str
+    admin_note: str | None
+    view_count: int
+    call_count: int
+    whatsapp_count: int
+    maps_count: int
+    share_count: int
+    ever_paid: bool
+    free_slots: int
+    last_end_date: date | None
+    packs: list[PackOut]
+    offers: list[OwnerOffer]
+    menu: list[MenuPageOut]
+
+
+class Pricing(BaseModel):
+    available: bool
+    pack_amount_paise: int
+    pack_posters: int
+    pack_days: int
+    boost_amount_paise: int
+    boost_days: int
+    default_days: int
+    max_days: int
+    categories: list[str]
+    festivals: list[str]
+    max_poster_kb: int
+    max_menu_image_kb: int
+    max_menu_images: int
+    max_menu_pdf_kb: int
+
+
+class OwnerDashboard(BaseModel):
+    shops: list[OwnerShop]
+    pricing: Pricing
+    member_phone: str | None
+
+
+# ---------- admin ----------
+
+
+class AdminOffer(BaseModel):
+    id: UUID
+    slug: str
+    title: str
+    discount_label: str
+    details: str
+    status: str
+    hidden_reason: str | None
+    auto_check: str
+    thumb_url: str
+    shop_id: UUID
+    shop_name: str
+    shop_slug: str
+    shop_status: str
+    pincode: str
+    like_count: int
+    dislike_count: int
+    report_count: int
+    view_count: int
+    starts_at: datetime
+    ends_at: datetime
+    created_at: datetime
+
+
+class AdminReport(BaseModel):
+    id: UUID
+    offer_id: UUID
+    reason: str
+    note: str
+    created_at: datetime
+
+
+class AdminStatus(Strict):
+    status: Literal["active", "hidden"]
+    note: str = Field(default="", max_length=200)
+
+
+class AdminSummary(BaseModel):
+    shops: int
+    live_offers: int
+    hidden_offers: int
+    paid_packs_30d: int
+    revenue_paise_30d: int

@@ -140,7 +140,7 @@ class PublicEntryTests(unittest.TestCase):
         scripts.extend(path.read_text() for path in [
             FRONTEND / "assets/mobile-install.js", FRONTEND / "sw.js",
             FRONTEND / "assets/showcases.js", FRONTEND / "assets/workspace.js",
-            FRONTEND / "assets/app-tour.js",
+            FRONTEND / "assets/app-tour.js", FRONTEND / "assets/offers.js",
         ])
         self.assertTrue(javascript(
             "const scripts = " + json.dumps(scripts) +

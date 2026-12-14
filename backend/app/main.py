@@ -14,6 +14,8 @@ from app.core.config import get_settings
 from app.core.protection import ProtectionMiddleware, SecurityHeadersMiddleware
 from app.db.session import engine
 from app.features.locations.loader import ensure_directory_loaded
+from app.features.offers.maintenance import run_offer_cleanup
+from app.features.offers.share import router as offer_share_router
 from app.features.router import feature_router
 
 settings = get_settings()
@@ -52,10 +54,13 @@ app.include_router(feature_router, prefix=settings.api_prefix)
 async def load_reference_data() -> None:
     # Runs in the background so the server starts answering immediately.
     asyncio.get_running_loop().create_task(ensure_directory_loaded(engine))
+    # Removes ended offer posters and abandoned checkouts every hour.
+    asyncio.get_running_loop().create_task(run_offer_cleanup())
 
 admin_page = Path(__file__).resolve().parents[1] / "admin" / "index.html"
 marketing_leads_page = Path(__file__).resolve().parents[1] / "admin" / "marketing-leads.html"
 matrimony_page = Path(__file__).resolve().parents[1] / "admin" / "matrimony.html"
+offers_page = Path(__file__).resolve().parents[1] / "admin" / "offers.html"
 admin_basic = HTTPBasic(realm="RightConnect admin")
 
 
@@ -87,6 +92,11 @@ if settings.admin_path.startswith("/") and len(settings.admin_path) > 1 and sett
     async def matrimony_console() -> FileResponse:
         return FileResponse(matrimony_page, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
 
+    # Oor Offers moderation (reports, dislikes, hide/restore), behind the same Basic auth.
+    @app.get(f"{settings.admin_path.rstrip('/')}/offers", include_in_schema=False, dependencies=[Depends(_require_admin_basic)])
+    async def offers_console() -> FileResponse:
+        return FileResponse(offers_page, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
+
 
 @app.get("/.well-known/assetlinks.json", include_in_schema=False)
 async def android_asset_links() -> list[dict]:
@@ -104,6 +114,9 @@ async def android_asset_links() -> list[dict]:
         }
     ]
 
+
+# Short offer/shop share links with WhatsApp preview tags; must be added before the static mount.
+app.include_router(offer_share_router)
 
 frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
 app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

@@ -47,7 +47,7 @@
     .journey span { color:#c2cfe1; font-size:14px; }
     .section { padding-block:52px; border-top:1px solid var(--line); }
     .section-intro { max-width:660px; color:var(--muted); }
-    .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:26px; }
+    .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:18px; margin-top:26px; }
     .card { padding:26px; border:1px solid var(--line); border-radius:16px; background:white; }
     .card p { color:var(--muted); }
     .card a { font-weight:750; }
@@ -86,6 +86,7 @@
     <div class="wrap header-inner">
       <a class="brand" href="/"><img src="/assets/rightconnect-mark.svg" width="36" height="36" alt="">RightConnect</a>
       <nav aria-label="Main navigation">
+        <a href="/pages/offers.html">Local offers</a>
         <a href="#services">Our services</a>
         <a href="#get-app">Get the app</a>
         <a href="/pages/auth.html#sign-in">Sign in</a>
@@ -132,6 +133,12 @@
           <h3>Make your expertise discoverable</h3>
           <p>Create your account, add an expert or company profile, and manage customer enquiries in your workspace.</p>
           <a href="/pages/auth.html">Join RightConnect &rarr;</a>
+        </article>
+        <article class="card">
+          <span class="card-label">Oor Offers</span>
+          <h3>Today's offers in your town</h3>
+          <p>See discounts, coupons and menu cards from local shops near your PIN code. Shop owners can post offer posters.</p>
+          <a href="/pages/offers.html">See local offers &rarr;</a>
         </article>
         <article class="card">
           <span class="card-label">Online services</span>
