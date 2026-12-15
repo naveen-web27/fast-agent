@@ -14,7 +14,7 @@
   const STRINGS = {
     en: {
       skip: 'Skip to content', brand: 'Oor Offers', viewOffer: 'View offer →', login: 'Sign in', logout: 'Sign out',
-      navOffers: 'Offers', navVideos: 'Videos', navShops: 'Shops & menus', navBusiness: 'For shop owners',
+      navOffers: 'Offers', navVideos: 'Videos', navShops: 'Shops & menus', navBusiness: 'Shop owners', tabLive: '🟢 Live now', stLive: 'Live now', stCrowded: 'Crowded now', stEnding: 'Ending soon — hurry', stStarts: 'Starts {t}', stClosed: 'Closed · back tomorrow {t}', stClosedDay: 'Closed for today', stOut: 'Out of stock today', stOutBack: 'Out of stock · back tomorrow {t}', hoursAllDay: 'Open all day', hoursRange: '{a} – {b}', todayLabel: 'Today:', setLive: '🟢 Live', setOut: '❌ Out of stock', setCrowded: '👥 Crowded', setEnding: '⏳ Ending soon', setStarts: '⏰ Starts at…', startsTitle: 'When does this offer go live today?', startsHelp: 'Shown as “Starts …” until then. Resets automatically tomorrow.', startsIn: 'In {n} h', startsAtLabel: 'Or pick a time (India time)', todayReset: 'Today’s status resets automatically tomorrow.', hoursLabel: 'Offer time (India time)', allDay: 'All day', setHours: 'Set hours', hoursPreset: '12 PM – 10 PM', opensAt: 'Opens', closesAt: 'Closes', statusSaved: 'Status updated ✓', endsSoonFlag: 'Ends today', endsIn: 'Ends in', swipe: '← Swipe for more offers →', liveCount: '{n} live offers', nearLabel: 'Near {p}', locPromptText: '📍 Choose your area to see offers from shops near you first.', locPromptBtn: 'Set my area', nightMode: 'Night mode', lightMode: 'Light mode',
       kicker: "Today's offers in your town", heroSmall: 'Deals from shops near you',
       heroText: 'Discounts, coupons and new offers from local shops — no login needed to browse.',
       searchHint: 'Search shops and offers', shopSearchHint: 'Search shop name', more: 'Show more',
@@ -75,9 +75,11 @@
       fest_diwali: 'Diwali', fest_christmas: 'Christmas', fest_ramzan: 'Ramzan', fest_new_year: 'New Year', fest_other: 'Festival',
     },
   };
+  const CATEGORY_ICONS = { food: '🍛', bakery: '🍰', grocery: '🛒', textiles: '🧵', fashion: '👟', jewellery: '💍', mobile: '📱', electronics: '📺', home: '🏠', beauty: '💇', health: '💊', education: '📚', auto: '🚗', hardware: '🔧', services: '🛠️', other: '✨' };
+  const THEME_KEY = 'oor-offers-theme';
   const CATEGORIES = ['food', 'bakery', 'grocery', 'textiles', 'fashion', 'jewellery', 'mobile', 'electronics', 'home', 'beauty', 'health', 'education', 'auto', 'hardware', 'services', 'other'];
   const FESTIVALS = ['pongal', 'tamil_new_year', 'aadi', 'vinayagar', 'ayudha_pooja', 'diwali', 'christmas', 'ramzan', 'new_year', 'other'];
-  const TABS = [['trending', 'tabTrending'], ['new', 'tabNew'], ['ending', 'tabEnding'], ['liked', 'tabLiked'], ['festival', 'tabFestival']];
+  const TABS = [['trending', 'tabTrending'], ['live', 'tabLive'], ['new', 'tabNew'], ['ending', 'tabEnding'], ['liked', 'tabLiked'], ['festival', 'tabFestival']];
 
   const state = {
     lang: 'en',
@@ -113,6 +115,33 @@
     const days = Math.ceil(ms / 86_400_000);
     return days <= 7 ? t('endsDays', { n: days }) : t('endsOn', { d: fmtDate(value) });
   }
+  const endsWithinDay = (offer) => { const left = new Date(offer.ends_at).getTime() - Date.now(); return left > 0 && left <= 86_400_000; };
+  function countdownText(value) {
+    const left = Math.max(0, new Date(value).getTime() - Date.now());
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(Math.floor(left / 3_600_000))}:${pad(Math.floor(left / 60_000) % 60)}:${pad(Math.floor(left / 1000) % 60)}`;
+  }
+  function fmtTime(value) {
+    const match = /^(\d{2}):(\d{2})/.exec(value || '');
+    if (!match) return '';
+    const hour = Number(match[1]);
+    return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? 'AM' : 'PM'}`;
+  }
+  const CLOSED_STATES = ['starts_at', 'closed', 'out_of_stock'];
+  const STATE_ICONS = { live: '', crowded: '👥', ending_soon: '⏳', starts_at: '⏰', closed: '🌙', out_of_stock: '❌' };
+  function stateText(offer) {
+    const at = fmtTime(offer.live_time);
+    switch (offer.live_state) {
+      case 'crowded': return t('stCrowded');
+      case 'ending_soon': return t('stEnding');
+      case 'starts_at': return t('stStarts', { t: at });
+      case 'closed': return at ? t('stClosed', { t: at }) : t('stClosedDay');
+      case 'out_of_stock': return at ? t('stOutBack', { t: at }) : t('stOut');
+      default: return t('stLive');
+    }
+  }
+  const stateHtml = (offer) => `<span class="state ${esc(offer.live_state || 'live')}">${STATE_ICONS[offer.live_state] ? `${STATE_ICONS[offer.live_state]} ` : ''}${esc(stateText(offer))}</span>`;
+  const hoursText = (offer) => (offer.open_time && offer.close_time ? t('hoursRange', { a: fmtTime(offer.open_time), b: fmtTime(offer.close_time) }) : t('hoursAllDay'));
   const isFresh = (offer) => Date.now() - new Date(offer.starts_at).getTime() < 48 * 3_600_000;
   const initial = (name) => esc((String(name || '?').trim()[0] || '?').toUpperCase());
   function toast(message, bad = false) {
@@ -271,8 +300,8 @@
   // ---------- feed ----------
   function renderFilters() {
     $('#tabs').innerHTML = TABS.map(([key, label]) => `<button type="button" data-tab="${key}" aria-pressed="${state.tab === key}">${esc(t(label))}</button>`).join('');
-    const chips = (current) => [`<button type="button" data-cat="" aria-pressed="${!current}">${esc(t('all'))}</button>`,
-      ...CATEGORIES.map((key) => `<button type="button" data-cat="${key}" aria-pressed="${current === key}">${esc(t(`cat_${key}`))}</button>`)].join('');
+    const chips = (current) => [`<button type="button" data-cat="" aria-pressed="${!current}">🌟 ${esc(t('all'))}</button>`,
+      ...CATEGORIES.map((key) => `<button type="button" data-cat="${key}" aria-pressed="${current === key}">${CATEGORY_ICONS[key]} ${esc(t(`cat_${key}`))}</button>`)].join('');
     $('#chips').innerHTML = chips(state.category);
     $('#shop-chips').innerHTML = chips(state.shopCategory);
   }
@@ -298,7 +327,7 @@
       if (reset) $('#grid').innerHTML = '';
       await appendCards(data.results, start);
       if (state.session) { await loadVotes(data.results.map((offer) => offer.id)); refreshVoteButtons(); }
-      if (reset && state.tab === 'trending' && !state.category && !state.q) renderSpotlight(data.results);
+      if (reset && state.tab === 'trending' && !state.category && !state.q) { renderSpotlight(data.results); renderHeroStats(data.total); }
       if (!state.offers.length) renderEmptyFeed();
       state.page += 1;
     } catch (problem) {
@@ -315,17 +344,17 @@
   function cardHtml(offer) {
     const shop = offer.shop;
     const flags = [offer.boosted ? `<span class="flag boost">${esc(t('boosted'))}</span>` : '',
-      isFresh(offer) ? `<span class="flag new">${esc(t('fresh'))}</span>` : '',
+      endsWithinDay(offer) ? `<span class="flag urgent">${esc(t('endsSoonFlag'))}</span>` : isFresh(offer) ? `<span class="flag new">${esc(t('fresh'))}</span>` : '',
       offer.video_url ? `<span class="flag video">▶ ${esc(t('video'))}</span>` : '',
       offer.festival ? `<span class="flag">${esc(t(`fest_${offer.festival}`))}</span>` : ''].join('');
     const vote = state.votes[offer.id] || 0;
-    return `<article class="card" data-id="${esc(offer.id)}">
+    return `<article class="card${CLOSED_STATES.includes(offer.live_state) ? ' dim' : ''}" data-id="${esc(offer.id)}">
       <button class="poster" type="button" data-open="${esc(offer.id)}" aria-label="${esc(offer.title)}">
         <img src="${esc(safeUrl(offer.thumb_url))}" alt="" loading="lazy" decoding="async">
         <span class="shine"></span>
         ${offer.discount_label ? `<span class="badge">${esc(offer.discount_label)}</span>` : ''}
         <span class="flags">${flags}</span>
-        <span class="over"><h3>${esc(offer.title)}</h3><div class="ends">⏳ ${esc(endsText(offer.ends_at))}</div></span>
+        <span class="over">${stateHtml(offer)}<h3>${esc(offer.title)}</h3><div class="ends">🕛 ${esc(hoursText(offer))} · ⏳ ${esc(endsText(offer.ends_at))}</div></span>
       </button>
       <div class="meta">
         <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
@@ -412,7 +441,7 @@
         </div>
         <div class="art"><img src="${esc(safeUrl(index === 0 ? offer.poster_url : offer.thumb_url))}" alt="" ${index ? 'loading="lazy"' : ''}></div>
       </div>`).join('')
-      + (picks.length > 1 ? `<button class="spot-nav prev" type="button" data-spot="-1" aria-label="Previous">‹</button><button class="spot-nav next" type="button" data-spot="1" aria-label="Next">›</button>
+      + (picks.length > 1 ? `<div class="spot-progress"></div><button class="spot-nav prev" type="button" data-spot="-1" aria-label="Previous">‹</button><button class="spot-nav next" type="button" data-spot="1" aria-label="Next">›</button>
         <div class="dots">${picks.map((_, index) => `<button type="button" data-dot="${index}" class="${index === 0 ? 'on' : ''}" aria-label="${index + 1}"></button>`).join('')}</div>` : '');
     let current = 0;
     const go = (index) => {
@@ -438,7 +467,17 @@
       touchX = null;
       if (Math.abs(moved) > 40) { go(current + (moved < 0 ? 1 : -1)); restart(); }
     };
-    const restart = () => { clearInterval(state.spotTimer); if (picks.length > 1) state.spotTimer = setInterval(() => { if (!document.hidden) go(current + 1); }, 6000); };
+    const progress = () => {
+      const bar = $('.spot-progress', spot);
+      if (!bar) return;
+      bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run');
+    };
+    const restart = () => {
+      clearInterval(state.spotTimer);
+      if (picks.length < 2) return;
+      progress();
+      state.spotTimer = setInterval(() => { if (!document.hidden) { go(current + 1); progress(); } }, 6000);
+    };
     restart();
   }
 
@@ -598,13 +637,15 @@
     node.innerHTML = `<div class="stage"><div class="backdrop" style="background-image:url('${esc(safeUrl(offer.thumb_url))}')"></div>
         <button class="close" type="button" data-viewer-close aria-label="${esc(t('close'))}">✕</button>
         ${list.length > 1 ? `<button class="nav prev" type="button" data-step="-1" aria-label="Previous">‹</button><button class="nav next" type="button" data-step="1" aria-label="Next">›</button>` : ''}
-        <img src="${esc(safeUrl(offer.poster_url))}" alt="${esc(offer.title)}"></div>
+        <img src="${esc(safeUrl(offer.poster_url))}" alt="${esc(offer.title)}">${list.length > 1 ? `<span class="swipe-hint">${esc(t('swipe'))}</span>` : ''}</div>
       <aside>
         ${offer.discount_label ? `<span class="disc">${esc(offer.discount_label)}</span>` : ''}
         ${offer.festival ? ` <span class="flag" style="display:inline-block;vertical-align:middle">🎉 ${esc(t(`fest_${offer.festival}`))}</span>` : ''}
         <h2>${esc(offer.title)}</h2>
         ${offer.details ? `<div class="details">${esc(offer.details)}</div>` : ''}
+        <div class="viewer-state">${stateHtml(offer)}<span class="when">🕛 ${esc(hoursText(offer))}</span></div>
         <div class="when">⏳ ${esc(endsText(offer.ends_at))} · ${esc(fmtDate(offer.ends_at))}</div>
+        ${endsWithinDay(offer) ? `<div class="countdown" role="timer">⏱ ${esc(t('endsIn'))} <span data-countdown="${esc(offer.ends_at)}">${esc(countdownText(offer.ends_at))}</span></div>` : ''}
         ${offer.coupon_code ? `<button class="coupon" type="button" data-coupon="${esc(offer.coupon_code)}"><span><small>${esc(t('coupon'))}</small><strong>${esc(offer.coupon_code)}</strong></span><span>📋</span></button>` : ''}
         <div class="actions">
           ${safeUrl(offer.order_url) ? `<a class="pill-btn glow" href="${esc(safeUrl(offer.order_url))}" target="_blank" rel="noopener nofollow" data-order>🛒 ${esc(t('orderOnline'))}</a>` : ''}
@@ -625,6 +666,15 @@
       </aside>`;
     $('[data-order]', node)?.addEventListener('click', () => track('click', [offer.id]));
     $('[data-viewer-close]', node).focus();
+    const stage = $('.stage', node);
+    let startX = null;
+    stage.addEventListener('touchstart', (event) => { startX = event.touches[0].clientX; }, { passive: true });
+    stage.addEventListener('touchend', (event) => {
+      if (startX === null) return;
+      const moved = event.changedTouches[0].clientX - startX;
+      startX = null;
+      if (Math.abs(moved) > 50) stepViewer(moved < 0 ? 1 : -1);
+    });
   }
   function viewerKeys(event) {
     if ($('.scrim')) return;
@@ -843,6 +893,12 @@
         : `<p class="locked-note">${esc(t('menuLocked'))}</p>`}
     </section>`;
   }
+  // Which "today" button is pressed: the owner's status if set today, else Live.
+  function todayPressed(offer, value) {
+    const owner = ['out_of_stock', 'crowded', 'ending_soon'].includes(offer.live_state) ? offer.live_state
+      : offer.live_state === 'starts_at' && offer.live_time && offer.live_time !== offer.open_time ? 'starts_at' : 'live';
+    return owner === value;
+  }
   function ownerOfferHtml(shop, offer) {
     const ended = new Date(offer.ends_at).getTime() <= Date.now();
     const status = offer.status === 'hidden' ? 'hidden' : ended ? 'ended' : 'live';
@@ -854,6 +910,10 @@
         <span class="nums">${esc(status === 'live' ? endsText(offer.ends_at) : fmtDate(offer.ends_at))}${boostedUntil ? ` · 🚀 ${esc(t('boostedUntil', { d: fmtDate(boostedUntil) }))}` : ''}</span>
         ${offer.hidden_reason ? `<div class="nums" style="color:#ffb3be">${esc(offer.hidden_reason)}</div>` : ''}
         <div class="nums">👁 ${offer.view_count} · ❤ ${offer.like_count} · ↗ ${offer.share_count} · 👆 ${offer.click_count}</div>
+        ${status === 'live' ? `<div class="today-row"><span class="nums">🕛 ${esc(hoursText(offer))} · ${t('todayLabel')}</span> ${stateHtml(offer)}</div>
+        <div class="today-btns" role="group" aria-label="${esc(t('todayLabel'))}">${[['live', 'setLive'], ['out_of_stock', 'setOut'], ['crowded', 'setCrowded'], ['ending_soon', 'setEnding'], ['starts_at', 'setStarts']]
+          .map(([value, label]) => `<button type="button" class="${todayPressed(offer, value) ? 'on' : ''}" aria-pressed="${todayPressed(offer, value)}" data-today="${value}" data-offer-id="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">${esc(t(label))}</button>`).join('')}</div>
+        <div class="nums">${esc(t('todayReset'))}</div>` : ''}
         <div class="actions">
           ${status === 'live' ? `<button class="pill-btn small" type="button" data-edit-offer="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">✎ ${esc(t('edit'))}</button>
             <button class="pill-btn small" type="button" data-boost="${esc(offer.id)}" data-shop-id="${esc(shop.id)}" ${config.available ? '' : 'disabled'}>${esc(t('boost', { p: rupees(config.boost_amount_paise) }))}</button>
@@ -1005,6 +1065,16 @@
         ${FESTIVALS.map((key) => `<option value="${key}" ${offer?.festival === key ? 'selected' : ''}>${esc(t(`fest_${key}`))}</option>`).join('')}</select></div>
         <div class="field"><label for="offer-ends">${esc(t('endsOnLabel'))}</label><input id="offer-ends" name="ends_on" type="date" min="${isoDay(new Date())}" ${maxDay ? `max="${esc(maxDay)}"` : ''} value="${offer ? esc(isoDay(new Date(offer.ends_at))) : ''}">
         <small>${esc(t('endsHelp', { x: config.default_days, d: maxDay ? fmtDate(maxDay) : '—' }))}</small></div></div>
+      <fieldset class="field hours-field"><legend>${esc(t('hoursLabel'))}</legend>
+        <div class="hours-mode">
+          <label><input type="radio" name="hours_mode" value="all" ${offer?.open_time ? '' : 'checked'}> ${esc(t('allDay'))}</label>
+          <label><input type="radio" name="hours_mode" value="set" ${offer?.open_time ? 'checked' : ''}> ${esc(t('setHours'))}</label>
+          <button type="button" class="pill-btn small" data-hours-preset>${esc(t('hoursPreset'))}</button>
+        </div>
+        <div class="row2 hours-inputs" ${offer?.open_time ? '' : 'hidden'}>
+          <div class="field"><label for="offer-open">${esc(t('opensAt'))}</label><input id="offer-open" name="open_time" type="time" step="900" value="${esc(offer?.open_time || '12:00')}"></div>
+          <div class="field"><label for="offer-close">${esc(t('closesAt'))}</label><input id="offer-close" name="close_time" type="time" step="900" value="${esc(offer?.close_time || '22:00')}"></div>
+        </div></fieldset>
       <p class="error" hidden></p>
       <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(offer ? t('save') : t('publish'))}</button></div></form>`);
     const form = $('form', sheet);
@@ -1034,6 +1104,8 @@
         title: form.title.value.trim(), discount_label: form.discount_label.value.trim(), details: form.details.value.trim(),
         coupon_code: form.coupon_code.value.trim() || null, order_url: form.order_url.value.trim() || null,
         video_url: form.video_url.value.trim() || null, festival: form.festival.value || null, ends_on: form.ends_on.value || null,
+        open_time: form.hours_mode.value === 'set' ? form.open_time.value || null : null,
+        close_time: form.hours_mode.value === 'set' ? form.close_time.value || null : null,
         ...(offer ? {} : images),
       };
       const submit = $('button[type=submit]', form);
@@ -1068,6 +1140,31 @@
       replaceShop(await api(`/offers/owner/shops/${shopId}/menu/pdf`, { method: 'POST', auth: true, raw: file, contentType: 'application/pdf' }));
       toast(t('saved'));
     } catch (problem) { toast(errorText(problem), true); }
+  }
+
+  // ---------- today's status ----------
+  async function sendToday(offerId, body) {
+    replaceShop(await api(`/offers/owner/offers/${offerId}/today`, { method: 'PUT', auth: true, body }));
+    state.offers = [];
+    toast(t('statusSaved'));
+  }
+  function setToday(offerId, status) {
+    if (status !== 'starts_at') {
+      sendToday(offerId, { status }).catch((problem) => toast(errorText(problem), true));
+      return;
+    }
+    const sheet = openSheet(`<form><h2>${esc(t('startsTitle'))}</h2><p>${esc(t('startsHelp'))}</p>
+      <div class="actions" style="justify-content:flex-start">${[1, 2, 3].map((n) => `<button type="button" class="pill-btn" data-in="${n * 60}">${esc(t('startsIn', { n }))}</button>`).join('')}</div>
+      <div class="field"><label for="starts-at">${esc(t('startsAtLabel'))}</label><input id="starts-at" name="at" type="time" step="900" required></div>
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(t('save'))}</button></div></form>`);
+    const form = $('form', sheet);
+    const fail = (problem) => { const box = $('.error', form); box.textContent = errorText(problem); box.hidden = false; };
+    const send = async (body) => {
+      try { await sendToday(offerId, { status: 'starts_at', ...body }); sheet.closeSheet(); } catch (problem) { fail(problem); }
+    };
+    $$('[data-in]', form).forEach((button) => button.addEventListener('click', () => send({ in_minutes: Number(button.dataset.in) })));
+    form.addEventListener('submit', (event) => { event.preventDefault(); if (form.at.value) send({ at: form.at.value }); });
   }
 
   // ---------- payments ----------
@@ -1146,6 +1243,13 @@
     else if (data.editOffer) { const shop = ownerShop(data.shopId); offerForm(shop, shop.offers.find((offer) => offer.id === data.editOffer)); }
     else if (data.buy) buy(data.buy);
     else if (data.boost) buy(data.shopId, 'boost', data.boost);
+    else if (data.today) setToday(data.offerId, data.today);
+    else if ('hoursPreset' in data) {
+      const form = target.closest('form');
+      form.querySelector('[name=hours_mode][value=set]').checked = true;
+      form.open_time.value = '12:00'; form.close_time.value = '22:00';
+      form.querySelector('.hours-inputs').hidden = false;
+    }
     else if (data.relaunch) ownerAction(() => api(`/offers/owner/offers/${data.relaunch}/relaunch`, { method: 'POST', auth: true, body: {} }));
     else if (data.delOffer) { if (confirm(t('confirmDelete'))) ownerAction(() => api(`/offers/owner/offers/${data.delOffer}`, { method: 'DELETE', auth: true })); }
     else if (data.delMenu) ownerAction(() => api(`/offers/owner/menu/${data.delMenu}`, { method: 'DELETE', auth: true }));
@@ -1155,6 +1259,7 @@
   });
   document.addEventListener('change', (event) => {
     const input = event.target;
+    if (input.name === 'hours_mode') input.closest('form').querySelector('.hours-inputs').hidden = input.value !== 'set';
     if (input.dataset.menuImage && input.files.length) uploadMenuImages(input.dataset.menuImage, Array.from(input.files).slice(0, 6));
     if (input.dataset.menuPdf && input.files[0]) uploadMenuPdf(input.dataset.menuPdf, input.files[0]);
     if (input.dataset.menuImage || input.dataset.menuPdf) input.value = '';
@@ -1176,20 +1281,59 @@
   $('#logout').addEventListener('click', async () => { if (state.client) await state.client.auth.signOut(); await applySession(null); });
   window.addEventListener('popstate', route);
 
+  // ---------- theme, hero stats, area prompt, back to top, countdowns ----------
+  function applyTheme(theme) {
+    const night = theme === 'night';
+    document.documentElement.dataset.theme = night ? 'night' : 'light';
+    $('#theme-color').content = night ? '#07070c' : '#088a82';
+    const button = $('#theme');
+    button.textContent = night ? '☀️' : '🌙';
+    button.setAttribute('aria-pressed', String(night));
+    button.setAttribute('aria-label', night ? t('lightMode') : t('nightMode'));
+    button.title = button.getAttribute('aria-label');
+  }
+  $('#theme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'night' ? 'light' : 'night';
+    try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* Private mode: theme lasts for this visit. */ }
+    applyTheme(next);
+  });
+  function renderHeroStats(total) {
+    const box = $('#hero-stats');
+    const area = placeLabel();
+    box.innerHTML = `<span>🔥 ${esc(t('liveCount', { n: '@N@' })).replace('@N@', `<b>${Number(total) || 0}</b>`)}</span>${area ? `<span>📍 ${esc(t('nearLabel', { p: area }))}</span>` : ''}`;
+    box.hidden = false;
+  }
+  let locationChip = null;
+  function renderLocPrompt() {
+    const slot = $('#loc-prompt');
+    slot.innerHTML = place() || !locationChip ? '' : `<div class="loc-prompt"><span>${esc(t('locPromptText'))}</span>
+      <button class="pill-btn small glow" type="button" data-open-location>${esc(t('locPromptBtn'))}</button></div>`;
+    $('[data-open-location]', slot)?.addEventListener('click', () => locationChip.open());
+  }
+  const toTop = $('#to-top');
+  window.addEventListener('scroll', () => { toTop.classList.toggle('show', window.scrollY > 900); }, { passive: true });
+  toTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  setInterval(() => {
+    $$('[data-countdown]').forEach((node) => { node.textContent = countdownText(node.dataset.countdown); });
+  }, 1000);
+
   // ---------- start ----------
   applyLanguage();
+  applyTheme(document.documentElement.dataset.theme);
   renderFilters();
   if (window.RCLocation) {
-    window.RCLocation.mountChip($('#loc-slot'), {
+    locationChip = window.RCLocation.mountChip($('#loc-slot'), {
       getAccount: () => null,
       onChange: async () => {
         stripCache = { key: null, videos: [] };
         state.offers = []; state.shops = []; state.videos = [];
+        renderLocPrompt();
         if (state.view === 'shop' && state.shop) return;
         showView(state.view, { push: false });
       },
     });
   }
+  renderLocPrompt();
   const returnTo = sessionStorage.getItem(RETURN_KEY);
   if (returnTo !== null) {
     sessionStorage.removeItem(RETURN_KEY);

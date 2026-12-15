@@ -25,7 +25,7 @@ flowchart LR
 
 | Page | Who | What |
 |---|---|---|
-| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips and search. Nearest PIN code first using the shared location chip. A video-showcase strip appears after every 8 posters. **Videos**: nearby video showcases. English only. |
+| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips and search. Nearest PIN code first using the shared location chip. A video-showcase strip appears after every 8 posters. **Videos**: nearby video showcases. English only. Light RightConnect green & white theme by default; the 🌙 button switches to a dark gold/pink Night theme (remembered per device). Phones get a bottom tab bar; offers ending within 24 hours show an "Ends today" badge and a live countdown; swipe between offers in the viewer. |
 | `/pages/offers.html?o=<code>` / `/o/<code>` | Everyone | Offer viewer. `/o/<code>` is the share link: it carries WhatsApp/Facebook preview tags (poster thumbnail) and forwards to the page. |
 | `/pages/offers.html?view=shops` | Everyone | **Shops & menus** directory. Shops with a running plan come first, then nearest. Shops whose plan has expired stay listed (menu still visible) but move to the end. |
 | `/pages/offers.html?shop=<code>` / `/s/<code>` | Everyone | Shop page: Call, WhatsApp (pre-filled message), Google Maps, Order online, Share. Tabs: Offers, Menu card, Videos (from a linked RightConnect profile). |
@@ -38,6 +38,11 @@ flowchart LR
 - **Offer length:** default `OFFER_DEFAULT_DAYS` (15). The owner can pick an end date up to `OFFER_MAX_DAYS` (30) after the start, never past the pack's end. It ends at 23:59 India time on that date.
 - **Ended posters** disappear from the public feed at once. They stay on the owner's dashboard for 7 days (stats and **Run again**) and are then deleted by an hourly cleanup. Hidden posters are kept for 30 days for admin review.
 - **Menu card:** free after the shop's first paid pack. Up to 6 images (compressed in the browser to ≤300 KB each) or one PDF (≤1 MB; a new PDF replaces the old one). Stays visible after the plan expires.
+- **Daily hours and today's status (migration 039):**
+  - Each offer is **live all day** by default. Owners can set daily hours in India time (for example 12 PM–10 PM, one tap). Cards then show "Starts 12:00 PM" before opening, "Live now" during, and "Closed · back tomorrow 12:00 PM" after.
+  - From the dashboard an owner can set today's status: 🟢 Live, ❌ Out of stock, 👥 Crowded, ⏳ Ending soon, or ⏰ Starts at a time / in 1–3 hours (`PUT /owner/offers/{id}/today`).
+  - The status is stored with today's India date and is ignored on any other date, so it resets by itself the next day (no scheduled job).
+  - Cards and the viewer show the state. Out-of-stock and closed posters are greyed out. Within each area, open-now offers sort first. The **🟢 Live now** tab shows only offers open right now.
 - **Boost:** `RAZORPAY_OFFER_BOOST_AMOUNT_PAISE` (₹49) for `OFFER_BOOST_DAYS` (3) on one running offer. A boosted offer sorts first among offers equally near the viewer. Boosts stack.
 - **Likes:** one vote per Google account per offer: like (1), dislike (-1) or clear. Only the like count is public. **Trending** sums likes from the last 72 hours, each weighted `1 / (1 + age_in_days)`. **Most liked** uses the total.
 - **Optional mobile number:** after sign-in, visitors see a skippable banner to add a mobile number (`offer_members`).
@@ -58,7 +63,7 @@ flowchart LR
 | `POST /events` · `POST /shops/{code}/events` | – | View/share/click and view/call/whatsapp/maps/share counters |
 | `GET /votes?ids=` · `PUT /{id}/vote` · `POST /{id}/report` · `PUT /member` | Google | My votes · vote · report · optional mobile number |
 | `GET /owner` · `POST/PUT /owner/shops[/{id}]` | Google | Dashboard · shop |
-| `POST /owner/shops/{id}/offers` · `PUT/DELETE /owner/offers/{id}` · `POST /owner/offers/{id}/relaunch` | Google | Posters |
+| `POST /owner/shops/{id}/offers` · `PUT/DELETE /owner/offers/{id}` · `POST /owner/offers/{id}/relaunch` · `PUT /owner/offers/{id}/today` | Google | Posters, daily hours (`open_time`/`close_time`) and today's status |
 | `POST /owner/shops/{id}/menu` (base64 image) · `POST /owner/shops/{id}/menu/pdf` (raw PDF body) · `DELETE /owner/menu/{id}` | Google | Menu card |
 | `POST /owner/packs/order` · `POST /owner/packs/verify` | Google | Razorpay Standard Checkout. The `order.paid` webhook (`notes.rightconnect_offer_pack_id`) activates packs if the browser closes. |
 | `/api/v1/admin/offers` (`GET`, `GET /summary`, `GET /{id}/poster`, `GET /{id}/reports`, `POST /{id}/status`, `POST /shops/{id}/status`) | Platform admin | Moderation |
@@ -74,7 +79,7 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 
   - `moderation.py`: optional poster check.
   - `share.py`: `/o/`, `/s/` preview pages.
   - `maintenance.py`: hourly cleanup.
-- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migration: [`db/migrations/038_local_offers.sql`](../../db/migrations/038_local_offers.sql) (also in `db/schema.sql`).
+- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql) and [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) (both in `db/schema.sql`).
 - Frontend: [`frontend/pages/offers.html`](../../frontend/pages/offers.html) and [`frontend/assets/offers.js`](../../frontend/assets/offers.js). Admin: [`backend/admin/offers.html`](../../backend/admin/offers.html).
 - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_offers.py' -v`. These are standard-library only and cover the rules, the rate limits, and migration/schema/ORM agreement.
 

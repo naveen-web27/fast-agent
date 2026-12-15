@@ -237,3 +237,70 @@ def vote_change(previous: int | None, new: int) -> tuple[int, int]:
     likes = (new == 1) - (previous == 1)
     dislikes = (new == -1) - (previous == -1)
     return likes, dislikes
+
+
+# ---------- daily hours and today's status (India time) ----------
+
+TODAY_STATUSES = ("out_of_stock", "crowded", "ending_soon", "starts_at")
+# What visitors see. 'live', 'crowded' and 'ending_soon' are open now; the rest are not.
+LIVE_STATES = ("live", "crowded", "ending_soon", "starts_at", "closed", "out_of_stock")
+OPEN_STATES = ("live", "crowded", "ending_soon")
+MIN_START_DELAY_MINUTES, MAX_START_DELAY_MINUTES = 5, 12 * 60
+
+
+def india_now(now: datetime) -> tuple[date, time]:
+    local = now.astimezone(IST)
+    return local.date(), local.time().replace(tzinfo=None)
+
+
+def daily_hours(open_time: time | None, close_time: time | None) -> tuple[time | None, time | None]:
+    """Both empty = live all day; otherwise both are needed and the offer must close after it opens (same day)."""
+    if open_time is None and close_time is None:
+        return None, None
+    if open_time is None or close_time is None:
+        raise RuleError("Set both the opening and the closing time, or leave both empty for all day.")
+    open_time, close_time = open_time.replace(second=0, microsecond=0), close_time.replace(second=0, microsecond=0)
+    if close_time <= open_time:
+        raise RuleError("The closing time must be later than the opening time (same day).")
+    return open_time, close_time
+
+
+def live_state(now: datetime, open_time: time | None, close_time: time | None, status: str | None,
+               status_date: date | None, starts_at: time | None) -> tuple[str, time | None]:
+    """(state, time to show). Owner statuses count only on the India date they were set, so they reset next day.
+
+    starts_at / closed come with the time the offer opens (today / tomorrow)."""
+    today, clock = india_now(now)
+    override = status if status_date == today else None
+    if override == "out_of_stock":
+        return "out_of_stock", open_time
+    if override == "starts_at" and starts_at and clock < starts_at:
+        return "starts_at", starts_at
+    if open_time and close_time:
+        if clock < open_time:
+            return "starts_at", open_time
+        if clock >= close_time:
+            return "closed", open_time
+    if override in ("crowded", "ending_soon"):
+        return override, None
+    return "live", None
+
+
+def start_time(now: datetime, at: time | None, in_minutes: int | None, close_time: time | None) -> time:
+    """Today's 'going live at' time from a clock time or a delay; must be later today and before closing."""
+    today, clock = india_now(now)
+    if in_minutes is not None:
+        if not MIN_START_DELAY_MINUTES <= in_minutes <= MAX_START_DELAY_MINUTES:
+            raise RuleError("Choose a start between 5 minutes and 12 hours from now.")
+        target = (datetime.combine(today, clock) + timedelta(minutes=in_minutes))
+        if target.date() != today:
+            raise RuleError("The start time must be today. Set it again tomorrow.")
+        at = target.time()
+    if at is None:
+        raise RuleError("Choose when the offer goes live.")
+    at = at.replace(second=0, microsecond=0)
+    if at <= clock:
+        raise RuleError("The start time has already passed today.")
+    if close_time and at >= close_time:
+        raise RuleError("The start time must be before today's closing time.")
+    return at

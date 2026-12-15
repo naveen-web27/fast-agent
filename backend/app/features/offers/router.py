@@ -13,7 +13,7 @@ from app.features.offers import payments, rules, service
 from app.features.offers.moderation import PosterRejected
 from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, AdminSummary, Category, EventInput, MemberInput,
                                          OfferCreate, OfferDetail, OfferPage, OfferText, OwnerDashboard, OwnerShop,
-                                         PackOrderInput, PaymentProof, Pricing, RelaunchInput, ReportInput, ShopDetail,
+                                         PackOrderInput, PaymentProof, Pricing, RelaunchInput, ReportInput, ShopDetail, TodayStatusInput,
                                          ShopEventInput, ShopInput, ShopPage, Tab, VoteInput, MenuImageInput)
 from app.models.user import User
 from app.security.dependencies import get_current_auth_user_id
@@ -178,6 +178,14 @@ async def add_offer(shop_id: UUID, payload: OfferCreate, user: UUID = Depends(ge
 async def edit_offer(offer_id: UUID, payload: OfferText, user: UUID = Depends(get_current_auth_user_id),
                      session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.update_offer(session, settings, user, offer_id, payload))
+
+
+@router.put("/owner/offers/{offer_id}/today", response_model=OwnerShop)
+async def today_status(offer_id: UUID, payload: TodayStatusInput, user: UUID = Depends(get_current_auth_user_id),
+                       session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Today's status (India date): live, out_of_stock, crowded, ending_soon or starts_at (with `at` or `in_minutes`).
+    It resets by itself the next day."""
+    return await _run(service.set_today_status(session, settings, user, offer_id, payload.status, payload.at, payload.in_minutes))
 
 
 @router.post("/owner/offers/{offer_id}/relaunch", response_model=OwnerShop)

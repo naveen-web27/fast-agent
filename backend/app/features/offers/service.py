@@ -78,13 +78,34 @@ def brief(shop: OfferShop) -> ShopBrief:
                      pincode=shop.pincode)
 
 
+def hhmm(value) -> str | None:
+    return value.strftime("%H:%M") if value else None
+
+
 def card(offer: Offer, shop: OfferShop, now: datetime) -> OfferCard:
+    state, state_time = rules.live_state(now, offer.open_time, offer.close_time, offer.today_status,
+                                         offer.today_status_date, offer.today_starts_at)
     return OfferCard(
         id=offer.id, slug=offer.slug, title=offer.title, details=offer.details, discount_label=offer.discount_label,
         coupon_code=offer.coupon_code, order_url=offer.order_url or shop.order_url, video_url=offer.video_url,
         festival=offer.festival, poster_url=poster_url(offer), thumb_url=poster_url(offer, "thumb"),
         starts_at=offer.starts_at, ends_at=offer.ends_at, created_at=offer.created_at,
-        boosted=bool(offer.boosted_until and offer.boosted_until > now), like_count=offer.like_count, shop=brief(shop),
+        boosted=bool(offer.boosted_until and offer.boosted_until > now), like_count=offer.like_count,
+        open_time=hhmm(offer.open_time), close_time=hhmm(offer.close_time), live_state=state, live_time=hhmm(state_time),
+        shop=brief(shop),
+    )
+
+
+def availability(now: datetime):
+    """SQL twin of rules.live_state for sorting: 0 open now, 1 opens later today, 2 closed / out of stock today."""
+    today, clock = rules.india_now(now)
+    owner_today = Offer.today_status_date == today
+    return case(
+        (and_(owner_today, Offer.today_status == "out_of_stock"), 2),
+        (and_(owner_today, Offer.today_status == "starts_at", Offer.today_starts_at > clock), 1),
+        (and_(Offer.open_time.is_not(None), Offer.open_time > clock), 1),
+        (and_(Offer.close_time.is_not(None), Offer.close_time <= clock), 2),
+        else_=0,
     )
 
 
@@ -137,13 +158,17 @@ async def list_offers(session: AsyncSession, tab: str, page: int, page_size: int
         stmt = stmt.where(Offer.ends_at <= now + timedelta(days=rules.ENDING_SOON_DAYS))
     elif tab == "festival":
         stmt = stmt.where(Offer.festival.is_not(None))
+    elif tab == "live":
+        stmt = stmt.where(availability(now) == 0)
     total = await session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
     ordering = []
     nearness = proximity_rank(OfferShop.pincode, OfferShop.district, near, near_city)
     if nearness is not None:
         ordering.append(nearness.desc())
+    # Open-now offers first, then later today, then closed / out of stock today.
+    ordering.append(availability(now))
     ordering.append(case((Offer.boosted_until > now, 1), else_=0).desc())
-    if tab in ("trending", "festival"):
+    if tab in ("trending", "festival", "live"):
         trend = trend_scores(now)
         stmt = stmt.outerjoin(trend, trend.c.offer_id == Offer.id)
         ordering += [func.coalesce(trend.c.score, 0).desc(), Offer.like_count.desc(), Offer.starts_at.desc()]
@@ -456,7 +481,7 @@ async def dashboard(session: AsyncSession, settings: Settings, auth_user_id: UUI
 
 def _offer_fields(payload: OfferText) -> dict:
     return payload.model_dump(include={"title", "details", "discount_label", "coupon_code", "order_url", "video_url",
-                                       "festival"})
+                                       "festival", "open_time", "close_time"})
 
 
 async def create_offer(session: AsyncSession, settings: Settings, auth_user_id: UUID, shop_id: UUID, payload: OfferCreate
@@ -504,6 +529,25 @@ async def update_offer(session: AsyncSession, settings: Settings, auth_user_id: 
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
+async def set_today_status(session: AsyncSession, settings: Settings, auth_user_id: UUID, offer_id: UUID, status: str,
+                           at=None, in_minutes: int | None = None) -> OwnerShop:
+    """Owner's status for today (India date). 'live' clears it; any status resets by itself tomorrow."""
+    offer, shop = await _owned_offer(session, auth_user_id, offer_id)
+    now = now_utc()
+    if offer.ends_at <= now or offer.status != "active":
+        raise ConflictError("Only running offers can change today's status.")
+    today, _ = rules.india_now(now)
+    if status == "live":
+        offer.today_status = offer.today_status_date = offer.today_starts_at = None
+    else:
+        offer.today_starts_at = rules.start_time(now, at, in_minutes, offer.close_time) if status == "starts_at" else None
+        offer.today_status = status
+        offer.today_status_date = today
+    offer.updated_at = now
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
 async def relaunch_offer(session: AsyncSession, settings: Settings, auth_user_id: UUID, offer_id: UUID, ends_on) -> OwnerShop:
     offer, shop = await _owned_offer(session, auth_user_id, offer_id)
     now = now_utc()
@@ -516,6 +560,7 @@ async def relaunch_offer(session: AsyncSession, settings: Settings, auth_user_id
         raise PaymentNeededError("No free poster slot. Buy a pack to run this offer again.")
     offer.pack_id = pack.pack_id
     offer.starts_at = now
+    offer.today_status = offer.today_status_date = offer.today_starts_at = None
     offer.ends_at = rules.offer_window(now, pack.expires_at, ends_on, settings.offer_default_days, settings.offer_max_days)
     offer.updated_at = now
     await session.commit()

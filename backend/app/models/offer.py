@@ -1,8 +1,8 @@
 """Oor Offers: local shops, paid poster packs, offer posters, votes, reports and menu cards (migration 038)."""
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 
-from sqlalchemy import (CHAR, CheckConstraint, DateTime, ForeignKey, Index, Integer, LargeBinary, SmallInteger, String,
+from sqlalchemy import (CHAR, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, SmallInteger, String, Time,
                         UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -85,6 +85,10 @@ class Offer(Base):
         CheckConstraint("status IN ('active', 'hidden')"),
         CheckConstraint("auto_check IN ('clean', 'skipped', 'error')"),
         CheckConstraint("ends_at > starts_at"),
+        CheckConstraint("(open_time IS NULL AND close_time IS NULL) OR (open_time IS NOT NULL AND close_time IS NOT NULL AND close_time > open_time)",
+                        name="offers_daily_hours_check"),
+        CheckConstraint("today_status IS NULL OR today_status IN ('out_of_stock', 'crowded', 'ending_soon', 'starts_at')",
+                        name="offers_today_status_check"),
         Index("offers_live_idx", "status", "ends_at"),
         Index("offers_shop_idx", "shop_id", "ends_at"),
         Index("offers_pack_idx", "pack_id"),
@@ -107,6 +111,13 @@ class Offer(Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     boosted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Daily hours in India time; both NULL = live all day.
+    open_time: Mapped[time | None] = mapped_column(Time)
+    close_time: Mapped[time | None] = mapped_column(Time)
+    # Owner's status for one India date (out_of_stock / crowded / ending_soon / starts_at); ignored on other days.
+    today_status: Mapped[str | None] = mapped_column(String(12))
+    today_status_date: Mapped[date | None] = mapped_column(Date)
+    today_starts_at: Mapped[time | None] = mapped_column(Time)
     status: Mapped[str] = mapped_column(String(8), nullable=False, default="active", server_default="active")
     hidden_reason: Mapped[str | None] = mapped_column(String(200))
     auto_check: Mapped[str] = mapped_column(String(8), nullable=False, default="skipped", server_default="skipped")

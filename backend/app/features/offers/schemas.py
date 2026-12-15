@@ -1,16 +1,16 @@
 """Request and response contracts for Oor Offers."""
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.features.offers import rules
 from app.features.showcases.links import parse_video_link
 
 Category = Literal[rules.CATEGORIES]  # type: ignore[valid-type]
 Festival = Literal[rules.FESTIVALS]  # type: ignore[valid-type]
-Tab = Literal["trending", "new", "ending", "liked", "festival"]
+Tab = Literal["trending", "live", "new", "ending", "liked", "festival"]
 
 
 class Strict(BaseModel):
@@ -64,6 +64,14 @@ class OfferText(Strict):
     video_url: str | None = Field(default=None, max_length=500)
     festival: Festival | None = None
     ends_on: date | None = None
+    # India time; both empty = live all day.
+    open_time: time | None = None
+    close_time: time | None = None
+
+    @model_validator(mode="after")
+    def valid_hours(self) -> "OfferText":
+        self.open_time, self.close_time = rules.daily_hours(self.open_time, self.close_time)
+        return self
 
     @field_validator("coupon_code")
     @classmethod
@@ -85,6 +93,13 @@ class OfferCreate(OfferText):
     # Base64 or data URL. The browser resizes to 1080x1350 (poster) and 540x675 JPEG (thumbnail).
     poster: str = Field(min_length=16, max_length=620_000)
     thumb: str = Field(min_length=16, max_length=125_000)
+
+
+class TodayStatusInput(Strict):
+    """'live' clears today's status. 'starts_at' needs `at` (India time) or `in_minutes`."""
+    status: Literal["live", "out_of_stock", "crowded", "ending_soon", "starts_at"]
+    at: time | None = None
+    in_minutes: int | None = Field(default=None, ge=rules.MIN_START_DELAY_MINUTES, le=rules.MAX_START_DELAY_MINUTES)
 
 
 class RelaunchInput(Strict):
@@ -167,6 +182,11 @@ class OfferCard(BaseModel):
     created_at: datetime
     boosted: bool
     like_count: int
+    # Daily hours ("HH:MM", India time) or null for all day; live_state is worked out at request time.
+    open_time: str | None
+    close_time: str | None
+    live_state: Literal[rules.LIVE_STATES]  # type: ignore[valid-type]
+    live_time: str | None
     shop: ShopBrief
 
 

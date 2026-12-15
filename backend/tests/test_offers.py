@@ -165,6 +165,59 @@ class SlotAndRankingTests(unittest.TestCase):
         self.assertFalse(set(slug) & set("01lo"))
 
 
+class DailyStatusTests(unittest.TestCase):
+    @staticmethod
+    def at(hour, minute=0, day=14):
+        """A UTC instant for this India clock time on 2026-12-<day>."""
+        return datetime(2026, 12, day, hour, minute, tzinfo=rules.IST).astimezone(timezone.utc)
+
+    def test_hours_are_optional_but_must_be_a_same_day_range(self):
+        from datetime import time
+        self.assertEqual(rules.daily_hours(None, None), (None, None))
+        self.assertEqual(rules.daily_hours(time(12, 0, 30), time(22, 0)), (time(12, 0), time(22, 0)))
+        for bad in [(time(12), None), (None, time(22)), (time(22), time(12)), (time(12), time(12))]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.daily_hours(*bad)
+
+    def test_all_day_offers_are_always_live(self):
+        for hour in (0, 9, 23):
+            self.assertEqual(rules.live_state(self.at(hour), None, None, None, None, None), ("live", None))
+
+    def test_hours_decide_starts_live_and_closed(self):
+        from datetime import time
+        noon, ten = time(12), time(22)
+        self.assertEqual(rules.live_state(self.at(9), noon, ten, None, None, None), ("starts_at", noon))
+        self.assertEqual(rules.live_state(self.at(12), noon, ten, None, None, None), ("live", None))
+        self.assertEqual(rules.live_state(self.at(21, 59), noon, ten, None, None, None), ("live", None))
+        self.assertEqual(rules.live_state(self.at(22), noon, ten, None, None, None), ("closed", noon))
+
+    def test_owner_status_counts_only_on_its_india_date(self):
+        from datetime import time
+        today, tomorrow = date(2026, 12, 14), self.at(13, day=15)
+        self.assertEqual(rules.live_state(self.at(18), None, None, "out_of_stock", today, None)[0], "out_of_stock")
+        self.assertEqual(rules.live_state(tomorrow, None, None, "out_of_stock", today, None), ("live", None))
+        self.assertEqual(rules.live_state(self.at(18), None, None, "crowded", today, None), ("crowded", None))
+        self.assertEqual(rules.live_state(self.at(18), None, None, "ending_soon", today, None), ("ending_soon", None))
+        # 'Going live at 5 PM' waits until then, then follows the normal hours.
+        self.assertEqual(rules.live_state(self.at(15), None, None, "starts_at", today, time(17)), ("starts_at", time(17)))
+        self.assertEqual(rules.live_state(self.at(17, 1), None, None, "starts_at", today, time(17)), ("live", None))
+        # Crowded after closing time still shows closed.
+        self.assertEqual(rules.live_state(self.at(23), time(12), time(22), "crowded", today, None), ("closed", time(12)))
+        # 00:30 India time is already the next India date even though it is still the 14th in UTC.
+        self.assertEqual(rules.live_state(self.at(0, 30, day=15), None, None, "out_of_stock", today, None), ("live", None))
+
+    def test_going_live_time(self):
+        from datetime import time
+        self.assertEqual(rules.start_time(self.at(15, 10), None, 120, None), time(17, 10))
+        self.assertEqual(rules.start_time(self.at(15), time(17, 0, 45), None, time(22)), time(17))
+        for at, minutes, close in [(time(14), None, None), (None, 3, None), (None, 13 * 60, None), (time(23), None, time(22)),
+                                   (None, None, None)]:
+            with self.subTest(at=at, minutes=minutes), self.assertRaises(rules.RuleError):
+                rules.start_time(self.at(15), at, minutes, close)
+        with self.assertRaisesRegex(rules.RuleError, "today"):
+            rules.start_time(self.at(23), None, 120, None)
+
+
 class WiringTests(unittest.TestCase):
     def test_offer_endpoints_are_rate_limited(self):
         sys.path.insert(0, str(ROOT))
@@ -190,6 +243,12 @@ class WiringTests(unittest.TestCase):
                 block = migration.split(f"CREATE TABLE IF NOT EXISTS {table} (", 1)[1].split("\n);", 1)[0]
                 for column in re.findall(r"^\s{4}([a-z_]+) ", block, re.M):
                     self.assertRegex(models, rf"\b{column}: Mapped", f"{table}.{column} missing in the ORM")
+        later = (ROOT.parent / "db/migrations/039_offer_daily_status.sql").read_text()
+        offers_block = schema.split("CREATE TABLE offers (", 1)[1].split("\n);", 1)[0]
+        for column in re.findall(r"ADD COLUMN IF NOT EXISTS ([a-z_]+) ", later):
+            with self.subTest(column=column):
+                self.assertRegex(offers_block, rf"\n\s+{column} ")
+                self.assertRegex(models, rf"\b{column}: Mapped")
 
 
 if __name__ == "__main__":

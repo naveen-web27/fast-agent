@@ -931,6 +931,13 @@ CREATE TABLE offers (
     starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     ends_at TIMESTAMPTZ NOT NULL,
     boosted_until TIMESTAMPTZ,
+    -- Daily hours in India time (migration 039); both NULL = live all day.
+    open_time TIME,
+    close_time TIME,
+    -- Owner's status for one India date; ignored on other days, so it resets by itself.
+    today_status VARCHAR(12),
+    today_status_date DATE,
+    today_starts_at TIME,
     status VARCHAR(8) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'hidden')),
     hidden_reason VARCHAR(200),
     auto_check VARCHAR(8) NOT NULL DEFAULT 'skipped' CHECK (auto_check IN ('clean', 'skipped', 'error')),
@@ -942,7 +949,11 @@ CREATE TABLE offers (
     click_count INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CHECK (ends_at > starts_at)
+    CHECK (ends_at > starts_at),
+    CONSTRAINT offers_daily_hours_check
+        CHECK ((open_time IS NULL AND close_time IS NULL) OR (open_time IS NOT NULL AND close_time IS NOT NULL AND close_time > open_time)),
+    CONSTRAINT offers_today_status_check
+        CHECK (today_status IS NULL OR today_status IN ('out_of_stock', 'crowded', 'ending_soon', 'starts_at'))
 );
 CREATE INDEX offers_live_idx ON offers(status, ends_at);
 CREATE INDEX offers_shop_idx ON offers(shop_id, ends_at);
