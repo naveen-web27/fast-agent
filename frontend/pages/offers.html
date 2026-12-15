@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js"></script>
-  <script defer src="/assets/offers.js?v=20261215b"></script>
+  <script defer src="/assets/offers.js?v=20261215h"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -240,7 +240,7 @@
     .hours-mode label { display:flex; align-items:center; gap:6px; cursor:pointer; }
     .hours-mode input { width:auto; min-height:0; }
     /* Big banner sponsor tag, admin tools and owner videos */
-    .sponsored { display:inline-block; margin-right:8px; padding:3px 9px; border-radius:8px; font-size:11px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#1b1029; background:rgba(255,255,255,.85); vertical-align:middle; }
+    .sponsored { display:table; margin:0 0 12px; padding:3px 9px; border-radius:8px; font-size:11px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#1b1029; background:rgba(255,255,255,.85); vertical-align:middle; }
     .slide .copy .shop-line .state { vertical-align:middle; margin-right:6px; }
     .admin-panel { border:1px dashed var(--accent-line); background:var(--accent-soft); }
     .admin-panel .search { margin-top:10px; flex-wrap:wrap; }
@@ -252,6 +252,83 @@
     .link-btn { border:0; background:none; padding:0; color:var(--danger-text); text-decoration:underline; cursor:pointer; font-size:12px; }
     .owner-video .pic { aspect-ratio:9/16; }
     .video-drop { aspect-ratio:9/16; max-width:180px; }
+
+    /* Poster helper: built-in maker + ChatGPT / Gemini prompt */
+    .poster-help { margin-top:10px; padding:12px; border-radius:14px; border:1px dashed var(--accent-line); background:var(--accent-soft); }
+    .poster-help .actions { margin-top:8px; }
+    .sheet.wide { width:min(900px,100%); }
+    .maker { margin-top:12px; padding:14px; border-radius:18px; border:1px solid var(--line); background:var(--surface); }
+    .maker h3 { margin:0 0 4px; font-size:17px; }
+    .maker-tabs { display:flex; gap:6px; padding:4px; border-radius:14px; background:var(--surface-2); margin-bottom:10px; }
+    .maker-tabs button { flex:1; padding:9px 10px; border:0; border-radius:10px; background:transparent; font-weight:800; font-size:13px; color:var(--muted); cursor:pointer; }
+    .maker-tabs button[aria-pressed="true"] { color:var(--accent-ink); background:var(--accent-grad); box-shadow:0 6px 16px var(--glow); }
+    .maker-grid { display:grid; grid-template-columns:minmax(200px,300px) 1fr; gap:16px; align-items:start; margin-top:8px; }
+    .maker-canvas { width:100%; height:auto; aspect-ratio:4/5; border-radius:16px; box-shadow:0 18px 40px rgba(0,0,0,.25); background:#111; }
+    .swatches, .icons { display:flex; flex-wrap:wrap; gap:8px; }
+    .swatch { width:38px; height:38px; border-radius:12px; border:3px solid transparent; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,.15); }
+    .swatch.on { border-color:var(--text); transform:scale(1.08); }
+    .icon-pick { width:40px; height:40px; border-radius:10px; border:1px solid var(--line); background:var(--input-bg); font-size:20px; cursor:pointer; }
+    .icon-pick.on { border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 0 2px var(--accent-soft); }
+    .check { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:14px; font-weight:700; }
+    .check input { flex:none; width:20px; height:20px; min-height:0; accent-color:var(--accent); }
+    .prompt-box { width:100%; margin-top:10px; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--input-bg); font:13px/1.5 ui-monospace,Menlo,monospace; color:var(--text); resize:vertical; }
+    .ai-link.chatgpt { color:#fff; background:#10a37f; border-color:#10a37f; }
+    .ai-link.gemini { color:#fff; background:linear-gradient(100deg,#4285f4,#9b72cb 60%,#d96570); border:0; }
+    .ai-steps { list-style:none; margin:16px 0 6px; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; counter-reset:none; }
+    .ai-steps li { display:grid; justify-items:center; gap:8px; padding:12px 10px; border-radius:16px; border:1px solid var(--line); background:var(--surface-2); text-align:center; font-size:13px; font-weight:700; }
+    .step-art { position:relative; width:64px; height:64px; display:grid; place-items:center; border-radius:20px; font-size:30px; background:var(--accent-grad); box-shadow:0 8px 20px var(--glow); }
+    .step-art b { position:absolute; top:-8px; right:-8px; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; background:#fff; color:#122033; font-size:12px; box-shadow:0 2px 6px rgba(0,0,0,.25); }
+    @media (max-width:640px) { .maker-grid { grid-template-columns:1fr; } .maker-canvas { max-width:320px; justify-self:center; } }
+
+    /* Swipe images (cards and viewer) */
+    .shots { display:flex; width:100%; height:100%; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
+    .shots::-webkit-scrollbar { display:none; }
+    .shots img { flex:0 0 100%; width:100%; height:100%; object-fit:cover; scroll-snap-align:start; scroll-snap-stop:always; }
+    .card .poster::after { pointer-events:none; }
+    .shot-dots { position:absolute; z-index:3; left:50%; top:14px; transform:translateX(-50%); display:flex; gap:5px; padding:4px 7px; border-radius:99px; background:rgba(0,0,0,.35); backdrop-filter:blur(6px); }
+    .shot-dots i { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.5); cursor:pointer; transition:width .3s, background .3s; }
+    .shot-dots i.on { width:16px; border-radius:6px; background:#fff; }
+    .viewer .stage .shots { width:min(100%, calc((100vh - 48px) * .8)); height:auto; border-radius:18px; box-shadow:0 40px 100px rgba(0,0,0,.7); }
+    .viewer .stage .shots img { height:auto; max-height:calc(100vh - 48px); object-fit:contain; border-radius:0; box-shadow:none; animation:none; }
+    .viewer .stage .shot-dots { top:auto; bottom:30px; }
+
+    /* Owner: image strip, turned-off status */
+    .img-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:8px; }
+    .img-row figure { position:relative; margin:0; width:52px; aspect-ratio:4/5; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:var(--poster-bg); }
+    .img-row figure img { width:100%; height:100%; object-fit:cover; }
+    .img-row figure button { position:absolute; top:2px; right:2px; width:20px; height:20px; border-radius:50%; border:0; background:rgba(0,0,0,.72); color:#fff; font-size:11px; cursor:pointer; }
+    .add-img { width:52px; aspect-ratio:4/5; display:grid; place-items:center; border-radius:10px; border:2px dashed var(--accent-line); background:var(--accent-soft); color:var(--accent); font-size:22px; font-weight:900; cursor:pointer; }
+    .status.off { background:var(--warn-soft); color:var(--warn-text); border:1px solid var(--warn-line); }
+    .drop-count { position:absolute; right:8px; bottom:8px; padding:3px 8px; border-radius:8px; background:rgba(0,0,0,.6); color:#fff; font-size:12px; }
+
+    /* Discount: a glossy, glowing sale sticker with a light sweep (same in both themes) */
+    .slide .copy .disc, .viewer .disc { position:relative; }
+    .badge, .slide .copy .disc, .viewer .disc {
+      overflow:hidden; isolation:isolate; color:#fff; font-weight:900; letter-spacing:.02em; text-transform:uppercase;
+      background:linear-gradient(135deg,#ff1f4b 0%,#ff5a1f 40%,#ff9a00 70%,#ffd000 100%);
+      border:2px solid rgba(255,255,255,.9); text-shadow:0 1px 0 rgba(120,0,0,.35), 0 3px 12px rgba(120,0,0,.45);
+      box-shadow:0 10px 28px rgba(255,40,60,.5), 0 0 0 4px rgba(255,90,40,.18), inset 0 1px 0 rgba(255,255,255,.65), inset 0 -6px 12px rgba(160,0,30,.25);
+      transform:rotate(-4deg); animation:stickerGlow 2.4s ease-in-out infinite;
+    }
+    .badge::after, .slide .copy .disc::after, .viewer .disc::after {
+      content:''; position:absolute; z-index:-1; top:-60%; left:-80%; width:45%; height:220%; transform:rotate(20deg);
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent); animation:stickerShine 3.2s ease-in-out infinite;
+    }
+    .badge::before, .slide .copy .disc::before, .viewer .disc::before {
+      content:''; position:absolute; z-index:-2; inset:0; background:radial-gradient(120% 80% at 30% 0%, rgba(255,255,255,.45), transparent 55%);
+    }
+    @keyframes stickerShine { 0%, 55% { left:-80%; } 100% { left:140%; } }
+    @keyframes stickerGlow { 50% { box-shadow:0 12px 36px rgba(255,60,40,.7), 0 0 0 6px rgba(255,170,0,.22), inset 0 1px 0 rgba(255,255,255,.65), inset 0 -6px 12px rgba(160,0,30,.25); } }
+    .badge { position:absolute; z-index:4; top:12px; left:12px; padding:6px 12px; border-radius:12px; font-size:15px; }
+
+    /* Spotlight: stage light beams and a richer backdrop */
+    .spotlight::after { content:''; position:absolute; inset:-25% -10%; z-index:1; pointer-events:none; mix-blend-mode:screen; opacity:.85;
+      background:conic-gradient(from 195deg at 12% -12%, transparent 0deg 18deg, rgba(255,210,120,.20) 26deg, transparent 36deg),
+                 conic-gradient(from 165deg at 88% -12%, transparent 0deg 18deg, rgba(120,230,255,.16) 26deg, transparent 36deg),
+                 radial-gradient(60% 45% at 50% 115%, rgba(255,120,40,.22), transparent 70%);
+      animation:beams 10s ease-in-out infinite alternate; }
+    @keyframes beams { to { transform:rotate(3deg) translateX(3%); } }
+    .slide .backdrop { filter:blur(40px) brightness(.55) saturate(190%) !important; }
     /* Video strip in the feed and the Videos tab */
     .video-strip { grid-column:1/-1; margin:6px 0; padding:16px; border-radius:var(--radius); border:1px solid var(--line); background:linear-gradient(120deg,var(--accent-soft),var(--surface)); box-shadow:var(--card-shadow); }
     .video-strip header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
@@ -435,6 +512,7 @@
     }
     @media (max-width:520px) {
       .toolbar { position:static; }
+      .card .shot-dots { top:auto; bottom:46%; }
       .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
       .card .over h3 { font-size:14px; }
       .badge { font-size:12px; padding:4px 8px; top:8px; left:8px; }

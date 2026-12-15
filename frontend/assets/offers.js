@@ -18,7 +18,7 @@
       kicker: "Today's offers in your town", heroSmall: 'Deals from shops near you',
       heroText: 'Discounts, coupons and new offers from local shops — no login needed to browse.',
       searchHint: 'Search shops and offers', shopSearchHint: 'Search shop name', more: 'Show more',
-      videosTitle: 'Offer videos', videosText: 'Short offer videos from shops near you.', sponsored: 'Sponsored', viewShopBtn: 'View shop →', adminTitle: '🛠 Admin: manage shops', adminHelp: 'Search by shop name, owner email, phone, PIN code or shop code. Shops you add for an owner move to them when they sign in with that Google email.', adminSearch: 'Search shops', adminAdd: '+ Add shop for an owner', ownerEmail: 'Owner\u2019s Google (Gmail) email', ownerEmailHelp: 'The shop moves to this owner automatically when they sign in with this email. Changing it hands the shop to the new email.', claimedBadge: '✅ Owner signed in', waitingBadge: '⏳ Waiting for owner to sign in', ownSelf: 'Your own shop', grantPack: '🎁 Give pack', grantTitle: 'Give a poster pack', grantHelp: 'Use when the owner paid you by cash or UPI. Leave counts empty for the normal pack.', grantAmount: 'Amount collected (₹)', grantNote: 'Note (receipt no., UPI ref…)', grantSlots: 'Poster slots', grantVideos: 'Video slots', grantDays: 'Days', packGiven: 'Pack added ✓', bannerBtn: '📣 Big banner', bannerTitle: 'Show in the big banner', bannerHelp: 'Paid placement for one PIN code. It shows first in that area’s banner (marked Sponsored) until the end date or the offer ends.', bannerPin: 'PIN code', bannerDays: 'Days', bannerAmount: 'Amount collected (₹)', bannerPosition: 'Order (0 = first)', bannerAdded: 'Banner added ✓', bannerLine: '📣 Banner {p} till {d}', removeBanner: 'Remove banner', claimedToast: '{n} shop(s) added by RightConnect are now in your account ✓', videosTitleOwner: '🎬 Offer videos', videosHelp: 'YouTube Shorts or Instagram Reels. {n} live videos per pack; each runs 15 days by default (max 30).', addVideo: '+ Add video', videoLocked: 'Offer videos come with a poster pack ({n} per pack).', videoSlotsFull: 'All video slots are in use. Delete a video or buy a new pack.', videoLink: 'YouTube Shorts / Instagram Reel link', videoTitle: 'Video title', videoDesc: 'Short description (optional)', videoCover: 'Cover image (needed for Instagram; optional for YouTube)', newVideo: 'Add offer video', editVideo: 'Edit offer video', videoSlotsLine: '{f} video slots free', playsLabel: '{n} plays',
+      videosTitle: 'Offer videos', videosText: 'Short offer videos from shops near you.', sponsored: 'Sponsored', viewShopBtn: 'View shop →', adminTitle: '🛠 Admin: manage shops', adminHelp: 'Search by shop name, owner email, phone, PIN code or shop code. Shops you add for an owner move to them when they sign in with that Google email.', adminSearch: 'Search shops', adminAdd: '+ Add shop for an owner', ownerEmail: 'Owner\u2019s Google (Gmail) email', ownerEmailHelp: 'The shop moves to this owner automatically when they sign in with this email. Changing it hands the shop to the new email.', claimedBadge: '✅ Owner signed in', waitingBadge: '⏳ Waiting for owner to sign in', ownSelf: 'Your own shop', grantPack: '🎁 Give pack', grantTitle: 'Give a poster pack', grantHelp: 'Use when the owner paid you by cash or UPI. Leave counts empty for the normal pack.', grantAmount: 'Amount collected (₹)', grantNote: 'Note (receipt no., UPI ref…)', grantSlots: 'Offer slots', grantVideos: 'Video slots', grantDays: 'Days', packGiven: 'Pack added ✓', bannerBtn: '📣 Big banner', bannerTitle: 'Show in the big banner', bannerHelp: 'Paid placement for one PIN code. It shows first in that area’s banner (marked Sponsored) until the end date or the offer ends.', bannerPin: 'PIN code', bannerDays: 'Days', bannerAmount: 'Amount collected (₹)', bannerPosition: 'Order (0 = first)', bannerAdded: 'Banner added ✓', bannerLine: '📣 Banner {p} till {d}', removeBanner: 'Remove banner', claimedToast: '{n} shop(s) added by RightConnect are now in your account ✓', videosTitleOwner: '🎬 Offer videos', videosHelp: 'YouTube Shorts or Instagram Reels. {n} live videos per pack; each runs 15 days by default (max 30).', addVideo: '+ Add video', videoLocked: 'Offer videos come with a poster pack ({n} per pack).', videoSlotsFull: 'All video slots are in use. Delete a video or buy a new pack.', videoLink: 'YouTube Shorts / Instagram Reel link', videoTitle: 'Video title', videoDesc: 'Short description (optional)', videoCover: 'Cover image (needed for Instagram; optional for YouTube)', newVideo: 'Add offer video', editVideo: 'Edit offer video', videoSlotsLine: '{f} video slots free', playsLabel: '{n} plays',
       shopsTitle: 'Shops & menu cards', shopsText: 'Phone, directions and menu cards — all in one place.',
       marketplace: 'Marketplace', privacy: 'Privacy',
       tabTrending: '🔥 Trending', tabNew: '✨ New', tabEnding: '⏳ Ending soon', tabLiked: '❤️ Most liked', tabFestival: '🎉 Festival',
@@ -42,10 +42,10 @@
       error: 'Something went wrong. Please try again.', loading: 'Loading…', notFound: 'This offer has ended or was removed.',
       back: '← Back', close: 'Close',
       bizTitle: "Show your shop's offers to the whole town", bizText: 'Post posters, collect likes and get more calls.',
-      perk1: '🖼️ {n} offer posters live at a time', perk2: '📅 {d} days — each offer runs {x} days by default, up to {m}',
+      perk1: '🖼️ 1 offer card with up to 3 swipe images', perk2: '📅 {d} days — each offer runs {x} days by default, up to {m}',
       perk3: '📋 Menu card free', perk4: '📊 Views, likes and calls stats', perk5: '🚀 Boost to the top for {bd} days at ₹{b}',
-      perPack: '{n} posters · {d} days', createShop: 'Add your shop', addShop: '+ Another shop', editShop: 'Edit shop details',
-      buyPack: 'Pay ₹{p} for {n} posters', renew: 'Renew — ₹{p}', addOffer: '+ New offer poster', viewPublic: 'Public page',
+      perPack: '1 offer · 3 images · {d} days', createShop: 'Add your shop', addShop: '+ Another shop', editShop: 'Edit shop details',
+      buyPack: 'Pay ₹{p} · 1 offer', renew: 'Renew — ₹{p}', addOffer: '+ New offer poster', viewPublic: 'Public page',
       shareShop: 'Share shop', slotsFree: '{f}/{t} slots free', planUntil: 'Plan till {d}', noPlan: 'No active plan',
       planExpired: 'Your plan has ended. Pay ₹{p} again to post new offers.', hiddenShop: 'This shop is hidden by RightConnect: ',
       statViews: 'Views', statLikes: 'Likes', statShares: 'Shares', statCalls: 'Calls', statWa: 'WhatsApp', statMaps: 'Directions', statClicks: 'Clicks', statShopViews: 'Shop views',
@@ -60,7 +60,7 @@
       offerTitle: 'Offer title', discountLabel: 'Discount (e.g. 50% OFF, Only ₹99)', details: 'Details', couponCode: 'Coupon code (for online orders, optional)',
       videoUrl: 'YouTube Shorts / Instagram Reel link (optional)', festival: 'Festival offer (optional)', none: '— None —',
       endsOnLabel: 'End date', endsHelp: 'Leave empty for {x} days. Latest {d}.', poster: 'Offer poster',
-      posterHelp: 'Choose an image — it is fitted to 4:5 automatically.', choosePoster: '📷 Choose poster',
+      noPosterTitle: 'No poster? Make one in a minute', makeHere: '🎨 Make a poster here', makeAi: '🤖 Make with ChatGPT / Gemini', posterMakerBtn: '🎨 Poster maker', makerTitle: 'Poster maker', makerHelp: 'Pick a colour and an icon (or your product photo). The poster updates as you type the offer title, discount and details.', makerTheme: 'Colour', makerIcon: 'Icon', makerPhoto: 'Product photo (optional — replaces the icon)', makerPhone: 'Show phone number', useThisPoster: '✅ Use this poster', downloadPoster: '⬇ Download', posterAdded: 'Poster added ✓ You can add 2 more images.', aiTitle: 'Make a poster with ChatGPT or Gemini', aiHelp: 'Free to use with a Google or ChatGPT account. AI posters look great, but check the spelling of prices and your phone number.', aiStyle: 'Style', aiLanguage: 'Text on poster', copyPrompt: '📋 Copy prompt', openChatgpt: 'Open ChatGPT ↗', openGemini: 'Open Gemini ↗', promptCopied: 'Prompt copied ✓ Paste it in the chat (long-press → Paste).', step1: 'Copy the prompt', step2: 'Open ChatGPT or Gemini and sign in', step3: 'Paste the prompt and send', step4: 'Open the image and tap Download', step5: 'Come back here and tap “Choose poster”', aiTip: 'Tip: if a word or price is wrong, reply “Fix the spelling: …” in the same chat.', makerTextTitle: 'Offer title', makerTextDiscount: 'Big text (e.g. 50% OFF, Buy 1 Get 1)', makerTextDetails: 'Details', makerTextCoupon: 'Coupon code', makerTextEnds: 'Valid till', specialOffer: 'SPECIAL OFFER', yourOffer: 'Your offer title', posterHelp: 'Choose up to 3 images — people swipe through them. Each is fitted to 4:5 automatically.', turnOff: '⏸ Turn off', turnOn: '▶ Turn on', offLabel: 'Turned off', offHelp: 'Hidden from visitors. The end date keeps running.', addImage: '+ Add image', imagesLabel: 'Images ({n}/3)', removeImage: 'Delete image', confirmImage: 'Delete this image?', swipePhotos: '← Swipe for more photos →', uploadingImages: 'Uploading images…', extraImageFailed: 'Offer published, but an extra image could not be added — use ＋ on the offer to try again.', choosePoster: '📷 Choose poster',
       publish: 'Publish', publishing: 'Publishing…', saving: 'Saving…', newOffer: 'New offer', editOffer: 'Edit offer',
       payOpening: 'Opening payment…', payVerifying: 'Checking payment…', paid: 'Payment received ✓ You can post your posters now!',
       boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
@@ -341,6 +341,24 @@
     $('#grid').innerHTML = `<div class="oo-empty" style="grid-column:1/-1"><strong>${esc(t('noOffers'))}</strong>${esc(t('noOffersText'))}
       <div class="actions" style="justify-content:center"><button class="pill-btn glow" type="button" data-goto="business">${esc(t('ownShop'))}</button></div></div>`;
   }
+  // Swipe images: one <img>, or a scroll-snap strip with dots when an offer has 2–3 images.
+  function shotsHtml(offer, key, alt = '') {
+    const images = offer.images?.length ? offer.images : [{ id: 'cover', url: offer.poster_url, thumb_url: offer.thumb_url }];
+    if (images.length === 1) return `<img src="${esc(safeUrl(images[0][key]))}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+    return `<div class="shots">${images.map((image, index) => `<img src="${esc(safeUrl(image[key]))}" alt="${index ? '' : esc(alt)}" loading="lazy" decoding="async">`).join('')}</div>
+      <span class="shot-dots">${images.map((_, index) => `<i data-shot="${index}" class="${index ? '' : 'on'}"></i>`).join('')}</span>`;
+  }
+  function wireShots(root) {
+    $$('.shots', root).forEach((strip) => {
+      if (strip.dataset.wired) return;
+      strip.dataset.wired = '1';
+      const dots = $$('.shot-dots i', strip.parentElement);
+      strip.addEventListener('scroll', () => {
+        const index = Math.round(strip.scrollLeft / Math.max(strip.clientWidth, 1));
+        dots.forEach((dot, i) => dot.classList.toggle('on', i === index));
+      }, { passive: true });
+    });
+  }
   function cardHtml(offer) {
     const shop = offer.shop;
     const flags = [offer.boosted ? `<span class="flag boost">${esc(t('boosted'))}</span>` : '',
@@ -349,13 +367,13 @@
       offer.festival ? `<span class="flag">${esc(t(`fest_${offer.festival}`))}</span>` : ''].join('');
     const vote = state.votes[offer.id] || 0;
     return `<article class="card${CLOSED_STATES.includes(offer.live_state) ? ' dim' : ''}" data-id="${esc(offer.id)}">
-      <button class="poster" type="button" data-open="${esc(offer.id)}" aria-label="${esc(offer.title)}">
-        <img src="${esc(safeUrl(offer.thumb_url))}" alt="" loading="lazy" decoding="async">
+      <div class="poster" role="button" tabindex="0" data-open="${esc(offer.id)}" aria-label="${esc(offer.title)}">
+        ${shotsHtml(offer, 'thumb_url')}
         <span class="shine"></span>
         ${offer.discount_label ? `<span class="badge">${esc(offer.discount_label)}</span>` : ''}
         <span class="flags">${flags}</span>
         <span class="over">${stateHtml(offer)}<h3>${esc(offer.title)}</h3><div class="ends">🕛 ${esc(hoursText(offer))} · ⏳ ${esc(endsText(offer.ends_at))}</div></span>
-      </button>
+      </div>
       <div class="meta">
         <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
           <span><strong>${esc(shop.name)}</strong><small>📍 ${esc(shop.area || shop.district || shop.pincode)}</small></span></button>
@@ -403,6 +421,7 @@
   const fineHover = matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches;
   function prepareCard(card) {
     card.dataset.ready = '1';
+    wireShots(card);
     if (revealer) revealer.observe(card); else card.classList.add('in');
     if (!fineHover) return;
     card.addEventListener('pointermove', (event) => {
@@ -653,7 +672,7 @@
     node.innerHTML = `<div class="stage"><div class="backdrop" style="background-image:url('${esc(safeUrl(offer.thumb_url))}')"></div>
         <button class="close" type="button" data-viewer-close aria-label="${esc(t('close'))}">✕</button>
         ${list.length > 1 ? `<button class="nav prev" type="button" data-step="-1" aria-label="Previous">‹</button><button class="nav next" type="button" data-step="1" aria-label="Next">›</button>` : ''}
-        <img src="${esc(safeUrl(offer.poster_url))}" alt="${esc(offer.title)}">${list.length > 1 ? `<span class="swipe-hint">${esc(t('swipe'))}</span>` : ''}</div>
+        ${shotsHtml(offer, 'url', offer.title)}${(offer.images || []).length > 1 ? `<span class="swipe-hint">${esc(t('swipePhotos'))}</span>` : list.length > 1 ? `<span class="swipe-hint">${esc(t('swipe'))}</span>` : ''}</div>
       <aside>
         ${offer.discount_label ? `<span class="disc">${esc(offer.discount_label)}</span>` : ''}
         ${offer.festival ? ` <span class="flag" style="display:inline-block;vertical-align:middle">🎉 ${esc(t(`fest_${offer.festival}`))}</span>` : ''}
@@ -689,8 +708,10 @@
       if (startX === null) return;
       const moved = event.changedTouches[0].clientX - startX;
       startX = null;
-      if (Math.abs(moved) > 50) stepViewer(moved < 0 ? 1 : -1);
+      // With several photos the swipe scrolls the photos; arrows/keys still move between offers.
+      if (Math.abs(moved) > 50 && (offer.images || []).length < 2) stepViewer(moved < 0 ? 1 : -1);
     });
+    wireShots(node);
   }
   function viewerKeys(event) {
     if ($('.scrim')) return;
@@ -876,6 +897,7 @@
           ${state.dashboard?.is_admin ? `<p class="owner-line">${shop.owner_email ? `✉️ ${esc(shop.owner_email)} · ` : ''}<span class="badge-${shop.claimed ? 'ok' : 'wait'}">${esc(shop.claimed ? (shop.owner_email ? t('claimedBadge') : t('ownSelf')) : t('waitingBadge'))}</span></p>` : ''}</div>
         <div class="actions" style="margin:0"><button class="pill-btn small" type="button" data-edit-shop="${esc(shop.id)}">✎ ${esc(t('editShop'))}</button>
           ${state.dashboard?.is_admin ? `<button class="pill-btn small" type="button" data-grant="${esc(shop.id)}">${esc(t('grantPack'))}</button>` : ''}
+          <button class="pill-btn small" type="button" data-poster-maker="${esc(shop.id)}">${esc(t('posterMakerBtn'))}</button>
           ${shop.ever_paid ? `<button class="pill-btn small" type="button" data-shop="${esc(shop.slug)}">👁 ${esc(t('viewPublic'))}</button>
           <button class="pill-btn small" type="button" data-share-owner-shop="${esc(shop.slug)}">↗ ${esc(t('shareShop'))}</button>` : ''}</div>
       </div>
@@ -917,15 +939,21 @@
   }
   function ownerOfferHtml(shop, offer) {
     const ended = new Date(offer.ends_at).getTime() <= Date.now();
-    const status = offer.status === 'hidden' ? 'hidden' : ended ? 'ended' : 'live';
+    const status = offer.status === 'hidden' ? 'hidden' : ended ? 'ended' : offer.paused ? 'off' : 'live';
     const boostedUntil = offer.boosted_until && new Date(offer.boosted_until).getTime() > Date.now() ? offer.boosted_until : null;
     const config = state.config;
+    const images = offer.images?.length ? offer.images : [{ id: 'cover', thumb_url: offer.thumb_url }];
+    const canEditImages = status === 'live' || status === 'off';
     return `<div class="owner-offer"><div class="pic">${status === 'hidden' ? esc(t('hidden')) : `<img src="${esc(safeUrl(offer.thumb_url))}" alt="" loading="lazy">`}</div>
       <div><h3>${esc(offer.discount_label ? `${offer.discount_label} · ${offer.title}` : offer.title)}</h3>
-        <span class="status ${status}">${esc(status === 'live' ? t('live') : status === 'ended' ? t('ended') : t('hidden'))}</span>
+        <span class="status ${status}">${esc({ live: t('live'), ended: t('ended'), hidden: t('hidden'), off: t('offLabel') }[status])}</span>
+        ${status === 'off' ? `<span class="nums">${esc(t('offHelp'))}</span>` : ''}
         <span class="nums">${esc(status === 'live' ? endsText(offer.ends_at) : fmtDate(offer.ends_at))}${boostedUntil ? ` · 🚀 ${esc(t('boostedUntil', { d: fmtDate(boostedUntil) }))}` : ''}</span>
         ${offer.hidden_reason ? `<div class="nums" style="color:#ffb3be">${esc(offer.hidden_reason)}</div>` : ''}
         <div class="nums">👁 ${offer.view_count} · ❤ ${offer.like_count} · ↗ ${offer.share_count} · 👆 ${offer.click_count}</div>
+        ${status === 'hidden' ? '' : `<div class="img-row" aria-label="${esc(t('imagesLabel', { n: images.length }))}"><span class="nums">${esc(t('imagesLabel', { n: images.length }))}</span>
+          ${images.map((image) => `<figure><img src="${esc(safeUrl(image.thumb_url))}" alt="" loading="lazy">${canEditImages && images.length > 1 ? `<button type="button" data-del-image="${esc(image.id)}" data-offer-id="${esc(offer.id)}" aria-label="${esc(t('removeImage'))}">✕</button>` : ''}</figure>`).join('')}
+          ${canEditImages && images.length < 3 ? `<label class="add-img" title="${esc(t('addImage'))}">＋<input type="file" accept="image/*" data-add-image="${esc(offer.id)}" multiple hidden></label>` : ''}</div>`}
         ${(offer.banners || []).map((banner) => `<div class="banner-line">${esc(t('bannerLine', { p: banner.pincode, d: fmtDate(banner.ends_at) }))}${state.dashboard?.is_admin ? ` · ₹${rupees(banner.amount_paise)} <button type="button" class="link-btn" data-del-banner="${esc(banner.id)}">${esc(t('removeBanner'))}</button>` : ''}</div>`).join('')}
         ${status === 'live' ? `<div class="today-row"><span class="nums">🕛 ${esc(hoursText(offer))} · ${t('todayLabel')}</span> ${stateHtml(offer)}</div>
         <div class="today-btns" role="group" aria-label="${esc(t('todayLabel'))}">${[['live', 'setLive'], ['out_of_stock', 'setOut'], ['crowded', 'setCrowded'], ['ending_soon', 'setEnding'], ['starts_at', 'setStarts']]
@@ -936,6 +964,9 @@
             ${state.dashboard?.is_admin ? `<button class="pill-btn small" type="button" data-banner="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">${esc(t('bannerBtn'))}</button>` : ''}
             <button class="pill-btn small" type="button" data-boost="${esc(offer.id)}" data-shop-id="${esc(shop.id)}" ${config.available ? '' : 'disabled'}>${esc(t('boost', { p: rupees(config.boost_amount_paise) }))}</button>
             <button class="pill-btn small" type="button" data-share-owner-offer="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">↗ ${esc(t('share'))}</button>` : ''}
+          ${status === 'off' ? `<button class="pill-btn small glow" type="button" data-pause="${esc(offer.id)}" data-paused="false">${esc(t('turnOn'))}</button>
+            <button class="pill-btn small" type="button" data-edit-offer="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">✎ ${esc(t('edit'))}</button>` : ''}
+          ${status === 'live' ? `<button class="pill-btn small" type="button" data-pause="${esc(offer.id)}" data-paused="true">${esc(t('turnOff'))}</button>` : ''}
           ${status === 'ended' && shop.free_slots > 0 ? `<button class="pill-btn small glow" type="button" data-relaunch="${esc(offer.id)}">↻ ${esc(t('runAgain'))}</button>` : ''}
           ${status !== 'hidden' ? `<button class="pill-btn small danger" type="button" data-del-offer="${esc(offer.id)}">🗑 ${esc(t('remove'))}</button>` : ''}
         </div></div></div>`;
@@ -1051,7 +1082,10 @@
     reader.readAsDataURL(blob);
   });
   async function preparePoster(file) {
-    const img = await loadImage(file);
+    return preparePosterImage(await loadImage(file));
+  }
+  // Any drawable (image, bitmap or the poster maker's canvas) → compressed poster + thumbnail data URLs.
+  async function preparePosterImage(img) {
     const poster = await encode(posterCanvas(img, 1080, 1350), 'image/webp', 440_000);
     const thumb = await encode(posterCanvas(img, 540, 675), 'image/jpeg', 85_000);
     return { poster: await dataUrl(poster), thumb: await dataUrl(thumb) };
@@ -1069,7 +1103,11 @@
     }
     const text = (name, label, value, attrs = '') => `<div class="field"><label for="offer-${name}">${esc(t(label))}</label><input id="offer-${name}" name="${name}" value="${esc(value ?? '')}" ${attrs}></div>`;
     const sheet = openSheet(`<form novalidate><h2>${esc(offer ? t('editOffer') : t('newOffer'))} · ${esc(shop.name)}</h2>
-      ${offer ? '' : `<div class="field"><span>${esc(t('poster'))}</span><label class="poster-drop" id="poster-drop"><span>${esc(t('choosePoster'))}<br><small>${esc(t('posterHelp'))}</small></span><input type="file" accept="image/*" name="poster"></label></div>`}
+      ${offer ? '' : `<div class="field"><span>${esc(t('poster'))}</span><label class="poster-drop" id="poster-drop"><span>${esc(t('choosePoster'))}<br><small>${esc(t('posterHelp'))}</small></span><input type="file" accept="image/*" name="poster" multiple></label>
+        <div class="poster-help"><strong>${esc(t('noPosterTitle'))}</strong>
+          <div class="actions"><button type="button" class="pill-btn small glow" data-maker-tab="make">${esc(t('makeHere'))}</button>
+          <button type="button" class="pill-btn small" data-maker-tab="ai">${esc(t('makeAi'))}</button></div></div>
+        <div class="maker-slot" hidden>${posterMakerHtml(false)}</div></div>`}
       ${text('title', 'offerTitle', offer?.title, 'required maxlength="80"')}
       ${text('discount_label', 'discountLabel', offer?.discount_label, 'maxlength="24"')}
       <div class="field"><label for="offer-details">${esc(t('details'))}</label><textarea id="offer-details" name="details" maxlength="400">${esc(offer?.details || '')}</textarea></div>
@@ -1094,20 +1132,49 @@
       <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(offer ? t('save') : t('publish'))}</button></div></form>`);
     const form = $('form', sheet);
     let images = null;
+    let prepared = [];
     const errorBox = $('.error', form);
+    if (!offer) {
+      const slot = $('.maker-slot', form);
+      const maker = wirePosterMaker(slot, shop, {
+        readText: () => ({ title: form.title.value, discount: form.discount_label.value, details: form.details.value,
+          coupon: form.coupon_code.value, endsOn: form.ends_on.value, festival: form.festival.value }),
+        onUse: async (source) => {
+          const made = await preparePosterImage(source);
+          prepared = [made, ...prepared].slice(0, 3);
+          images = prepared[0];
+          const drop = $('#poster-drop', form);
+          $('img', drop)?.remove();
+          $('.drop-count', drop)?.remove();
+          drop.insertAdjacentHTML('afterbegin', `<img src="${images.poster}" alt="">${prepared.length > 1 ? `<b class="drop-count">1/${prepared.length}</b>` : ''}`);
+          slot.hidden = true;
+          toast(t('posterAdded'));
+        },
+      });
+      $$('[data-maker-tab]', form).forEach((button) => button.addEventListener('click', () => {
+        slot.hidden = false;
+        form.closest('.sheet')?.classList.add('wide');
+        maker.show(button.dataset.makerTab);
+        slot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }));
+      ['title', 'discount_label', 'details', 'coupon_code', 'ends_on', 'festival'].forEach((name) => form[name].addEventListener('input', maker.redraw));
+    }
     const fail = (message) => { errorBox.textContent = message; errorBox.hidden = false; };
     if (!offer) {
       form.poster.addEventListener('change', async () => {
-        const file = form.poster.files[0];
-        if (!file) return;
+        const files = Array.from(form.poster.files).slice(0, 3);
+        if (!files.length) return;
         errorBox.hidden = true;
         const drop = $('#poster-drop', form);
         drop.style.opacity = '.6';
         try {
-          images = await preparePoster(file);
+          prepared = [];
+          for (const file of files) prepared.push(await preparePoster(file));
+          images = prepared[0];
           $('img', drop)?.remove();
-          drop.insertAdjacentHTML('afterbegin', `<img src="${images.poster}" alt="">`);
-        } catch (problem) { images = null; fail(errorText(problem)); }
+          $('.drop-count', drop)?.remove();
+          drop.insertAdjacentHTML('afterbegin', `<img src="${images.poster}" alt="">${prepared.length > 1 ? `<b class="drop-count">1/${prepared.length}</b>` : ''}`);
+        } catch (problem) { images = null; prepared = []; fail(errorText(problem)); }
         drop.style.opacity = '';
       });
     }
@@ -1126,9 +1193,25 @@
       const submit = $('button[type=submit]', form);
       submit.disabled = true; submit.textContent = offer ? t('saving') : t('publishing');
       try {
-        const saved = await api(offer ? `/offers/owner/offers/${offer.id}` : `/offers/owner/shops/${shop.id}/offers`, { method: offer ? 'PUT' : 'POST', auth: true, body });
+        let saved = await api(offer ? `/offers/owner/offers/${offer.id}` : `/offers/owner/shops/${shop.id}/offers`, { method: offer ? 'PUT' : 'POST', auth: true, body });
+        let extraFailed = null;
+        if (!offer && prepared.length > 1) {
+          // The offer is already live; extra images are added to it (newest offer is listed first).
+          submit.textContent = t('uploadingImages');
+          const created = saved.offers[0];
+          for (const extra of prepared.slice(1)) {
+            try {
+              saved = await api(`/offers/owner/offers/${created.id}/images`, { method: 'POST', auth: true, body: extra });
+            } catch (problem) { extraFailed = problem; break; }
+          }
+        }
         sheet.closeSheet();
         replaceShop(saved);
+        if (extraFailed) {
+          state.offers = [];
+          toast(`${t('extraImageFailed')} ${errorText(extraFailed)}`, true);
+          return;
+        }
         state.offers = [];
         toast(t('saved'));
       } catch (problem) {
@@ -1139,6 +1222,16 @@
   }
   async function ownerAction(request) {
     try { replaceShop(await request()); state.offers = []; } catch (problem) { toast(errorText(problem), true); }
+  }
+  async function addOfferImages(offerId, files) {
+    toast(t('uploadingImages'));
+    for (const file of files) {
+      try {
+        replaceShop(await api(`/offers/owner/offers/${offerId}/images`, { method: 'POST', auth: true, body: await preparePoster(file) }));
+      } catch (problem) { toast(errorText(problem), true); return; }
+    }
+    state.offers = [];
+    toast(t('saved'));
   }
   async function uploadMenuImages(shopId, files) {
     for (const file of files) {
@@ -1155,6 +1248,293 @@
       replaceShop(await api(`/offers/owner/shops/${shopId}/menu/pdf`, { method: 'POST', auth: true, raw: file, contentType: 'application/pdf' }));
       toast(t('saved'));
     } catch (problem) { toast(errorText(problem), true); }
+  }
+
+  // ---------- poster maker (built-in canvas poster + ChatGPT / Gemini prompt) ----------
+  const POSTER_THEMES = {
+    festive: { label: 'Festive red', bg: ['#5c0016', '#b3002d', '#ff4d1f'], glow: '#ffcf4a', burst: '#ffd84a', burstText: '#7a0019', text: '#ffffff', sub: '#ffe6b3', words: 'festive deep red, crimson and gold' },
+    fresh: { label: 'Fresh green', bg: ['#00261d', '#05634d', '#13a97f'], glow: '#b8ffe4', burst: '#ffe45c', burstText: '#00392b', text: '#ffffff', sub: '#d6fff0', words: 'fresh emerald green with bright yellow accents' },
+    royal: { label: 'Royal purple', bg: ['#12062b', '#3d168c', '#8e35f0'], glow: '#e7c6ff', burst: '#ffcf3f', burstText: '#2a0b63', text: '#ffffff', sub: '#eadcff', words: 'royal purple and gold, premium' },
+    neon: { label: 'Night neon', bg: ['#03040c', '#0c1733', '#13365a'], glow: '#21f3c7', burst: '#ff2e88', burstText: '#ffffff', text: '#ffffff', sub: '#bdf7ff', words: 'dark night background with glowing neon pink and cyan' },
+    sunset: { label: 'Sunset orange', bg: ['#3d0b00', '#b83a07', '#ff9a1f'], glow: '#fff0a8', burst: '#ffffff', burstText: '#b83a07', text: '#ffffff', sub: '#fff1d6', words: 'warm sunset orange and white' },
+    ocean: { label: 'Ocean blue', bg: ['#021633', '#0a4596', '#18a0e6'], glow: '#bfe9ff', burst: '#ffe066', burstText: '#02204a', text: '#ffffff', sub: '#dff3ff', words: 'cool ocean blue with sunny yellow accents' },
+  };
+  const POSTER_ICONS = ['🔥', '🎁', '⭐', '🎉', '🛍️', '🍛', '🍰', '🍕', '☕', '🛒', '👗', '👟', '💍', '📱', '📺', '🏠', '💇', '💊', '📚', '🚗', '🔧', '🪔', '🎄', '🌾'];
+  const AI_STYLES = { photo: 'realistic product photography', illustration: 'bright illustrated poster art', minimal: 'clean minimal modern design' };
+  const AI_LANGS = { en: 'English', ta: 'Tamil', both: 'Tamil and English' };
+
+  function posterMakerHtml(withText) {
+    const textField = (name, label, attrs = '') => `<div class="field"><label>${esc(t(label))}<input name="mk_${name}" ${attrs}></label></div>`;
+    return `<div class="maker">
+      <div class="maker-tabs" role="tablist"><button type="button" data-tab="make" aria-pressed="true">${esc(t('makeHere'))}</button><button type="button" data-tab="ai" aria-pressed="false">${esc(t('makeAi'))}</button></div>
+      ${withText ? `<div class="maker-text">${textField('discount', 'makerTextDiscount', 'maxlength="24" placeholder="50% OFF"')}${textField('title', 'makerTextTitle', 'maxlength="80"')}
+        ${textField('details', 'makerTextDetails', 'maxlength="160"')}<div class="row2">${textField('coupon', 'makerTextCoupon', 'maxlength="24"')}${textField('ends', 'makerTextEnds', 'type="date"')}</div></div>` : ''}
+      <div class="maker-pane" data-pane="make">
+        <p class="nums">${esc(t('makerHelp'))}</p>
+        <div class="maker-grid">
+          <canvas class="maker-canvas" width="1080" height="1350" aria-label="${esc(t('makerTitle'))}"></canvas>
+          <div>
+            <div class="field"><span>${esc(t('makerTheme'))}</span><div class="swatches">${Object.entries(POSTER_THEMES).map(([key, theme], index) => `<button type="button" class="swatch${index ? '' : ' on'}" data-theme="${key}" title="${esc(theme.label)}" aria-label="${esc(theme.label)}" style="background:linear-gradient(135deg,${theme.bg[1]},${theme.bg[2]})"></button>`).join('')}</div></div>
+            <div class="field"><span>${esc(t('makerIcon'))}</span><div class="icons">${POSTER_ICONS.map((icon, index) => `<button type="button" class="icon-pick${index ? '' : ' on'}" data-icon="${icon}">${icon}</button>`).join('')}</div></div>
+            <div class="field"><label>${esc(t('makerPhoto'))}<input type="file" accept="image/*" data-maker-photo></label></div>
+            <label class="check"><input type="checkbox" data-maker-phone checked> ${esc(t('makerPhone'))}</label>
+            <div class="actions">${withText ? '' : `<button type="button" class="pill-btn glow" data-maker-use>${esc(t('useThisPoster'))}</button>`}
+              <button type="button" class="pill-btn" data-maker-download>${esc(t('downloadPoster'))}</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="maker-pane" data-pane="ai" hidden>
+        <h3>${esc(t('aiTitle'))}</h3><p class="nums">${esc(t('aiHelp'))}</p>
+        <div class="row2"><div class="field"><label>${esc(t('aiStyle'))}<select data-ai-style>${Object.entries(AI_STYLES).map(([key, value]) => `<option value="${key}">${esc(value[0].toUpperCase() + value.slice(1))}</option>`).join('')}</select></label></div>
+          <div class="field"><label>${esc(t('aiLanguage'))}<select data-ai-lang>${Object.entries(AI_LANGS).map(([key, value]) => `<option value="${key}">${esc(value)}</option>`).join('')}</select></label></div></div>
+        <textarea class="prompt-box" readonly rows="9" data-ai-prompt></textarea>
+        <div class="actions"><button type="button" class="pill-btn glow" data-ai-copy>${esc(t('copyPrompt'))}</button>
+          <a class="pill-btn ai-link chatgpt" href="https://chatgpt.com/" target="_blank" rel="noopener" data-ai-open>${esc(t('openChatgpt'))}</a>
+          <a class="pill-btn ai-link gemini" href="https://gemini.google.com/app" target="_blank" rel="noopener" data-ai-open>${esc(t('openGemini'))}</a></div>
+        <ol class="ai-steps">${[['📋', 'step1'], ['🤖', 'step2'], ['✍️', 'step3'], ['⬇️', 'step4'], ['📷', 'step5']].map(([icon, key], index) => `<li><span class="step-art" aria-hidden="true">${icon}<b>${index + 1}</b></span><span>${esc(t(key))}</span></li>`).join('')}</ol>
+        <p class="nums">${esc(t('aiTip'))}</p>
+      </div>
+    </div>`;
+  }
+
+  // Values shown on the poster / in the prompt: from the offer form (inline) or the maker's own fields (stand-alone).
+  function makerValues(root, shop, readText) {
+    const own = (name) => root.querySelector(`[name="mk_${name}"]`)?.value || '';
+    const text = readText ? readText() : { title: own('title'), discount: own('discount'), details: own('details'), coupon: own('coupon'), endsOn: own('ends'), festival: '' };
+    const ends = text.endsOn ? new Date(`${text.endsOn}T12:00:00`) : new Date(Date.now() + (state.config?.default_days || 15) * 86_400_000);
+    return {
+      shop: shop.name, area: [shop.area, shop.district].filter(Boolean).join(', '), phone: shop.whatsapp || shop.phone, category: t(`cat_${shop.category}`),
+      title: (text.title || '').trim(), discount: (text.discount || '').trim(), details: (text.details || '').trim(), coupon: (text.coupon || '').trim().toUpperCase(),
+      festival: text.festival ? t(`fest_${text.festival}`) : '', till: ends.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+    };
+  }
+
+  function fitFont(ctx, text, maxWidth, maxSize, minSize, weight = 900) {
+    let size = maxSize;
+    for (; size > minSize; size -= 4) {
+      ctx.font = `${weight} ${size}px Outfit, system-ui, sans-serif`;
+      if (ctx.measureText(text).width <= maxWidth) break;
+    }
+    return size;
+  }
+  function wrapText(ctx, text, maxWidth, maxLines) {
+    const words = text.split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const next = line ? `${line} ${word}` : word;
+      if (ctx.measureText(next).width <= maxWidth || !line) line = next;
+      else { lines.push(line); line = word; }
+      if (lines.length === maxLines) break;
+    }
+    if (line && lines.length < maxLines) lines.push(line);
+    if (lines.length === maxLines && words.join(' ') !== lines.join(' ')) lines[maxLines - 1] = `${lines[maxLines - 1].replace(/\s*\S*$/, '')}…`;
+    return lines;
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function starPath(ctx, cx, cy, points, outer, inner, rotation = 0) {
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i += 1) {
+      const radius = i % 2 ? inner : outer;
+      const angle = rotation + (Math.PI * i) / points;
+      ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+    }
+    ctx.closePath();
+  }
+  const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+  function drawPoster(canvas, v, theme, icon, photo, showPhone) {
+    const ctx = canvas.getContext('2d');
+    const W = 1080, H = 1350;
+    ctx.clearRect(0, 0, W, H);
+    // Background, glow and light rays
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, theme.bg[0]); bg.addColorStop(0.55, theme.bg[1]); bg.addColorStop(1, theme.bg[2]);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(W / 2, 430, 40, W / 2, 430, 760);
+    glow.addColorStop(0, `${theme.glow}66`); glow.addColorStop(1, `${theme.glow}00`);
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.translate(W / 2, 470); ctx.globalAlpha = 0.07; ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 18; i += 1) { ctx.rotate((Math.PI * 2) / 18); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-60, -1100); ctx.lineTo(60, -1100); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    // Confetti sparkles (same layout every time for the same text)
+    let seed = [...(v.title + v.discount)].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 2147483647, 7);
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 46; i += 1) {
+      ctx.globalAlpha = 0.25 + rand() * 0.45;
+      ctx.fillStyle = [theme.burst, theme.glow, '#ffffff'][i % 3];
+      const x = rand() * W, y = rand() * 1180, s = 4 + rand() * 10;
+      if (i % 4 === 0) { starPath(ctx, x, y, 4, s * 1.8, s * 0.5); ctx.fill(); } else { ctx.beginPath(); ctx.arc(x, y, s / 2, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // Shop name pill
+    const shopSize = fitFont(ctx, v.shop, 820, 50, 28, 800);
+    const shopWidth = Math.min(ctx.measureText(v.shop).width + 90, 960);
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; roundRect(ctx, (W - shopWidth) / 2, 52, shopWidth, 86, 43); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = theme.text; ctx.font = `800 ${shopSize}px Outfit, system-ui, sans-serif`; ctx.fillText(v.shop, W / 2, 96);
+    if (v.festival) { ctx.fillStyle = theme.sub; ctx.font = '700 30px Outfit, system-ui, sans-serif'; ctx.fillText(`🎉 ${v.festival} special`, W / 2, 168); }
+    // Hero: product photo, or a big burst with the discount and an icon
+    const discount = (v.discount || t('specialOffer')).toUpperCase();
+    const drawBurst = (cx, cy, outer) => {
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 14;
+      ctx.fillStyle = theme.burst; starPath(ctx, cx, cy, 22, outer, outer * 0.86, -0.2); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 6; starPath(ctx, cx, cy, 22, outer - 22, outer * 0.86 - 22, -0.2); ctx.stroke();
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.08); ctx.fillStyle = theme.burstText;
+      const words = discount.split(' ');
+      const lines = words.length > 1 && fitFont(ctx, discount, outer * 1.45, outer * 0.62, 30) < outer * 0.42
+        ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [discount];
+      const size = Math.min(...lines.map((line) => fitFont(ctx, line, outer * 1.42, lines.length > 1 ? outer * 0.5 : outer * 0.62, 28)));
+      ctx.font = `900 ${size}px Outfit, system-ui, sans-serif`;
+      lines.forEach((line, i) => ctx.fillText(line, 0, (i - (lines.length - 1) / 2) * size * 1.02));
+      ctx.restore();
+    };
+    let textTop;
+    if (photo) {
+      const box = { x: 190, y: 220, w: 700, h: 640 };
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20;
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, box.x - 12, box.y - 12, box.w + 24, box.h + 24, 48); ctx.fill(); ctx.restore();
+      ctx.save(); roundRect(ctx, box.x, box.y, box.w, box.h, 38); ctx.clip();
+      const pw = photo.width || photo.naturalWidth, ph = photo.height || photo.naturalHeight;
+      const scale = Math.max(box.w / pw, box.h / ph);
+      ctx.drawImage(photo, box.x + (box.w - pw * scale) / 2, box.y + (box.h - ph * scale) / 2, pw * scale, ph * scale);
+      ctx.restore();
+      drawBurst(860, 300, 175);
+      textTop = 935;
+    } else {
+      drawBurst(W / 2, 520, 300);
+      ctx.save(); ctx.translate(250, 760); ctx.rotate(-0.18); ctx.font = `170px ${EMOJI_FONT}`; ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 24;
+      ctx.fillText(icon, 0, 0); ctx.restore();
+      ctx.save(); ctx.translate(845, 300); ctx.rotate(0.2); ctx.globalAlpha = 0.9; ctx.font = `96px ${EMOJI_FONT}`; ctx.fillText(icon, 0, 0); ctx.restore();
+      textTop = 905;
+    }
+    // Title and details
+    ctx.fillStyle = theme.text;
+    const title = v.title || t('yourOffer');
+    const titleSize = fitFont(ctx, title, 960, 78, 46);
+    ctx.font = `900 ${titleSize}px Outfit, system-ui, sans-serif`;
+    const titleLines = wrapText(ctx, title, 960, 2);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 14;
+    titleLines.forEach((line, i) => ctx.fillText(line, W / 2, textTop + i * titleSize * 1.08)); ctx.restore();
+    let y = textTop + titleLines.length * titleSize * 1.08 + 18;
+    if (v.details) {
+      ctx.fillStyle = theme.sub; ctx.font = '600 38px Outfit, system-ui, sans-serif';
+      wrapText(ctx, v.details, 940, v.coupon ? 2 : 3).forEach((line, i) => ctx.fillText(line, W / 2, y + i * 48));
+      y += (v.coupon ? 2 : 3) * 48;
+    }
+    if (v.coupon) {
+      ctx.font = '800 40px Outfit, system-ui, sans-serif';
+      const label = `USE CODE: ${v.coupon}`;
+      const width = ctx.measureText(label).width + 70;
+      ctx.setLineDash([14, 10]); ctx.strokeStyle = theme.burst; ctx.lineWidth = 5;
+      roundRect(ctx, (W - width) / 2, Math.min(y, 1120) - 34, width, 68, 18); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = theme.burst; ctx.fillText(label, W / 2, Math.min(y, 1120));
+    }
+    // Footer bar: valid till, phone, area
+    const footer = ctx.createLinearGradient(0, 1195, 0, H);
+    footer.addColorStop(0, 'rgba(0,0,0,0)'); footer.addColorStop(1, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = footer; ctx.fillRect(0, 1180, W, 170);
+    ctx.fillStyle = theme.burst; roundRect(ctx, 50, 1218, 980, 6, 3); ctx.fill();
+    ctx.fillStyle = theme.text; ctx.font = '800 40px Outfit, system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.fillText(`⏳ Till ${v.till}`, 60, 1280);
+    if (showPhone && v.phone) { ctx.textAlign = 'right'; ctx.fillText(`📞 ${v.phone.replace(/(\d{5})(\d{5})/, '$1 $2')}`, W - 60, 1280); }
+    if (v.area) { ctx.textAlign = 'center'; ctx.fillStyle = theme.sub; ctx.font = '600 28px Outfit, system-ui, sans-serif'; ctx.fillText(`📍 ${v.area}`, W / 2, 1328); }
+    ctx.textAlign = 'center';
+  }
+
+  function aiPrompt(v, theme, style, lang) {
+    const lines = [
+      'Create an image: a vertical 4:5 portrait (1080×1350) promotional offer poster for a local shop in India.',
+      `Shop name (top, clearly readable): "${v.shop}"${v.area ? ` — ${v.area}` : ''}.`,
+      `Main headline, the biggest text on the poster: "${(v.discount || 'SPECIAL OFFER').toUpperCase()}".`,
+      `Offer: "${v.title || 'Special offer'}".${v.details ? ` Details: "${v.details}".` : ''}`,
+      v.coupon ? `Coupon code box: "USE CODE: ${v.coupon}".` : '',
+      `Footer: "Valid till ${v.till}"${v.phone ? ` and phone "${v.phone}"` : ''}.`,
+      v.festival ? `Theme: ${v.festival} festival celebration.` : '',
+      `Look: ${AI_STYLES[style]}, ${theme.words}, eye-catching sale design with a bold burst/sticker behind the headline, ${v.category} products shown attractively, high contrast, professional Indian retail ad style.`,
+      `Write all poster text in ${AI_LANGS[lang]}. Use exactly the text above, spelled correctly; do not add any other words, logos or fake prices. Keep text away from the edges.`,
+    ];
+    return lines.filter(Boolean).join('\n');
+  }
+
+  function wirePosterMaker(root, shop, { readText = null, onUse = null } = {}) {
+    const canvas = $('.maker-canvas', root);
+    let theme = 'festive', icon = POSTER_ICONS[0], photo = null, fontsReady = false;
+    const redraw = debounce(async () => {
+      if (!fontsReady) {
+        try { await Promise.all([document.fonts.load('900 80px Outfit'), document.fonts.load('600 38px Outfit')]); } catch (_) { /* Fallback font is fine. */ }
+        fontsReady = true;
+      }
+      const values = makerValues(root, shop, readText);
+      drawPoster(canvas, values, POSTER_THEMES[theme], icon, photo, $('[data-maker-phone]', root).checked);
+      $('[data-ai-prompt]', root).value = aiPrompt(values, POSTER_THEMES[theme], $('[data-ai-style]', root).value, $('[data-ai-lang]', root).value);
+    }, 120);
+    const show = (tab) => {
+      $$('.maker-tabs button', root).forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
+      $$('.maker-pane', root).forEach((pane) => { pane.hidden = pane.dataset.pane !== tab; });
+      redraw();
+    };
+    $$('.maker-tabs button', root).forEach((button) => button.addEventListener('click', () => show(button.dataset.tab)));
+    $$('[data-theme]', root).forEach((button) => button.addEventListener('click', () => {
+      theme = button.dataset.theme;
+      $$('[data-theme]', root).forEach((item) => item.classList.toggle('on', item === button));
+      redraw();
+    }));
+    $$('[data-icon]', root).forEach((button) => button.addEventListener('click', () => {
+      icon = button.dataset.icon;
+      $$('[data-icon]', root).forEach((item) => item.classList.toggle('on', item === button));
+      redraw();
+    }));
+    $('[data-maker-photo]', root).addEventListener('change', async (event) => {
+      const file = event.target.files[0];
+      photo = file ? await loadImage(file).catch(() => null) : null;
+      redraw();
+    });
+    $('[data-maker-phone]', root).addEventListener('change', redraw);
+    $$('[data-ai-style], [data-ai-lang]', root).forEach((select) => select.addEventListener('change', redraw));
+    $$('input[name^="mk_"]', root).forEach((input) => input.addEventListener('input', redraw));
+    const blob = () => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    $('[data-maker-use]', root)?.addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      if (!onUse) return;
+      button.disabled = true;
+      try { await onUse(canvas); } catch (problem) { toast(errorText(problem), true); }
+      button.disabled = false;
+    });
+    $('[data-maker-download]', root).addEventListener('click', async () => {
+      const made = await blob();
+      if (!made) return;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(made);
+      link.download = `${shop.slug || 'offer'}-poster.png`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    });
+    const copy = async () => {
+      const text = $('[data-ai-prompt]', root).value;
+      try { await navigator.clipboard.writeText(text); } catch (_) {
+        const box = $('[data-ai-prompt]', root); box.select();
+        try { document.execCommand('copy'); } catch (__) { /* The text stays selected for manual copy. */ }
+      }
+      toast(t('promptCopied'));
+    };
+    $('[data-ai-copy]', root).addEventListener('click', copy);
+    // Opening ChatGPT / Gemini copies the prompt first, so the owner only has to paste.
+    $$('[data-ai-open]', root).forEach((link) => link.addEventListener('click', copy));
+    redraw();
+    return { show, redraw };
+  }
+
+  function posterMakerSheet(shop) {
+    const sheet = openSheet(`<h2>${esc(t('makerTitle'))} · ${esc(shop.name)}</h2>${posterMakerHtml(true)}
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('close'))}</button></div>`);
+    $('.sheet', sheet).classList.add('wide');
+    wirePosterMaker(sheet, shop);
   }
 
   // ---------- owner offer videos ----------
@@ -1342,7 +1722,16 @@
     return state.view === 'shop' && state.shop ? state.shop.offers : state.offers;
   }
   document.addEventListener('click', (event) => {
-    const target = event.target.closest('button, a, label');
+    const dot = event.target.closest('[data-shot]');
+    if (dot) {
+      const strip = dot.closest('.poster, .stage')?.querySelector('.shots');
+      if (strip) {
+        $$('i', dot.parentElement).forEach((item) => item.classList.toggle('on', item === dot));
+        strip.scrollTo({ left: strip.clientWidth * Number(dot.dataset.shot), behavior: 'smooth' });
+      }
+      return;
+    }
+    const target = event.target.closest('button, a, label, [data-open]');
     if (!target) return;
     const data = target.dataset;
     if (data.open) {
@@ -1379,6 +1768,9 @@
     else if (data.buy) buy(data.buy);
     else if (data.boost) buy(data.shopId, 'boost', data.boost);
     else if (data.today) setToday(data.offerId, data.today);
+    else if (data.pause) ownerAction(() => api(`/offers/owner/offers/${data.pause}/pause`, { method: 'PUT', auth: true, body: { paused: data.paused === 'true' } }));
+    else if (data.delImage) { if (confirm(t('confirmImage'))) ownerAction(() => api(`/offers/owner/offers/${data.offerId}/images/${data.delImage}`, { method: 'DELETE', auth: true })); }
+    else if (data.posterMaker) posterMakerSheet(ownerShop(data.posterMaker));
     else if (data.grant) grantForm(ownerShop(data.grant));
     else if (data.banner) { const shop = ownerShop(data.shopId); bannerForm(shop, shop.offers.find((offer) => offer.id === data.banner)); }
     else if (data.delBanner) ownerAction(() => api(`/offers/owner/banners/${data.delBanner}`, { method: 'DELETE', auth: true }));
@@ -1406,12 +1798,19 @@
     state.dashboard = null;
     renderBusiness();
   });
+  document.addEventListener('keydown', (event) => {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('.poster[data-open]')) {
+      event.preventDefault();
+      event.target.click();
+    }
+  });
   document.addEventListener('change', (event) => {
     const input = event.target;
     if (input.name === 'hours_mode') input.closest('form').querySelector('.hours-inputs').hidden = input.value !== 'set';
     if (input.dataset.menuImage && input.files.length) uploadMenuImages(input.dataset.menuImage, Array.from(input.files).slice(0, 6));
+    if (input.dataset.addImage && input.files.length) addOfferImages(input.dataset.addImage, Array.from(input.files).slice(0, 2));
     if (input.dataset.menuPdf && input.files[0]) uploadMenuPdf(input.dataset.menuPdf, input.files[0]);
-    if (input.dataset.menuImage || input.dataset.menuPdf) input.value = '';
+    if (input.dataset.menuImage || input.dataset.menuPdf || input.dataset.addImage) input.value = '';
   });
   function debounce(fn, wait) { let timer; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), wait); }; }
   const searchOffers = debounce(() => { state.q = $('#search').value.trim(); $('#spotlight').hidden = true; loadOffers(true); }, 350);

@@ -30,7 +30,8 @@ class Settings(BaseSettings):
     porutham_pack_days: int = 90
     # Namma Ooru Offers (local shop offer posters): one pack = poster slots for a number of days; boost = top of the local feed.
     razorpay_offer_pack_amount_paise: int = 9900
-    offer_pack_posters: int = 3
+    # One offer card per pack; each offer can hold up to 3 swipe images.
+    offer_pack_posters: int = 1
     offer_pack_days: int = 30
     offer_pack_videos: int = 3
     # Big banner on the offers page: paid PIN-code banners first, then a fair daily rotation of nearby offers.

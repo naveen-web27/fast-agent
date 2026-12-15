@@ -18,12 +18,13 @@ from app.features.offers import rules
 from app.features.offers.moderation import check_poster
 from app.features.showcases.links import parse_video_link
 from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, BannerInput, BannerOut, GrantPackInput,
-                                         MenuPageOut, OfferCard, OfferCreate, OfferDetail, OfferPage, OfferText, OwnerDashboard,
+                                         ImageInput, MenuPageOut, OfferCard, OfferCreate, OfferDetail, OfferImageOut, OfferPage,
+                                         OfferText, OwnerDashboard,
                                          OwnerOffer, OwnerShop, OwnerVideo, PackOut, Pricing, PublicShop, ShopBrief, ShopDetail,
                                          ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
                                          VideoText)
-from app.models.offer import (Offer, OfferBanner, OfferMember, OfferMenuPage, OfferPack, OfferReport, OfferShop, OfferVideo,
-                              OfferVote)
+from app.models.offer import (Offer, OfferBanner, OfferImage, OfferMember, OfferMenuPage, OfferPack, OfferReport, OfferShop,
+                              OfferVideo, OfferVote)
 
 logger = logging.getLogger(__name__)
 API = "/api/v1/offers"
@@ -76,11 +77,29 @@ def pricing(settings: Settings) -> Pricing:
 
 
 def live_offer(now: datetime):
-    return and_(Offer.status == "active", Offer.starts_at <= now, Offer.ends_at > now, OfferShop.status == "active")
+    return and_(Offer.status == "active", Offer.paused_at.is_(None), Offer.starts_at <= now, Offer.ends_at > now,
+                OfferShop.status == "active")
 
 
 def poster_url(offer: Offer, size: str = "full") -> str:
-    return f"{API}/posters/{offer.id}?size={size}&v={int(offer.starts_at.timestamp())}"
+    # updated_at changes when the first image is replaced, so browsers fetch the new one.
+    return f"{API}/posters/{offer.id}?size={size}&v={int(offer.updated_at.timestamp())}"
+
+
+def image_url(image_id: UUID, size: str = "full") -> str:
+    return f"{API}/offer-images/{image_id}?size={size}"
+
+
+async def extra_images(session: AsyncSession, offer_ids: list[UUID]) -> dict[UUID, list[UUID]]:
+    """2nd/3rd swipe image ids per offer, in order (image bytes are not loaded)."""
+    if not offer_ids:
+        return {}
+    rows = await session.execute(select(OfferImage.offer_id, OfferImage.id).where(OfferImage.offer_id.in_(offer_ids))
+                                 .order_by(OfferImage.offer_id, OfferImage.position, OfferImage.created_at))
+    found: dict[UUID, list[UUID]] = {}
+    for offer_id, image_id in rows:
+        found.setdefault(offer_id, []).append(image_id)
+    return found
 
 
 def brief(shop: OfferShop) -> ShopBrief:
@@ -92,7 +111,7 @@ def hhmm(value) -> str | None:
     return value.strftime("%H:%M") if value else None
 
 
-def card(offer: Offer, shop: OfferShop, now: datetime) -> OfferCard:
+def card(offer: Offer, shop: OfferShop, now: datetime, extras: dict[UUID, list[UUID]] | None = None) -> OfferCard:
     state, state_time = rules.live_state(now, offer.open_time, offer.close_time, offer.today_status,
                                          offer.today_status_date, offer.today_starts_at)
     return OfferCard(
@@ -102,6 +121,9 @@ def card(offer: Offer, shop: OfferShop, now: datetime) -> OfferCard:
         starts_at=offer.starts_at, ends_at=offer.ends_at, created_at=offer.created_at,
         boosted=bool(offer.boosted_until and offer.boosted_until > now), like_count=offer.like_count,
         open_time=hhmm(offer.open_time), close_time=hhmm(offer.close_time), live_state=state, live_time=hhmm(state_time),
+        images=[OfferImageOut(id="cover", url=poster_url(offer), thumb_url=poster_url(offer, "thumb")),
+                *(OfferImageOut(id=str(image_id), url=image_url(image_id), thumb_url=image_url(image_id, "thumb"))
+                  for image_id in (extras or {}).get(offer.id, []))],
         shop=brief(shop),
     )
 
@@ -189,7 +211,9 @@ async def list_offers(session: AsyncSession, tab: str, page: int, page_size: int
     else:
         ordering += [Offer.like_count.desc(), Offer.starts_at.desc()]
     rows = (await session.execute(stmt.order_by(*ordering, Offer.id).offset((page - 1) * page_size).limit(page_size))).all()
-    return OfferPage(results=[card(offer, shop, now) for offer, shop in rows], total=total, page=page, page_size=page_size)
+    extras = await extra_images(session, [offer.id for offer, _ in rows])
+    return OfferPage(results=[card(offer, shop, now, extras) for offer, shop in rows], total=total, page=page,
+                     page_size=page_size)
 
 
 async def _public_shop(session: AsyncSession, shop: OfferShop, now: datetime) -> PublicShop:
@@ -212,7 +236,8 @@ async def get_offer(session: AsyncSession, slug: str) -> OfferDetail:
     if row is None:
         raise NotFoundError("This offer has ended or was removed.")
     offer, shop = row
-    return OfferDetail(**card(offer, shop, now).model_dump(), shop_detail=await _public_shop(session, shop, now))
+    extras = await extra_images(session, [offer.id])
+    return OfferDetail(**card(offer, shop, now, extras).model_dump(), shop_detail=await _public_shop(session, shop, now))
 
 
 async def poster_bytes(session: AsyncSession, offer_id: UUID, thumb: bool, include_hidden: bool = False) -> tuple[bytes, str]:
@@ -231,7 +256,8 @@ async def list_shops(session: AsyncSession, page: int, page_size: int, near: str
     """Shop & menu directory: shops that have paid at least once. Shops with a running plan come first."""
     now = now_utc()
     live_count = (select(func.count()).select_from(Offer)
-                  .where(Offer.shop_id == OfferShop.id, Offer.status == "active", Offer.starts_at <= now, Offer.ends_at > now)
+                  .where(Offer.shop_id == OfferShop.id, Offer.status == "active", Offer.paused_at.is_(None),
+                         Offer.starts_at <= now, Offer.ends_at > now)
                   .correlate(OfferShop).scalar_subquery())
     plan = plan_active_clause(now)
     filters = [OfferShop.status == "active", ever_paid_clause()]
@@ -250,9 +276,10 @@ async def list_shops(session: AsyncSession, page: int, page_size: int, near: str
     ordering += [live_count.desc(), OfferShop.name]
     rows = (await session.execute(stmt.order_by(*ordering).offset((page - 1) * page_size).limit(page_size))).all()
     # Newest live poster per shop as its cover (one query for the whole page).
-    covers = {shop_id: (offer_id, starts) for shop_id, offer_id, starts in (await session.execute(
-        select(Offer.shop_id, Offer.id, Offer.starts_at)
-        .where(Offer.shop_id.in_([row[0].id for row in rows]), Offer.status == "active", Offer.starts_at <= now, Offer.ends_at > now)
+    covers = {shop_id: (offer_id, changed) for shop_id, offer_id, changed in (await session.execute(
+        select(Offer.shop_id, Offer.id, Offer.updated_at)
+        .where(Offer.shop_id.in_([row[0].id for row in rows]), Offer.status == "active", Offer.paused_at.is_(None),
+               Offer.starts_at <= now, Offer.ends_at > now)
         .order_by(Offer.shop_id, Offer.starts_at.desc()).distinct(Offer.shop_id))).all()} if rows else {}
     results = []
     for shop, active, live in rows:
@@ -281,7 +308,8 @@ async def shop_detail(session: AsyncSession, slug: str) -> ShopDetail:
                                            OfferVideo.starts_at <= now, OfferVideo.ends_at > now)
                                     .order_by(OfferVideo.starts_at.desc()))).all()
     public = await _public_shop(session, shop, now)
-    return ShopDetail(**public.model_dump(), offers=[card(offer, row_shop, now) for offer, row_shop in rows],
+    extras = await extra_images(session, [offer.id for offer, _ in rows])
+    return ShopDetail(**public.model_dump(), offers=[card(offer, row_shop, now, extras) for offer, row_shop in rows],
                       menu=[menu_out(page) for page in menu], videos=[video_card(video, shop) for video in videos])
 
 
@@ -534,6 +562,7 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
     menu = (await session.scalars(select(OfferMenuPage).options(defer(OfferMenuPage.data))
                                   .where(OfferMenuPage.shop_id == shop.id)
                                   .order_by(OfferMenuPage.position, OfferMenuPage.created_at))).all()
+    extras = await extra_images(session, [offer.id for offer in offers])
     used: dict[UUID, int] = {}
     for offer in offers:
         if offer.ends_at > now:
@@ -563,8 +592,9 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
         packs=[PackOut(id=p.id, kind=p.kind, source=p.source, video_slots=p.video_slots, note=p.note, slots=p.slots,
                        used=used.get(p.id, 0), days=p.days, amount_paise=p.amount_paise,
                        paid_at=p.paid_at, expires_at=p.expires_at, offer_id=p.offer_id) for p in packs],
-        offers=[OwnerOffer(**card(offer, shop, now).model_dump(), status=offer.status, hidden_reason=offer.hidden_reason,
-                           live=offer.status == "active" and offer.starts_at <= now < offer.ends_at,
+        offers=[OwnerOffer(**card(offer, shop, now, extras).model_dump(), status=offer.status, hidden_reason=offer.hidden_reason,
+                           live=offer.status == "active" and offer.paused_at is None and offer.starts_at <= now < offer.ends_at,
+                           paused=offer.paused_at is not None,
                            view_count=offer.view_count, share_count=offer.share_count, click_count=offer.click_count,
                            boosted_until=offer.boosted_until, pack_id=offer.pack_id, banners=by_offer.get(offer.id, []))
                 for offer in offers],
@@ -679,6 +709,7 @@ async def relaunch_offer(session: AsyncSession, settings: Settings, actor: Actor
     offer.pack_id = pack.pack_id
     offer.starts_at = now
     offer.today_status = offer.today_status_date = offer.today_starts_at = None
+    offer.paused_at = None
     offer.ends_at = rules.offer_window(now, pack.expires_at, ends_on, settings.offer_default_days, settings.offer_max_days)
     offer.updated_at = now
     await session.commit()
@@ -692,6 +723,91 @@ async def delete_offer(session: AsyncSession, settings: Settings, actor: Actor, 
     await session.delete(offer)
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
+
+
+def _decode_image(payload: ImageInput) -> tuple[bytes, str, bytes]:
+    image, image_type = rules.image_bytes(payload.poster, rules.MAX_POSTER_BYTES)
+    thumb, thumb_type = rules.image_bytes(payload.thumb, rules.MAX_THUMB_BYTES, "thumbnail")
+    if thumb_type != "image/jpeg":
+        raise rules.RuleError("The thumbnail must be a JPG image.")
+    return image, image_type, thumb
+
+
+async def add_offer_image(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, payload: ImageInput
+                          ) -> OwnerShop:
+    """Add a 2nd or 3rd swipe image to an offer. The automatic image check runs before the offer row is locked."""
+    image, image_type, thumb = _decode_image(payload)
+    title = await session.scalar(select(Offer.title).join(OfferShop, OfferShop.id == Offer.shop_id)
+                                 .where(Offer.id == offer_id, owner_clause(actor)))
+    if title is None:
+        raise NotFoundError("Offer not found")
+    auto_check = await check_poster(settings, thumb, "image/jpeg", title)
+    offer, shop = await _owned_offer(session, actor, offer_id)
+    if offer.status != "active" or offer.ends_at <= now_utc():
+        raise ConflictError("Images can only be added to running offers.")
+    positions = (await session.scalars(select(OfferImage.position).where(OfferImage.offer_id == offer.id))).all()
+    if len(positions) + 1 >= rules.MAX_OFFER_IMAGES:
+        raise ConflictError(f"An offer can have up to {rules.MAX_OFFER_IMAGES} images. Delete one to add another.")
+    # The offer's auto_check is the worst result of its images, so an unchecked image still lands in admin review.
+    if auto_check == "error":
+        offer.auto_check = "error"
+    session.add(OfferImage(offer_id=offer.id, position=max(positions, default=0) + 1, image=image, image_type=image_type,
+                           thumb=thumb))
+    offer.updated_at = now_utc()
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def delete_offer_image(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, image_ref: str
+                             ) -> OwnerShop:
+    """Delete one swipe image. Deleting the first image moves the next one up; the last image cannot be deleted."""
+    offer, shop = await _owned_offer(session, actor, offer_id)
+    if image_ref == "cover":
+        following = await session.scalar(select(OfferImage).where(OfferImage.offer_id == offer.id)
+                                         .order_by(OfferImage.position, OfferImage.created_at).limit(1).with_for_update())
+        if following is None:
+            raise ConflictError("An offer needs at least one image. Delete the offer instead.")
+        # The poster columns are deferred on this offer; set them directly in the database.
+        await session.execute(update(Offer).where(Offer.id == offer.id).values(
+            poster=following.image, poster_type=following.image_type, thumb=following.thumb)
+            .execution_options(synchronize_session=False))
+        await session.delete(following)
+    else:
+        try:
+            image_id = UUID(image_ref)
+        except ValueError as exc:
+            raise NotFoundError("Image not found") from exc
+        found = await session.scalar(select(OfferImage.id).where(OfferImage.id == image_id, OfferImage.offer_id == offer.id))
+        if found is None:
+            raise NotFoundError("Image not found")
+        await session.execute(delete(OfferImage).where(OfferImage.id == image_id))
+    offer.updated_at = now_utc()
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def set_paused(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, paused: bool) -> OwnerShop:
+    """Turn an offer off (hidden from visitors, slot kept, end date keeps running) or back on."""
+    offer, shop = await _owned_offer(session, actor, offer_id)
+    now = now_utc()
+    if offer.ends_at <= now:
+        raise ConflictError("This offer has ended. Use “Run again” to post it again.")
+    if offer.status != "active" and not actor.is_admin:
+        raise ConflictError("Hidden offers stay off until an admin reviews them.")
+    offer.paused_at = (offer.paused_at or now) if paused else None
+    offer.updated_at = now
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def offer_image_bytes(session: AsyncSession, image_id: UUID, thumb: bool, include_hidden: bool = False
+                            ) -> tuple[bytes, str]:
+    row = (await session.execute(select(OfferImage, Offer.status, OfferShop.status).join(Offer, Offer.id == OfferImage.offer_id)
+                                 .join(OfferShop, OfferShop.id == Offer.shop_id).where(OfferImage.id == image_id))).first()
+    if row is None or (not include_hidden and (row[1] != "active" or row[2] != "active")):
+        raise NotFoundError("Image not found")
+    image = row[0]
+    return (image.thumb, "image/jpeg") if thumb else (image.image, image.image_type)
 
 
 async def _menu_shop(session: AsyncSession, actor: Actor, shop_id: UUID) -> OfferShop:
@@ -945,7 +1061,8 @@ async def spotlight(session: AsyncSession, settings: Settings, near: str | None,
     today, _ = rules.india_now(now)
     picked = rules.spotlight_mix(list(paid_rows), list(auto_rows), f"{today.isoformat()}:{near or '-'}", limit,
                                  key=lambda row: row[0].id)
-    return SpotlightOut(results=[SpotlightItem(**card(offer, shop, now).model_dump(), sponsored=sponsored)
+    extras = await extra_images(session, [row[0].id for row, _ in picked])
+    return SpotlightOut(results=[SpotlightItem(**card(offer, shop, now, extras).model_dump(), sponsored=sponsored)
                                  for (offer, shop), sponsored in picked])
 
 
@@ -981,12 +1098,14 @@ async def admin_offers(session: AsyncSession, view: str, query: str | None, limi
         stmt = stmt.where(text_filter(query))
     rows = (await session.execute(stmt.order_by(Offer.report_count.desc(), Offer.dislike_count.desc(), Offer.created_at.desc())
                                   .limit(limit))).all()
+    extras = await extra_images(session, [o.id for o, _ in rows])
     return [AdminOffer(
         id=o.id, slug=o.slug, title=o.title, discount_label=o.discount_label, details=o.details, status=o.status,
         hidden_reason=o.hidden_reason, auto_check=o.auto_check, thumb_url=f"/api/v1/admin/offers/{o.id}/poster",
         shop_id=s.id, shop_name=s.name, shop_slug=s.slug, shop_status=s.status, pincode=s.pincode, like_count=o.like_count,
         dislike_count=o.dislike_count, report_count=o.report_count, view_count=o.view_count, starts_at=o.starts_at,
-        ends_at=o.ends_at, created_at=o.created_at) for o, s in rows]
+        ends_at=o.ends_at, created_at=o.created_at, paused=o.paused_at is not None,
+        image_urls=[f"/api/v1/admin/offers/images/{image_id}" for image_id in extras.get(o.id, [])]) for o, s in rows]
 
 
 async def admin_reports(session: AsyncSession, offer_id: UUID) -> list[AdminReport]:

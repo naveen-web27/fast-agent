@@ -28,6 +28,8 @@ EVENT_KINDS = ("view", "share", "click")
 SHOP_EVENT_KINDS = ("view", "call", "whatsapp", "maps", "share")
 
 MAX_SHOPS_PER_OWNER = 5
+# Swipe images per offer card (the first one is the poster itself).
+MAX_OFFER_IMAGES = 3
 MAX_POSTER_BYTES = 450_000
 MAX_THUMB_BYTES = 90_000
 MAX_MENU_IMAGE_BYTES = 300_000

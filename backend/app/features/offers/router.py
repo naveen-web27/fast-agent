@@ -20,7 +20,7 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          OfferCreate, OfferDetail, OfferPage, OfferText, OwnerDashboard, OwnerShop,
                                          PackOrderInput, PaymentProof, Pricing, RelaunchInput, ReportInput, ShopDetail, TodayStatusInput,
                                          ShopEventInput, ShopInput, ShopPage, Tab, VoteInput, MenuImageInput, GrantPackInput,
-                                         BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut)
+                                         BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import bearer_scheme, get_current_auth_user_id
 
@@ -137,6 +137,12 @@ async def videos(
 ) -> VideoPage:
     """Shop owners' offer videos that are live now, nearest shops first."""
     return await service.list_videos(session, page, page_size, near, near_city, shop)
+
+
+@router.get("/offer-images/{image_id}")
+async def offer_image(image_id: UUID, size: Literal["full", "thumb"] = "full", session: AsyncSession = Depends(get_db)) -> Response:
+    data, content_type = await _run(service.offer_image_bytes(session, image_id, size == "thumb"))
+    return Response(content=data, media_type=content_type, headers=IMAGE_CACHE)
 
 
 @router.get("/video-covers/{video_id}")
@@ -312,6 +318,28 @@ async def pack_verify(proof: PaymentProof, user: service.Actor = Depends(current
     return await _run(payments.verify(session, settings, user.auth_id, proof))
 
 
+@router.post("/owner/offers/{offer_id}/images", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
+async def add_offer_image(offer_id: UUID, payload: ImageInput, user: service.Actor = Depends(current_actor),
+                          session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Add a swipe image (an offer has up to 3, the first is the poster)."""
+    return await _run(service.add_offer_image(session, settings, user, offer_id, payload))
+
+
+@router.delete("/owner/offers/{offer_id}/images/{image_ref}", response_model=OwnerShop)
+async def remove_offer_image(offer_id: UUID, image_ref: Annotated[str, Path(max_length=40, pattern=r"^(cover|[0-9a-fA-F-]{36})$")],
+                             user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db),
+                             settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Delete one image ("cover" = the first). The next image moves up; an offer keeps at least one image."""
+    return await _run(service.delete_offer_image(session, settings, user, offer_id, image_ref))
+
+
+@router.put("/owner/offers/{offer_id}/pause", response_model=OwnerShop)
+async def pause_offer(offer_id: UUID, payload: PauseInput, user: service.Actor = Depends(current_actor),
+                      session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Turn an offer off (hidden from visitors; slot kept; end date keeps running) or back on."""
+    return await _run(service.set_paused(session, settings, user, offer_id, payload.paused))
+
+
 @router.post("/owner/shops/{shop_id}/packs/grant", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
 async def grant_pack(shop_id: UUID, payload: GrantPackInput, user: service.Actor = Depends(current_actor),
                      session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
@@ -371,6 +399,13 @@ async def admin_offers(view: Literal["flagged", "live", "hidden", "all"] = "flag
 async def admin_poster(offer_id: UUID, _: User = Depends(require_platform_admin),
                        session: AsyncSession = Depends(get_db)) -> Response:
     data, content_type = await _run(service.poster_bytes(session, offer_id, thumb=False, include_hidden=True))
+    return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, no-store"})
+
+
+@admin_router.get("/images/{image_id}")
+async def admin_offer_image(image_id: UUID, _: User = Depends(require_platform_admin),
+                            session: AsyncSession = Depends(get_db)) -> Response:
+    data, content_type = await _run(service.offer_image_bytes(session, image_id, thumb=False, include_hidden=True))
     return Response(content=data, media_type=content_type, headers={"Cache-Control": "private, no-store"})
 
 

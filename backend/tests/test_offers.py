@@ -260,6 +260,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/videos"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/packs/grant"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/offers/7c1f/banners"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/offers/7c1f/images"))
         self.assertEqual(names("GET", "/offers"), {"api"})
 
     def test_migration_schema_and_models_list_the_same_tables_and_columns(self):
@@ -274,6 +275,7 @@ class WiringTests(unittest.TestCase):
                 for column in re.findall(r"^\s{4}([a-z_]+) ", block, re.M):
                     self.assertRegex(models, rf"\b{column}: Mapped", f"{table}.{column} missing in the ORM")
         admin_tables = (ROOT.parent / "db/migrations/040_offer_admin_videos_banners.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/041_offer_images_pause.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)
@@ -281,7 +283,7 @@ class WiringTests(unittest.TestCase):
                 block = admin_tables.split(f"CREATE TABLE IF NOT EXISTS {table} (", 1)[1].split("\n);", 1)[0]
                 for column in re.findall(r"^\s{4}([a-z_]+) ", block, re.M):
                     self.assertRegex(models, rf"\b{column}: Mapped", f"{table}.{column} missing in the ORM")
-        for column in re.findall(r"ADD COLUMN IF NOT EXISTS ([a-z_]+) ", admin_tables):
+        for column in re.findall(r"ADD COLUMN IF NOT EXISTS ([a-z_]+) ", admin_tables.replace("ALTER TABLE offers ADD COLUMN", "ADD COLUMN")):
             with self.subTest(column=column):
                 self.assertRegex(schema, rf"\n\s+{column} ")
                 self.assertRegex(models, rf"\b{column}: Mapped")

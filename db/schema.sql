@@ -950,6 +950,8 @@ CREATE TABLE offers (
     today_status VARCHAR(12),
     today_status_date DATE,
     today_starts_at TIME,
+    -- Set while the offer is turned off (migration 041): hidden from visitors, end date keeps running.
+    paused_at TIMESTAMPTZ,
     status VARCHAR(8) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'hidden')),
     hidden_reason VARCHAR(200),
     auto_check VARCHAR(8) NOT NULL DEFAULT 'skipped' CHECK (auto_check IN ('clean', 'skipped', 'error')),
@@ -1052,6 +1054,18 @@ CREATE TABLE offer_banners (
 CREATE INDEX offer_banners_area_idx ON offer_banners(pincode, ends_at);
 CREATE INDEX offer_banners_offer_idx ON offer_banners(offer_id);
 
+-- 2nd and 3rd swipe images of an offer (migration 041); the 1st stays in offers.poster/thumb.
+CREATE TABLE offer_images (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+    position SMALLINT NOT NULL DEFAULT 1,
+    image BYTEA NOT NULL,
+    image_type VARCHAR(12) NOT NULL,
+    thumb BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_images_offer_idx ON offer_images(offer_id, position);
+
 ALTER TABLE offer_shops ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_packs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offers ENABLE ROW LEVEL SECURITY;
@@ -1061,10 +1075,11 @@ ALTER TABLE offer_menu_pages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_videos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_banners ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_images ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners FROM anon, authenticated;
+    offer_banners, offer_images FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners TO service_role;
+    offer_banners, offer_images TO service_role;
 
 
 -- Block Supabase's public REST API (anon key) from reading tables; the backend connects as owner and bypasses RLS.

@@ -143,6 +143,16 @@ class VideoCreate(VideoText):
         return parse_video_link(value).url
 
 
+class ImageInput(Strict):
+    """One more swipe image for an offer (same sizes as the poster)."""
+    poster: str = Field(min_length=16, max_length=620_000)
+    thumb: str = Field(min_length=16, max_length=125_000)
+
+
+class PauseInput(Strict):
+    paused: bool
+
+
 class RelaunchInput(Strict):
     ends_on: date | None = None
 
@@ -206,6 +216,13 @@ class ShopBrief(BaseModel):
     pincode: str
 
 
+class OfferImageOut(BaseModel):
+    # "cover" for the first image, else the offer_images id.
+    id: str
+    url: str
+    thumb_url: str
+
+
 class OfferCard(BaseModel):
     id: UUID
     slug: str
@@ -228,6 +245,8 @@ class OfferCard(BaseModel):
     close_time: str | None
     live_state: Literal[rules.LIVE_STATES]  # type: ignore[valid-type]
     live_time: str | None
+    # All swipe images, first = poster_url/thumb_url.
+    images: list[OfferImageOut]
     shop: ShopBrief
 
 
@@ -347,6 +366,7 @@ class OwnerOffer(OfferCard):
     boosted_until: datetime | None
     pack_id: UUID
     banners: list[BannerOut]
+    paused: bool
 
 
 class OwnerShop(BaseModel):
@@ -435,6 +455,9 @@ class AdminOffer(BaseModel):
     starts_at: datetime
     ends_at: datetime
     created_at: datetime
+    paused: bool
+    # Admin URLs of the 2nd/3rd swipe images (shown even when the offer is hidden).
+    image_urls: list[str]
 
 
 class AdminReport(BaseModel):

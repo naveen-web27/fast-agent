@@ -26,6 +26,8 @@
     .row { display:grid; grid-template-columns:96px 1fr auto; gap:14px; padding:12px; border-radius:12px; background:#fff; border:1px solid var(--line); }
     .row.hidden-offer { border-color:#f3c2c2; background:#fff8f8; }
     .thumb { width:96px; aspect-ratio:4/5; border-radius:8px; background:#eef1f6; object-fit:cover; cursor:zoom-in; }
+    .thumb.small { width:44px; }
+    .extras { display:flex; gap:6px; margin-top:6px; }
     .row h3 { margin:0 0 4px; font-size:15px; }
     .row p { margin:2px 0; color:var(--muted); font-size:13px; }
     .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
@@ -96,6 +98,13 @@
       posterUrls.set(id, url);
       return url;
     }
+    async function adminImage(url) {
+      if (posterUrls.has(url)) return posterUrls.get(url);
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${await token()}` } });
+      const objectUrl = response.ok ? URL.createObjectURL(await response.blob()) : '';
+      posterUrls.set(url, objectUrl);
+      return objectUrl;
+    }
     async function loadSummary() {
       const s = await api('/summary');
       return `<div class="summary">
@@ -119,11 +128,13 @@
             ${o.shop_status === 'hidden' ? '<span class="tag bad">Shop hidden</span>' : ''}
             <span class="tag">❤ ${o.like_count}</span>
             <span class="tag ${o.dislike_count > o.like_count ? 'bad' : ''}">👎 ${o.dislike_count}</span>
+            ${o.paused ? '<span class="tag warn">Turned off by owner</span>' : ''}
             <span class="tag ${o.report_count ? 'bad' : ''}">⚑ ${o.report_count} reports</span>
             <span class="tag">👁 ${o.view_count}</span>
             <span class="tag ${o.auto_check === 'clean' ? 'good' : o.auto_check === 'error' ? 'warn' : ''}">auto check: ${o.auto_check}</span>
             <span class="tag">${when(o.starts_at)} → ${when(o.ends_at)}</span>
           </div>
+          ${o.image_urls.length ? `<div class="extras">${o.image_urls.map((url) => `<img class="thumb small" alt="" data-admin-image="${escapeHtml(url)}">`).join('')}</div>` : ''}
           ${o.hidden_reason ? `<p style="color:var(--danger)">${escapeHtml(o.hidden_reason)}</p>` : ''}
           <div class="reports" data-reports="${o.id}" hidden></div>
         </div>
@@ -141,6 +152,7 @@
           <input id="q" type="search" placeholder="Search title or shop" value="${escapeHtml(query)}"></div>
         <div class="list">${offers.length ? offers.map(rowHtml).join('') : '<p class="notice">Nothing here. 🎉</p>'}</div>`;
       document.querySelectorAll('[data-poster]').forEach(async (img) => { img.src = await poster(img.dataset.poster); });
+      document.querySelectorAll('[data-admin-image]').forEach(async (img) => { img.src = await adminImage(img.dataset.adminImage); });
       const search = document.querySelector('#q');
       search.addEventListener('change', () => { query = search.value.trim(); reload(); });
     }
@@ -151,12 +163,12 @@
       } catch (error) { showToast(error.message, true); }
     }
     document.addEventListener('click', async (event) => {
-      const button = event.target.closest('button, img[data-poster]');
+      const button = event.target.closest('button, img[data-poster], img[data-admin-image]');
       if (!button) return;
       const row = button.closest('[data-id]');
       try {
         if (button.dataset.view) { view = button.dataset.view; await reload(); }
-        else if (button.dataset.poster) {
+        else if (button.dataset.poster || button.dataset.adminImage) {
           const zoom = document.querySelector('#zoom');
           zoom.querySelector('img').src = button.src;
           zoom.showModal();

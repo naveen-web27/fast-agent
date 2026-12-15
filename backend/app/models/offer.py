@@ -128,6 +128,8 @@ class Offer(Base):
     today_status: Mapped[str | None] = mapped_column(String(12))
     today_status_date: Mapped[date | None] = mapped_column(Date)
     today_starts_at: Mapped[time | None] = mapped_column(Time)
+    # Set while turned off by the owner/admin: hidden from visitors, slot kept, end date keeps running (migration 041).
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(8), nullable=False, default="active", server_default="active")
     hidden_reason: Mapped[str | None] = mapped_column(String(200))
     auto_check: Mapped[str] = mapped_column(String(8), nullable=False, default="skipped", server_default="skipped")
@@ -252,4 +254,18 @@ class OfferBanner(Base):
     amount_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     note: Mapped[str] = mapped_column(String(200), nullable=False, default="", server_default="")
     created_by_auth_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferImage(Base):
+    """2nd and 3rd swipe images of an offer (the 1st is offers.poster/thumb). Migration 041."""
+    __tablename__ = "offer_images"
+    __table_args__ = (Index("offer_images_offer_idx", "offer_id", "position"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    offer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offers.id", ondelete="CASCADE"), nullable=False)
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1, server_default=text("1"))
+    image: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    image_type: Mapped[str] = mapped_column(String(12), nullable=False)
+    thumb: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())

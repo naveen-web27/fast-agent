@@ -36,7 +36,7 @@ RightConnect is a trust marketplace for complex purchases. Customers discover ve
 
 ### Local shop (Namma Ooru Offers)
 
-- Shop owners sign in with Google, add their shop (contact, address, PIN code, Google Maps, online order link) and pay ₹99 for 3 offer posters for 30 days.
+- Shop owners sign in with Google, add their shop (contact, address, PIN code, Google Maps, online order link) and pay ₹99 for one offer card (up to 3 swipe images) and 3 offer videos for 30 days. Offers can be turned off and on.
 - Each offer runs 15 days by default and at most 30; coupon codes and online order links are supported; the menu card is free after the first payment; ₹49 boosts an offer to the top of its area.
 - Anyone browses offers by PIN code without logging in (Trending, New, Ending soon, Most liked, Festival) and shares posters on WhatsApp; likes, dislikes and reports need Google sign-in, and dislikes are visible only to admins.
 

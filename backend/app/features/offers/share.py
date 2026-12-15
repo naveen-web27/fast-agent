@@ -62,7 +62,7 @@ async def offer_link(slug: Slug, session: AsyncSession = Depends(get_db),
     place = ", ".join(part for part in (shop.area, shop.district) if part)
     return preview_page(base, f"{PAGE}?o={offer.slug}", f"{headline} — {shop.name}",
                         f"{place} · Namma Ooru Offers" if place else "Namma Ooru Offers",
-                        f"/api/v1/offers/posters/{offer.id}?size=thumb&v={int(offer.starts_at.timestamp())}")
+                        f"/api/v1/offers/posters/{offer.id}?size=thumb&v={int(offer.updated_at.timestamp())}")
 
 
 @router.get("/s/{slug}", include_in_schema=False)
@@ -74,7 +74,7 @@ async def shop_link(slug: Slug, session: AsyncSession = Depends(get_db),
         return preview_page(base, PAGE, "Namma Ooru Offers", "See today's offers from shops near you.", None)
     now = now_utc()
     cover = (await session.execute(
-        select(Offer.id, Offer.starts_at).join(OfferShop, OfferShop.id == Offer.shop_id)
+        select(Offer.id, Offer.updated_at).join(OfferShop, OfferShop.id == Offer.shop_id)
         .where(Offer.shop_id == shop.id, live_offer(now)).order_by(Offer.starts_at.desc()).limit(1))).first()
     image = f"/api/v1/offers/posters/{cover[0]}?size=thumb&v={int(cover[1].timestamp())}" if cover else None
     place = ", ".join(part for part in (shop.area, shop.district) if part)

@@ -2,7 +2,7 @@
 
 Status: ✅ Built (December 2026). Needs migration 038 and live Razorpay keys before release.
 
-Shops in a town or panchayat post offer posters. Anyone can browse them by PIN code without logging in. People who sign in with Google can like, dislike and report posters. Shops pay ₹99 for 3 poster slots for 30 days. The menu card is free after the first payment. A ₹49 boost puts one offer at the top of its area.
+Shops in a town or panchayat post offer posters. Anyone can browse them by PIN code without logging in. People who sign in with Google can like, dislike and report posters. Shops pay ₹99 for one offer card (up to 3 swipe images) plus 3 offer videos for 30 days. The menu card is free after the first payment. A ₹49 boost puts one offer at the top of its area.
 
 ## Workflow
 
@@ -14,7 +14,7 @@ flowchart LR
   O -->|like / dislike / report| L{Signed in?}
   L -->|no| G[Google sign-in]
   B[Shop owner] --> G2[Google sign-in] --> D[Dashboard: add shop]
-  D -->|₹99 Razorpay| P[3 poster slots · 30 days]
+  D -->|₹99 Razorpay| P[1 offer · 3 images · 3 videos · 30 days]
   P --> U[Upload poster: compressed in the browser, abuse-word filter, optional auto image check]
   U --> F
   D -->|₹49| X[Boost: top of the area for 3 days]
@@ -34,7 +34,15 @@ flowchart LR
 
 ## Rules
 
-- **Pack:** `RAZORPAY_OFFER_PACK_AMOUNT_PAISE` (₹99) gives `OFFER_PACK_POSTERS` (3) live posters at a time for `OFFER_PACK_DAYS` (30). There is no free trial. When a poster ends or is deleted, its slot can be reused until the pack ends. Buying again adds another pack (more slots or a later end date).
+- **Pack:** `RAZORPAY_OFFER_PACK_AMOUNT_PAISE` (₹99) gives `OFFER_PACK_POSTERS` (1) live offer card for `OFFER_PACK_DAYS` (30). There is no free trial. When the offer ends or is deleted, its slot can be reused until the pack ends. Buying again adds another pack (another offer or a later end date). Packs bought before this change keep their slot count.
+- **Swipe images (migration 041):** each offer card holds up to 3 images. Visitors swipe them on the card (dots on top) and in the viewer. The first image is the poster.
+  - Owners and admins can add an image (＋) or delete any one image. Deleting the first moves the next one up; the last image can't be deleted (delete the offer instead).
+  - New offers can be created with up to 3 images at once; they are uploaded one by one, since each image is up to 450 KB.
+- **Turn off / Turn on (migration 041):** an owner or admin can turn a running offer off. It disappears from the feed, banner, shop page and share links but keeps its slot. Its end date keeps running.
+- **Poster helper (no backend):** for owners without a poster, in the New offer form and as **🎨 Poster maker** on each shop.
+  - **Make a poster here:** a 1080×1350 poster drawn in the browser from the offer title, discount, details, coupon and end date plus the shop name, phone and area. Six colour themes, an icon or the owner's product photo. **Use this poster** adds it as the offer's first image; **Download** saves a PNG to print or post.
+  - **Make with ChatGPT / Gemini:** builds an image prompt from the same details (style: photo, illustration or minimal; text in English, Tamil or both). **Copy prompt**, **Open ChatGPT** (chatgpt.com) and **Open Gemini** (gemini.google.com) also copy the prompt. Five illustrated steps: copy → open → paste and send → download → come back and choose the poster.
+- **Discount sticker:** the discount label is a glossy red-to-gold sale sticker with a light sweep, the same in both themes. The spotlight has animated stage-light beams.
 - **Offer length:** default `OFFER_DEFAULT_DAYS` (15). The owner can pick an end date up to `OFFER_MAX_DAYS` (30) after the start, never past the pack's end. It ends at 23:59 India time on that date.
 - **Ended posters** disappear from the public feed at once. They stay on the owner's dashboard for 7 days (stats and **Run again**) and are then deleted by an hourly cleanup. Hidden posters are kept for 30 days for admin review.
 - **Menu card:** free after the shop's first paid pack. Up to 6 images (compressed in the browser to ≤300 KB each) or one PDF (≤1 MB; a new PDF replaces the old one). Stays visible after the plan expires.
@@ -77,6 +85,7 @@ flowchart LR
 | `POST /owner/packs/order` · `POST /owner/packs/verify` | Google | Razorpay Standard Checkout. The `order.paid` webhook (`notes.rightconnect_offer_pack_id`) activates packs if the browser closes. |
 | `GET /spotlight` · `GET /videos` · `GET /video-covers/{id}` · `POST /videos/{id}/play` | – | Big banner · live offer videos · cover · play counter |
 | `POST /owner/shops/{id}/videos` · `PUT/DELETE /owner/videos/{id}` | Google | Offer videos (3 per pack) |
+| `POST /owner/offers/{id}/images` · `DELETE /owner/offers/{id}/images/{cover\|image id}` · `PUT /owner/offers/{id}/pause` · `GET /offer-images/{id}` | Google | Swipe images (max 3) · turn off/on · image file |
 | `POST /owner/shops/{id}/packs/grant` · `POST /owner/offers/{id}/banners` · `DELETE /owner/banners/{id}` | Platform admin | Give pack (offline payment) · paid PIN-code banner |
 | `/api/v1/admin/offers` (`GET`, `GET /summary`, `GET /{id}/poster`, `GET /{id}/reports`, `POST /{id}/status`, `POST /shops/{id}/status`) | Platform admin | Moderation |
 
@@ -91,7 +100,7 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 
   - `moderation.py`: optional poster check.
   - `share.py`: `/o/`, `/s/` preview pages.
   - `maintenance.py`: hourly cleanup.
-- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql), [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) and [`040_offer_admin_videos_banners.sql`](../../db/migrations/040_offer_admin_videos_banners.sql) (all in `db/schema.sql`).
+- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql), [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) [`040_offer_admin_videos_banners.sql`](../../db/migrations/040_offer_admin_videos_banners.sql) and [`041_offer_images_pause.sql`](../../db/migrations/041_offer_images_pause.sql) (all in `db/schema.sql`).
 - Frontend: [`frontend/pages/offers.html`](../../frontend/pages/offers.html) and [`frontend/assets/offers.js`](../../frontend/assets/offers.js). Admin: [`backend/admin/offers.html`](../../backend/admin/offers.html).
 - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_offers.py' -v`. These are standard-library only and cover the rules, the rate limits, and migration/schema/ORM agreement.
 
