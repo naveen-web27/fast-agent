@@ -35,6 +35,12 @@ flowchart LR
 ## Rules
 
 - **Pack:** `RAZORPAY_OFFER_PACK_AMOUNT_PAISE` (₹99) gives `OFFER_PACK_POSTERS` (1) live offer card for `OFFER_PACK_DAYS` (30). There is no free trial. When the offer ends or is deleted, its slot can be reused until the pack ends. Buying again adds another pack (another offer or a later end date). Packs bought before this change keep their slot count.
+- **Pay at publish:** owners can always tap **+ New offer poster** and fill everything (images, title, discount, coupon, dates, hours) before paying.
+  - With a free paid slot, **Publish** puts the offer live straight away.
+  - Otherwise a **Check your offer** step shows the exact card visitors will see (swipeable) and a summary, then **💳 Pay ₹99 & publish**. Razorpay opens; after the payment is verified the offer and its extra images are created automatically.
+  - Platform admins see **🎁 Give pack & publish** (amount collected offline) instead.
+  - The draft (images included) is kept in the browser's session storage while paying. If the page reloads (for example after switching to a UPI app) or the payment is confirmed late by the webhook, the shop shows "Your offer is saved" with **Continue**, which publishes once paid or asks for payment again.
+  - There is no separate "buy pack" button any more.
 - **Swipe images (migration 041):** each offer card holds up to 3 images. Visitors swipe them on the card (dots on top) and in the viewer. The first image is the poster.
   - Owners and admins can add an image (＋) or delete any one image. Deleting the first moves the next one up; the last image can't be deleted (delete the offer instead).
   - New offers can be created with up to 3 images at once; they are uploaded one by one, since each image is up to 450 KB.

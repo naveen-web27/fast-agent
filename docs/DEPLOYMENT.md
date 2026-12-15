@@ -132,6 +132,11 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
 - `https://rightconnect.app/api/v1/health/db` responds in well under 300 ms (dev takes ~1.2 s).
 - **Leads:** apply `032_leads.sql` (adds the `leads` table) before deploying; the admin Leads tab fails until it runs. Test: in the admin console open **Leads**, paste 3 rows copied from a Google Sheet (one with a phone already used by a RightConnect account), check the preview columns, import, and confirm that lead shows **✓ Profile** and the others **No profile yet**; paste again and check nothing is duplicated; click **WhatsApp** on a New lead (it becomes Contacted); **Download for Excel** and open the file.
 - **Marketing leads:** apply `033_marketing_leads.sql` (adds `marketing_leads` and `marketing_lead_activities`) before deploying; the page fails until it runs. Test: open `ADMIN_PATH/marketing-leads` (or **Marketing leads ↗** in the admin console), add a lead with a number typed as `98765 43210`, tap **WhatsApp** (it opens with a message and the lead moves to Called), drag it to Interested, log a **Payment** of part of the quoted price (it becomes Converted and shows the pending amount), set a follow-up for today and check **Follow-ups**, then mark it Completed and save a rating. Open `/pages/digital-marketing.html` on a phone and a desktop and check the scroll animations and that every WhatsApp button opens `+91 63825 95243`.
+- **Namma Ooru Offers pay at publish (no migration):** test on a phone with Razorpay test keys:
+  1. With a shop that has no plan, tap **+ New offer poster**, add 2 images and the details, then **Publish**.
+  2. Check the **Check your offer** preview, then **Pay ₹99 & publish** and pay.
+  3. Check the offer goes live with both images, without filling anything again.
+  4. Close the Razorpay window once and check **Pay** works again.
 - **Namma Ooru Offers swipe images and turn off/on:** apply `041_offer_images_pause.sql` after 040 (adds `offers.paused_at` and `offer_images`) before deploying; every offers endpoint fails until it runs. Test:
   1. Create an offer with 3 images, swipe them on the card and in the viewer, then delete the first image and check the second becomes the poster.
   2. Turn the offer off and check it disappears from the feed and its share link, then turn it back on.

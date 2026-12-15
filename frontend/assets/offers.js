@@ -47,7 +47,7 @@
       perPack: '1 offer · 3 images · {d} days', createShop: 'Add your shop', addShop: '+ Another shop', editShop: 'Edit shop details',
       buyPack: 'Pay ₹{p} · 1 offer', renew: 'Renew — ₹{p}', addOffer: '+ New offer poster', viewPublic: 'Public page',
       shareShop: 'Share shop', slotsFree: '{f}/{t} slots free', planUntil: 'Plan till {d}', noPlan: 'No active plan',
-      planExpired: 'Your plan has ended. Pay ₹{p} again to post new offers.', hiddenShop: 'This shop is hidden by RightConnect: ',
+      planExpired: 'Your plan has ended. Create a new offer — you pay ₹{p} only when you publish.', payAtPublish: 'Fill everything first — you pay ₹{p} only when you tap Publish.', howTitle: 'How it works', how1: '🏪 Add your shop — free', how2: '🎨 Upload or make your poster', how3: '👀 Check it, pay ₹{p} & it goes live', reviewTitle: '👀 Check your offer', reviewHelp: 'This is how people will see it. Swipe the images.', reviewImages: '🖼️ {n} image(s)', reviewTill: '⏳ Runs till {d}', reviewCoupon: '🏷️ Coupon {c}', reviewOrder: '🛒 Online order link added', reviewVideo: '▶ Video link added', payIncludes: '1 offer · up to 3 images · {v} offer videos · {d} days', payPublish: '💳 Pay ₹{p} & publish', publishNow: '✅ Publish now', giveAndPublish: '🎁 Give pack & publish', backToEdit: '← Edit', discardDraft: 'Discard', payNote: 'Secure payment by Razorpay — UPI, cards or net banking. Your offer goes live right after payment.', payOffline: 'Online payment is not available yet. Message RightConnect on WhatsApp and we will activate your offer.', paidLive: '🎉 Payment received — your offer is live!', liveNow: '🎉 Your offer is live!', draftSaved: 'Your offer is saved on this phone. Finish it from your shop page.', draftNote: '📝 Your offer “{t}” is saved and ready.', draftPaidNote: '✅ Payment received — your saved offer “{t}” is ready to publish.', draftResume: 'Continue', confirmDiscard: 'Discard this saved offer?', hiddenShop: 'This shop is hidden by RightConnect: ',
       statViews: 'Views', statLikes: 'Likes', statShares: 'Shares', statCalls: 'Calls', statWa: 'WhatsApp', statMaps: 'Directions', statClicks: 'Clicks', statShopViews: 'Shop views',
       yourOffers: 'Your offers', live: 'Live', hidden: 'Hidden', edit: 'Edit', remove: 'Delete', boost: '🚀 Boost ₹{p}',
       runAgain: 'Run again', boostedUntil: 'Featured till {d}', confirmDelete: 'Delete this offer? The poster disappears at once.',
@@ -852,7 +852,8 @@
   function pitchHtml(config) {
     return `<div class="biz-hero"><div><h2>${esc(t('bizTitle'))}</h2><p style="color:#e4e0fa">${esc(t('bizText'))}</p>
         <ul class="perks"><li>${esc(t('perk1', { n: config.pack_posters }))}</li><li>${esc(t('perk2', { d: config.pack_days, x: config.default_days, m: config.max_days }))}</li>
-        <li>${esc(t('perk3'))}</li><li>${esc(t('perk4'))}</li><li>${esc(t('perk5', { b: rupees(config.boost_amount_paise), bd: config.boost_days }))}</li></ul></div>
+        <li>${esc(t('perk3'))}</li><li>${esc(t('perk4'))}</li><li>${esc(t('perk5', { b: rupees(config.boost_amount_paise), bd: config.boost_days }))}</li></ul>
+        <ol class="how-steps" aria-label="${esc(t('howTitle'))}"><li>${esc(t('how1'))}</li><li>${esc(t('how2'))}</li><li>${esc(t('how3', { p: rupees(config.pack_amount_paise) }))}</li></ol></div>
       <div class="price-tag"><strong>₹${rupees(config.pack_amount_paise)}</strong><span>${esc(t('perPack', { n: config.pack_posters, d: config.pack_days }))}</span></div></div>`;
   }
   async function renderBusiness() {
@@ -914,12 +915,13 @@
         <div><strong>${until ? esc(t('planUntil', { d: fmtDate(until) })) : esc(t('noPlan'))}</strong>
           ${totalSlots ? ` · <span style="color:var(--muted)">${esc(t('slotsFree', { f: shop.free_slots, t: totalSlots }))}</span>` : ''}${slotBar}</div>
         <div class="actions" style="margin:0">
-          ${shop.free_slots > 0 && shop.status === 'active' ? `<button class="pill-btn glow" type="button" data-new-offer="${esc(shop.id)}">${esc(t('addOffer'))}</button>` : ''}
-          ${shop.status === 'active' ? `<button class="pill-btn${shop.free_slots > 0 ? '' : ' glow'}" type="button" data-buy="${esc(shop.id)}" ${config.available ? '' : 'disabled'}>💳 ${esc(until ? t('renew', { p: price }) : t('buyPack', { p: price, n: config.pack_posters }))}</button>` : ''}
+          ${shop.status === 'active' ? `<button class="pill-btn glow" type="button" data-new-offer="${esc(shop.id)}">${esc(t('addOffer'))}</button>` : ''}
         </div>
       </div>
+      ${shop.status === 'active' && shop.free_slots === 0 && !state.dashboard?.is_admin ? `<p class="nums" style="margin:6px 0 0;text-align:right">${esc(t('payAtPublish', { p: price }))}</p>` : ''}
+      ${draftNoteHtml(shop)}
       ${!until && shop.ever_paid ? `<p class="locked-note" style="margin-top:12px">${esc(t('planExpired', { p: price }))}</p>` : ''}
-      ${!config.available ? `<p class="locked-note" style="margin-top:12px">${esc(t('payUnavailable'))}</p>` : ''}
+      ${!config.available && shop.free_slots === 0 && !state.dashboard?.is_admin ? `<p class="locked-note" style="margin-top:12px">${esc(t('payUnavailable'))}</p>` : ''}
       ${shop.offers.length ? `<h3 style="margin:22px 0 0">${esc(t('yourOffers'))}</h3><div class="owner-offers">${shop.offers.map((offer) => ownerOfferHtml(shop, offer)).join('')}</div>` : ''}
       ${videoSectionHtml(shop, Boolean(until))}
       <h3 style="margin:22px 0 4px">📋 ${esc(t('menuTitle'))}</h3>
@@ -1095,7 +1097,8 @@
   const isoDay = (date) => date.toLocaleDateString('en-CA');
   function offerForm(shop, offer) {
     const config = state.config;
-    let maxDay = shop.last_end_date;
+    // Without a plan yet, the new pack (bought at publish) allows up to max_days from today.
+    let maxDay = shop.last_end_date || isoDay(new Date(Date.now() + config.max_days * 86_400_000));
     if (offer) {
       const pack = shop.packs.find((item) => item.id === offer.pack_id);
       const limit = Math.min(new Date(offer.starts_at).getTime() + config.max_days * 86_400_000, pack?.expires_at ? new Date(pack.expires_at).getTime() : Infinity);
@@ -1191,6 +1194,23 @@
         ...(offer ? {} : images),
       };
       const submit = $('button[type=submit]', form);
+      if (!offer) {
+        // New offer: publish now if a paid slot is free, otherwise show the preview and ask for payment.
+        const draft = { shopId: shop.id, title: body.title, body, extras: prepared.slice(1), savedAt: Date.now() };
+        const current = ownerShop(shop.id) || shop;
+        const toReview = () => { form.hidden = true; $('.sheet', sheet).classList.add('wide'); openReview($('.sheet', sheet), current, draft, { onBack: () => { form.hidden = false; } }); };
+        if (current.free_slots <= 0) { toReview(); return; }
+        submit.disabled = true; submit.textContent = t('publishing');
+        try {
+          const extraFailed = await publishDraft(shop.id, draft, (text) => { submit.textContent = text; });
+          sheet.closeSheet();
+          toast(extraFailed ? `${t('extraImageFailed')} ${errorText(extraFailed)}` : t('liveNow'), Boolean(extraFailed));
+        } catch (problem) {
+          submit.disabled = false; submit.textContent = t('publish');
+          if (problem.status === 402) toReview(); else fail(errorText(problem));
+        }
+        return;
+      }
       submit.disabled = true; submit.textContent = offer ? t('saving') : t('publishing');
       try {
         let saved = await api(offer ? `/offers/owner/offers/${offer.id}` : `/offers/owner/shops/${shop.id}/offers`, { method: offer ? 'PUT' : 'POST', auth: true, body });
@@ -1682,9 +1702,143 @@
     form.addEventListener('submit', (event) => { event.preventDefault(); if (form.at.value) send({ at: form.at.value }); });
   }
 
+  // ---------- publish: review & pay (drafts survive a reload, e.g. after switching to a UPI app) ----------
+  const DRAFT_KEY = 'oor-offers-draft';
+  function saveDraft(draft) { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); return true; } catch (_) { return false; } }
+  function loadDraft() { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) { return null; } }
+  function clearDraft() { try { sessionStorage.removeItem(DRAFT_KEY); } catch (_) { /* Nothing saved. */ } }
+
+  async function publishDraft(shopId, draft, onStep) {
+    let saved = await api(`/offers/owner/shops/${shopId}/offers`, { method: 'POST', auth: true, body: draft.body });
+    clearDraft();
+    let extraFailed = null;
+    if (draft.extras?.length) {
+      onStep?.(t('uploadingImages'));
+      const created = saved.offers[0];
+      for (const extra of draft.extras) {
+        try { saved = await api(`/offers/owner/offers/${created.id}/images`, { method: 'POST', auth: true, body: extra }); } catch (problem) { extraFailed = problem; break; }
+      }
+    }
+    replaceShop(saved);
+    state.offers = [];
+    return extraFailed;
+  }
+
+  function draftNoteHtml(shop) {
+    const draft = loadDraft();
+    if (!draft || draft.shopId !== shop.id) return '';
+    const text = shop.free_slots > 0 ? t('draftPaidNote', { t: draft.title || '' }) : t('draftNote', { t: draft.title || '' });
+    return `<div class="draft-note"><span>${esc(text)}</span><span class="actions" style="margin:0">
+      <button class="pill-btn small glow" type="button" data-draft-resume="${esc(shop.id)}">${esc(t('draftResume'))}</button>
+      <button class="pill-btn small ghost" type="button" data-draft-discard>${esc(t('discardDraft'))}</button></span></div>`;
+  }
+
+  function previewOffer(shop, draft) {
+    const body = draft.body;
+    const endsAt = body.ends_on ? new Date(`${body.ends_on}T23:59:00+05:30`) : new Date(Date.now() + (state.config?.default_days || 15) * 86_400_000);
+    const count = 1 + (draft.extras?.length || 0);
+    return {
+      id: 'preview', slug: 'preview', title: body.title, details: body.details, discount_label: body.discount_label, coupon_code: body.coupon_code,
+      order_url: body.order_url, video_url: body.video_url, festival: body.festival, poster_url: '', thumb_url: '',
+      images: Array.from({ length: count }, (_, index) => ({ id: index ? `extra${index}` : 'cover', url: '', thumb_url: '' })),
+      starts_at: new Date().toISOString(), ends_at: endsAt.toISOString(), created_at: new Date().toISOString(), boosted: false, like_count: 0,
+      open_time: body.open_time, close_time: body.close_time, live_state: 'live', live_time: null,
+      shop: { slug: shop.slug, name: shop.name, category: shop.category, area: shop.area, district: shop.district, pincode: shop.pincode },
+    };
+  }
+
+  // Shows the card people will see plus a summary, then pays (or uses a free slot / admin pack) and publishes.
+  function openReview(host, shop, draft, { onBack = null, standalone = false } = {}) {
+    const config = state.config;
+    const isAdmin = Boolean(state.dashboard?.is_admin);
+    const offer = previewOffer(shop, draft);
+    const price = rupees(config.pack_amount_paise);
+    const hasSlot = () => (ownerShop(shop.id) || shop).free_slots > 0;
+    $('.review', host)?.remove();
+    const box = document.createElement('div');
+    box.className = 'review';
+    const primary = () => {
+      if (hasSlot()) return `<button class="pill-btn glow" type="button" data-review-go>${esc(t('publishNow'))}</button>`;
+      if (isAdmin) return `<label class="review-amount">₹ <input type="number" min="0" step="1" value="${price}" data-review-amount aria-label="${esc(t('grantAmount'))}"></label>
+        <button class="pill-btn glow" type="button" data-review-go>${esc(t('giveAndPublish'))}</button>`;
+      return `<button class="pill-btn glow pay-btn" type="button" data-review-go ${config.available ? '' : 'disabled'}>${esc(t('payPublish', { p: price }))}</button>`;
+    };
+    box.innerHTML = `<h2>${esc(t('reviewTitle'))}</h2><p>${esc(t('reviewHelp'))}</p>
+      <div class="review-grid"><div class="preview-card">${cardHtml(offer)}</div>
+        <div><ul class="review-list">
+          <li>🏪 ${esc(shop.name)}${shop.area ? ` · 📍 ${esc(shop.area)}` : ''}</li>
+          <li>${esc(t('reviewImages', { n: offer.images.length }))}</li>
+          <li>🕛 ${esc(hoursText(offer))}</li>
+          <li>${esc(t('reviewTill', { d: fmtDate(offer.ends_at) }))}</li>
+          ${offer.coupon_code ? `<li>${esc(t('reviewCoupon', { c: offer.coupon_code }))}</li>` : ''}
+          ${offer.festival ? `<li>🎉 ${esc(t(`fest_${offer.festival}`))}</li>` : ''}
+          ${offer.order_url ? `<li>${esc(t('reviewOrder'))}</li>` : ''}
+          ${offer.video_url ? `<li>${esc(t('reviewVideo'))}</li>` : ''}
+        </ul>
+        ${hasSlot() ? '' : `<div class="pay-box"><strong>₹${price}</strong><span>${esc(t('payIncludes', { v: config.pack_videos, d: config.pack_days }))}</span></div>`}
+        <p class="error" hidden></p>
+        <div class="actions">${standalone ? `<button class="pill-btn ghost" type="button" data-review-discard>${esc(t('discardDraft'))}</button>` : `<button class="pill-btn" type="button" data-review-back>${esc(t('backToEdit'))}</button>`}${primary()}</div>
+        <p class="nums">${esc(hasSlot() || isAdmin ? '' : config.available ? t('payNote') : t('payOffline'))}</p></div></div>`;
+    host.append(box);
+    host.scrollTop = 0;
+    // The card preview uses the prepared images directly (data URLs are not allowed in normal card markup).
+    const sources = [draft.body, ...(draft.extras || [])];
+    $$('.poster img', box).forEach((img, index) => { if (sources[index]) img.src = sources[index].thumb; });
+    $('.card', box).classList.add('in');
+    wireShots(box);
+    const errorBox = $('.error', box);
+    const fail = (message) => { errorBox.textContent = message; errorBox.hidden = false; };
+    const go = $('[data-review-go]', box);
+    const label = go.textContent;
+    const busy = (text) => { go.disabled = true; go.textContent = text; };
+    const idle = () => { go.disabled = false; go.textContent = label; };
+    const finish = async (message) => {
+      try {
+        const extraFailed = await publishDraft(shop.id, draft, busy);
+        host.closest('.scrim')?.closeSheet?.();
+        toast(extraFailed ? `${t('extraImageFailed')} ${errorText(extraFailed)}` : message, Boolean(extraFailed));
+      } catch (problem) { idle(); fail(errorText(problem)); }
+    };
+    $('[data-review-back]', box)?.addEventListener('click', () => { box.remove(); onBack?.(); });
+    $('[data-review-discard]', box)?.addEventListener('click', () => {
+      if (!confirm(t('confirmDiscard'))) return;
+      clearDraft(); host.closest('.scrim')?.closeSheet?.(); renderBusiness();
+    });
+    go.addEventListener('click', async () => {
+      errorBox.hidden = true;
+      if (hasSlot()) { busy(t('publishing')); await finish(t('liveNow')); return; }
+      if (isAdmin) {
+        busy(t('publishing'));
+        try {
+          replaceShop(await api(`/offers/owner/shops/${shop.id}/packs/grant`, { method: 'POST', auth: true, body: {
+            amount_paise: Math.round(Number($('[data-review-amount]', box).value || 0) * 100), note: 'Given while publishing' } }));
+        } catch (problem) { idle(); fail(errorText(problem)); return; }
+        await finish(t('liveNow'));
+        return;
+      }
+      if (!saveDraft(draft)) saveDraft({ ...draft, extras: [] });
+      busy(t('payOpening'));
+      buy(shop.id, 'posters', null, {
+        onPaid: async () => { busy(t('publishing')); await finish(t('paidLive')); },
+        onPending: () => { idle(); fail(`${t('payPending')} ${t('draftSaved')}`); },
+        onDismiss: idle,
+      });
+    });
+  }
+
+  function resumeDraft(shop) {
+    const draft = loadDraft();
+    if (!draft || draft.shopId !== shop.id) return;
+    const scrim = openSheet('');
+    const host = $('.sheet', scrim);
+    host.classList.add('wide');
+    host.innerHTML = '';
+    openReview(host, shop, draft, { standalone: true });
+  }
+
   // ---------- payments ----------
-  async function buy(shopId, kind = 'posters', offerId = null) {
-    if (!state.session) { askLogin('signInOwner'); return; }
+  async function buy(shopId, kind = 'posters', offerId = null, opts = {}) {
+    if (!state.session) { askLogin('signInOwner'); opts.onDismiss?.(); return; }
     toast(t('payOpening'));
     try {
       await loadScript(RAZORPAY_CHECKOUT);
@@ -1695,14 +1849,14 @@
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect · Namma Ooru Offers',
         description: kind === 'boost' ? t('boost', { p: rupees(order.amount) }) : `${shop?.name || ''} · ${t('perPack', { n: order.slots, d: order.days })}`,
         theme: { color: '#ff4d8d' }, prefill: state.session.user?.email ? { email: state.session.user.email } : {},
-        handler: (response) => confirmPayment(response, kind),
-        modal: { ondismiss: () => toast(t('payCancelled')) },
+        handler: (response) => confirmPayment(response, kind, opts),
+        modal: { ondismiss: () => { toast(t('payCancelled')); opts.onDismiss?.(); } },
       });
       checkout.on('payment.failed', () => toast(t('payFailed'), true));
       checkout.open();
-    } catch (problem) { toast(errorText(problem), true); }
+    } catch (problem) { toast(errorText(problem), true); opts.onDismiss?.(); }
   }
-  async function confirmPayment(response, kind) {
+  async function confirmPayment(response, kind, opts = {}) {
     toast(t('payVerifying'));
     try {
       const result = await api('/offers/owner/packs/verify', { method: 'POST', auth: true, body: {
@@ -1710,11 +1864,14 @@
       if (result.status === 'paid') {
         replaceShop(result.shop);
         state.offers = [];
+        if (opts.onPaid) { await opts.onPaid(result.shop); return; }
         toast(kind === 'boost' ? t('boostPaid') : t('paid'));
         const shop = ownerShop(result.shop.id);
         if (kind === 'posters' && shop && shop.free_slots > 0) offerForm(shop);
-      } else toast(t('payPending'));
-    } catch (_) { toast(t('payPending'), true); }
+      } else if (opts.onPending) opts.onPending(); else toast(t('payPending'));
+    } catch (_) {
+      if (opts.onPending) opts.onPending(); else toast(t('payPending'), true);
+    }
   }
 
   // ---------- events ----------
@@ -1731,6 +1888,8 @@
       }
       return;
     }
+    // The publish preview card is for looking only (its swipe dots are handled above).
+    if (event.target.closest('.preview-card')) return;
     const target = event.target.closest('button, a, label, [data-open]');
     if (!target) return;
     const data = target.dataset;
@@ -1771,6 +1930,8 @@
     else if (data.pause) ownerAction(() => api(`/offers/owner/offers/${data.pause}/pause`, { method: 'PUT', auth: true, body: { paused: data.paused === 'true' } }));
     else if (data.delImage) { if (confirm(t('confirmImage'))) ownerAction(() => api(`/offers/owner/offers/${data.offerId}/images/${data.delImage}`, { method: 'DELETE', auth: true })); }
     else if (data.posterMaker) posterMakerSheet(ownerShop(data.posterMaker));
+    else if (data.draftResume) resumeDraft(ownerShop(data.draftResume));
+    else if ('draftDiscard' in data) { if (confirm(t('confirmDiscard'))) { clearDraft(); renderBusiness(); } }
     else if (data.grant) grantForm(ownerShop(data.grant));
     else if (data.banner) { const shop = ownerShop(data.shopId); bannerForm(shop, shop.offers.find((offer) => offer.id === data.banner)); }
     else if (data.delBanner) ownerAction(() => api(`/offers/owner/banners/${data.delBanner}`, { method: 'DELETE', auth: true }));

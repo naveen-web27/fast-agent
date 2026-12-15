@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js"></script>
-  <script defer src="/assets/offers.js?v=20261215h"></script>
+  <script defer src="/assets/offers.js?v=20261215i"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -252,6 +252,28 @@
     .link-btn { border:0; background:none; padding:0; color:var(--danger-text); text-decoration:underline; cursor:pointer; font-size:12px; }
     .owner-video .pic { aspect-ratio:9/16; }
     .video-drop { aspect-ratio:9/16; max-width:180px; }
+
+    /* Publish: check the offer, then pay */
+    .review h2 { margin:0 0 4px; }
+    .review-grid { display:grid; grid-template-columns:minmax(220px,280px) 1fr; gap:20px; align-items:start; margin-top:12px; }
+    .preview-card .card { opacity:1; translate:none; cursor:default; }
+    .preview-card .card .meta button { pointer-events:none; }
+    .review-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; font-weight:700; font-size:14px; }
+    .review-list li { padding:9px 12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--line); }
+    .pay-box { display:flex; align-items:center; gap:14px; margin-top:14px; padding:14px 16px; border-radius:18px; color:#fff; background:linear-gradient(125deg,#05322e,#088a82 60%,#16b3a3); box-shadow:0 14px 30px var(--glow); }
+    html[data-theme="night"] .pay-box { background:linear-gradient(120deg,#2a1640,#4a1838 50%,#5a3a10); }
+    .pay-box strong { font-size:40px; font-weight:900; line-height:1; }
+    .pay-box span { font-weight:700; font-size:13px; opacity:.95; }
+    .review .actions { justify-content:flex-start; align-items:center; margin-top:14px; }
+    .pay-btn { min-height:48px; padding:0 22px; font-size:16px; }
+    .review-amount { display:inline-flex; align-items:center; gap:6px; font-weight:800; }
+    .review-amount input { width:110px; min-height:40px; padding:0 10px; border-radius:10px; border:1px solid var(--line); background:var(--input-bg); }
+    .draft-note { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding:12px 14px; border-radius:14px; border:1px solid var(--accent-line); background:var(--accent-soft); font-weight:700; font-size:14px; }
+    .how-steps { margin:14px 0 0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:8px; counter-reset:step; }
+    .how-steps li { counter-increment:step; padding:8px 12px; border-radius:12px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); font-weight:700; font-size:14px; }
+    .how-steps li::before { content:counter(step) '. '; font-weight:900; }
+    .review-grid > * { min-width:0; }
+    @media (max-width:640px) { .review-grid { grid-template-columns:minmax(0,1fr); } .preview-card { max-width:300px; justify-self:center; width:100%; } .review .actions .pill-btn { flex:1 1 auto; } }
 
     /* Poster helper: built-in maker + ChatGPT / Gemini prompt */
     .poster-help { margin-top:10px; padding:12px; border-radius:14px; border:1px dashed var(--accent-line); background:var(--accent-soft); }
