@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js"></script>
-  <script defer src="/assets/offers.js?v=20261215n"></script>
+  <script defer src="/assets/offers.js?v=20261215o"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -504,6 +504,16 @@
     .poster-drop { position:relative; display:grid; place-items:center; aspect-ratio:4/5; max-width:260px; border-radius:18px; border:2px dashed var(--accent-line); background:var(--accent-soft); cursor:pointer; overflow:hidden; text-align:center; color:var(--muted); padding:10px; }
     .poster-drop img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
     .poster-drop input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+    .pdf-file { margin:4px 0 0; font-weight:800; word-break:break-all; }
+    .pdf-status { margin:6px 0 0; color:var(--muted); font-size:14px; }
+    .pdf-pages { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; margin-top:14px; }
+    .pdf-page { display:grid; gap:6px; padding:6px; border-radius:16px; border:2px solid var(--line); background:var(--surface); cursor:pointer; transition:border-color .2s, opacity .2s; }
+    .pdf-page img { width:100%; aspect-ratio:3/4; object-fit:cover; object-position:top; border-radius:10px; background:#fff; }
+    .pdf-page span { display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; }
+    .pdf-page input { width:18px; height:18px; accent-color:#1b2a5c; }
+    .pdf-page.on { border-color:#1b2a5c; box-shadow:0 8px 20px var(--glow); }
+    .pdf-page.off { opacity:.45; cursor:not-allowed; }
+    .pdf-summary { margin-top:12px; font-weight:700; }
     .menu-admin { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
     .menu-admin figure { position:relative; margin:0; width:96px; }
     .menu-admin figure img, .menu-admin figure .menu-pdf { width:96px; height:128px; object-fit:cover; border-radius:12px; border:1px solid var(--line); font-size:30px; background:var(--surface-2); }

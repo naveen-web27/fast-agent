@@ -77,7 +77,7 @@
       boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
       payCancelled: 'Payment cancelled.', payFailed: 'Payment failed. Please try again.',
       payUnavailable: 'Online payment is not available right now.', imageTooBig: 'Could not compress this image. Please choose a smaller one.',
-      pdfTooBig: 'This PDF is too large to open on this device. Please upload photos of the menu pages.', pdfReading: '📄 Reading your PDF menu…', pdfPage: '📄 Making page {n} of {c} smaller…', pdfDone: '✓ Menu added — {n} page(s) as photos.', pdfPartly: '✓ Added the first {n} of {c} pages. Up to {m} menu photos — delete some to add more pages.', pdfFailed: 'Could not read this PDF. Please upload photos of the menu pages instead.', menuFull: 'You already have {m} menu photos. Delete one to add more.', menuPhotoMany: '📋 Adding menu photo {n} of {c}…', choosePosterFirst: 'Choose a poster first.',
+      pdfTooBig: 'This PDF is too large to open on this device. Please upload photos of the menu pages.', pdfReading: '📄 Reading your PDF menu…', pdfPage: '📄 Making page {n} of {c} smaller…', pdfDone: '✓ Menu added — {n} page(s) as photos.', pdfPickTitle: '📄 Choose the menu pages to add', pdfPickHelp: 'Tick the pages you want. You can add {l} more (up to {m} menu photos).', pdfMany: 'This PDF has {c} pages — showing the first {s}.', pdfPageLabel: 'Page {n}', pdfSummary: '{n} of {c} pages selected · {from} → {to} after compressing · {l} more allowed', pdfSave: '✓ Save {n} page(s)', pdfSaving: 'Saving {n} of {c}…', pdfSavedSome: '{n} page(s) saved.', pdfFailed: 'Could not read this PDF. Please upload photos of the menu pages instead.', menuFull: 'You already have {m} menu photos. Delete one to add more.', menuPhotoMany: '📋 Adding menu photo {n} of {c}…', choosePosterFirst: 'Choose a poster first.',
       ownerMemberPhone: 'Your account', loginNeeded: 'Sign in to see your shop dashboard here.',
       cat_food: 'Restaurant', cat_bakery: 'Bakery & sweets', cat_grocery: 'Grocery', cat_textiles: 'Textiles', cat_fashion: 'Fashion & footwear', cat_jewellery: 'Jewellery',
       cat_mobile: 'Mobiles', cat_electronics: 'Electronics', cat_home: 'Home needs', cat_beauty: 'Beauty & salon', cat_health: 'Health & pharmacy',
@@ -1346,22 +1346,63 @@
     }).catch((problem) => { pdfjsLoading = null; throw problem; });
     return pdfjsLoading;
   }
+  const sizeText = (bytes) => (bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1000))} KB`);
+  const PDF_PREVIEW_PAGES = 30;
+  // Big PDF: every page is turned into a compressed photo first, then the owner ticks which pages to add.
   async function uploadPdfAsPhotos(shopId, file) {
     const max = state.config.max_menu_images;
     const left = menuPhotosLeft(shopId);
     if (left <= 0) { toast(t('menuFull', { m: max }), true); return; }
     if (file.size > 100_000_000) { toast(t('pdfTooBig'), true); return; }
-    toast(t('pdfReading'), false, 60_000);
+    const sheet = openSheet(`<h2>${esc(t('pdfPickTitle'))}</h2>
+      <p class="pdf-file">📄 ${esc(file.name)} · ${esc(sizeText(file.size))}</p>
+      <p class="pdf-status" role="status">${esc(t('pdfReading'))}</p>
+      <div class="pdf-pages"></div>
+      <p class="pdf-summary nums"></p><p class="error" hidden></p>
+      <div class="actions"><button class="pill-btn" type="button" data-close>${esc(t('cancel'))}</button>
+        <button class="pill-btn glow" type="button" data-pdf-save disabled>${esc(t('pdfSave', { n: 0 }))}</button></div>`, { onClose: () => { closed = true; cleanup(); } });
+    $('.sheet', sheet).classList.add('wide');
+    const status = $('.pdf-status', sheet);
+    const grid = $('.pdf-pages', sheet);
+    const summary = $('.pdf-summary', sheet);
+    const save = $('[data-pdf-save]', sheet);
+    const errorBox = $('.error', sheet);
+    const pages = [];
+    const urls = [];
+    let closed = false;
+    let ready = false;
     let pdf = null;
-    let added = 0;
+    const cleanup = () => { urls.forEach((url) => URL.revokeObjectURL(url)); pdf?.destroy(); pdf = null; };
+    const chosen = () => pages.filter((page) => page.on);
+    const refresh = () => {
+      const picked = chosen();
+      const full = picked.length >= left;
+      $$('[data-pdf-page]', grid).forEach((box) => {
+        const page = pages[Number(box.dataset.pdfPage)];
+        box.classList.toggle('on', page.on);
+        box.classList.toggle('off', !page.on && full);
+        $('input', box).checked = page.on;
+        $('input', box).disabled = !page.on && full;
+      });
+      summary.textContent = t('pdfSummary', { n: picked.length, c: pages.length, from: sizeText(file.size),
+        to: sizeText(picked.reduce((sum, page) => sum + page.blob.size, 0)), l: left });
+      save.textContent = t('pdfSave', { n: picked.length });
+      save.disabled = !ready || !picked.length;
+    };
+    grid.addEventListener('change', (event) => {
+      const box = event.target.closest('[data-pdf-page]');
+      if (!box) return;
+      pages[Number(box.dataset.pdfPage)].on = event.target.checked;
+      refresh();
+    });
     try {
       try {
         const lib = await loadPdfJs();
         pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
       } catch (_) { throw new Error(t('pdfFailed')); }
-      const count = Math.min(pdf.numPages, left);
-      for (let number = 1; number <= count; number += 1) {
-        toast(t('pdfPage', { n: number, c: count }), false, 60_000);
+      const total = Math.min(pdf.numPages, PDF_PREVIEW_PAGES);
+      for (let number = 1; number <= total && !closed; number += 1) {
+        status.textContent = t('pdfPage', { n: number, c: total });
         const page = await pdf.getPage(number);
         const base = page.getViewport({ scale: 1 });
         const viewport = page.getViewport({ scale: Math.min(1600 / base.width, 2600 / base.height, 4) });
@@ -1374,13 +1415,41 @@
         page.cleanup();
         const blob = await menuBlob(canvas);
         canvas.width = 0; canvas.height = 0;
-        await addMenuPhoto(shopId, blob);
-        added += 1;
+        if (closed) return;
+        const url = URL.createObjectURL(blob);
+        urls.push(url);
+        const index = pages.length;
+        pages.push({ number, blob, on: chosen().length < left });
+        grid.insertAdjacentHTML('beforeend', `<label class="pdf-page" data-pdf-page="${index}"><img src="${url}" alt="${esc(t('pdfPageLabel', { n: number }))}">
+          <span><input type="checkbox"> ${esc(t('pdfPageLabel', { n: number }))} · ${esc(sizeText(blob.size))}</span></label>`);
+        refresh();
       }
-      toast(pdf.numPages > count ? t('pdfPartly', { n: count, c: pdf.numPages, m: max }) : t('pdfDone', { n: count }), false, 6000);
+      if (closed) return;
+      ready = true;
+      status.textContent = pdf.numPages > total ? t('pdfMany', { c: pdf.numPages, s: total }) : t('pdfPickHelp', { l: left, m: max });
+      refresh();
     } catch (problem) {
-      toast(added ? `${t('pdfPartly', { n: added, c: pdf?.numPages || added, m: max })} ${errorText(problem)}` : errorText(problem), true, 6000);
-    } finally { pdf?.destroy(); }
+      if (closed) return;
+      status.textContent = '';
+      errorBox.textContent = errorText(problem); errorBox.hidden = false;
+      ready = pages.length > 0;
+      refresh();
+    }
+    save.addEventListener('click', async () => {
+      const picked = chosen();
+      save.disabled = true; errorBox.hidden = true;
+      for (const [index, page] of picked.entries()) {
+        save.textContent = t('pdfSaving', { n: index + 1, c: picked.length });
+        try { await addMenuPhoto(shopId, page.blob); } catch (problem) {
+          if (!index) { errorBox.textContent = errorText(problem); errorBox.hidden = false; refresh(); return; }
+          sheet.closeSheet();
+          toast(`${t('pdfSavedSome', { n: index })} ${errorText(problem)}`, true, 6000);
+          return;
+        }
+      }
+      sheet.closeSheet();
+      toast(t('pdfDone', { n: picked.length }), false, 5000);
+    });
   }
   async function uploadMenuPdf(shopId, file) {
     if (file.size > state.config.max_menu_pdf_kb * 1000) { await uploadPdfAsPhotos(shopId, file); return; }
