@@ -1,4 +1,4 @@
-# 15. Oor Offers: local shop offers by PIN code
+# 15. Namma Ooru Offers: local shop offers by PIN code
 
 Status: ✅ Built (December 2026). Needs migration 038 and live Razorpay keys before release.
 
@@ -30,7 +30,7 @@ flowchart LR
 | `/pages/offers.html?view=shops` | Everyone | **Shops & menus** directory. Shops with a running plan come first, then nearest. Shops whose plan has expired stay listed (menu still visible) but move to the end. |
 | `/pages/offers.html?shop=<code>` / `/s/<code>` | Everyone | Shop page: Call, WhatsApp (pre-filled message), Google Maps, Order online, Share. Tabs: Offers, Menu card, Videos (from a linked RightConnect profile). |
 | `/pages/offers.html?view=business` | Shop owners (Google sign-in) | Add/edit shops (max 5 per account), buy packs, publish/edit/delete/run-again posters, boost, menu card upload, stats (views, likes, calls, WhatsApp, directions, shares, clicks). |
-| `ADMIN_PATH/offers` | Platform admins | Needs-review list (hidden, reported, disliked, auto-check errors), dislikes and reports (never shown publicly), hide/restore offers and shops, 30-day revenue. Linked from the admin console header (**Oor Offers ↗**). |
+| `ADMIN_PATH/offers` | Platform admins | Needs-review list (hidden, reported, disliked, auto-check errors), dislikes and reports (never shown publicly), hide/restore offers and shops, 30-day revenue. Linked from the admin console header (**Namma Ooru Offers ↗**). |
 
 ## Rules
 

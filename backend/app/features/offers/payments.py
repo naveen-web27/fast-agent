@@ -1,4 +1,4 @@
-"""Razorpay Standard Checkout for Oor Offers packs (₹99 poster pack, ₹49 boost). The webhook is the fallback."""
+"""Razorpay Standard Checkout for Namma Ooru Offers packs (₹99 poster pack, ₹49 boost). The webhook is the fallback."""
 from uuid import UUID
 
 from fastapi import HTTPException

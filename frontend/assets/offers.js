@@ -1,4 +1,4 @@
-// Oor Offers: local shop offer posters by PIN code, video showcases, shops & menu cards, and the
+// Namma Ooru Offers: local shop offer posters by PIN code, video showcases, shops & menu cards, and the
 // shop-owner dashboard (₹99 poster packs, ₹49 boosts via Razorpay). Browsing needs no login; liking, reporting and
 // publishing use Google sign-in (Supabase). Dislike counts are never shown here; only admins see them.
 (() => {
@@ -13,7 +13,7 @@
 
   const STRINGS = {
     en: {
-      skip: 'Skip to content', brand: 'Oor Offers', viewOffer: 'View offer →', login: 'Sign in', logout: 'Sign out',
+      skip: 'Skip to content', brand: 'Namma Ooru Offers', viewOffer: 'View offer →', login: 'Sign in', logout: 'Sign out',
       navOffers: 'Offers', navVideos: 'Videos', navShops: 'Shops & menus', navBusiness: 'Shop owners', tabLive: '🟢 Live now', stLive: 'Live now', stCrowded: 'Crowded now', stEnding: 'Ending soon — hurry', stStarts: 'Starts {t}', stClosed: 'Closed · back tomorrow {t}', stClosedDay: 'Closed for today', stOut: 'Out of stock today', stOutBack: 'Out of stock · back tomorrow {t}', hoursAllDay: 'Open all day', hoursRange: '{a} – {b}', todayLabel: 'Today:', setLive: '🟢 Live', setOut: '❌ Out of stock', setCrowded: '👥 Crowded', setEnding: '⏳ Ending soon', setStarts: '⏰ Starts at…', startsTitle: 'When does this offer go live today?', startsHelp: 'Shown as “Starts …” until then. Resets automatically tomorrow.', startsIn: 'In {n} h', startsAtLabel: 'Or pick a time (India time)', todayReset: 'Today’s status resets automatically tomorrow.', hoursLabel: 'Offer time (India time)', allDay: 'All day', setHours: 'Set hours', hoursPreset: '12 PM – 10 PM', opensAt: 'Opens', closesAt: 'Closes', statusSaved: 'Status updated ✓', endsSoonFlag: 'Ends today', endsIn: 'Ends in', swipe: '← Swipe for more offers →', liveCount: '{n} live offers', nearLabel: 'Near {p}', locPromptText: '📍 Choose your area to see offers from shops near you first.', locPromptBtn: 'Set my area', nightMode: 'Night mode', lightMode: 'Light mode',
       kicker: "Today's offers in your town", heroSmall: 'Deals from shops near you',
       heroText: 'Discounts, coupons and new offers from local shops — no login needed to browse.',
@@ -776,7 +776,7 @@
     const shop = state.shop;
     const root = $('#view-shop');
     const wa = shop.whatsapp || shop.phone;
-    const waText = encodeURIComponent(`Hi ${shop.name}, I saw your offer on Oor Offers.`);
+    const waText = encodeURIComponent(`Hi ${shop.name}, I saw your offer on Namma Ooru Offers.`);
     root.innerHTML = `<button class="pill-btn small ghost" type="button" data-goto="${history.length > 1 ? 'back' : 'shops'}" style="margin-top:14px">${esc(t('back'))}</button>
       <div class="shop-hero"><div class="backdrop${shop.cover_url ? '' : ' plain'}" ${shop.cover_url ? `style="background-image:url('${esc(safeUrl(shop.cover_url))}')"` : ''}></div>
         <span class="flag" style="display:inline-block">${esc(t(`cat_${shop.category}`))}</span>
@@ -1177,7 +1177,7 @@
       const order = await api('/offers/owner/packs/order', { method: 'POST', auth: true, body: { shop_id: shopId, kind, offer_id: offerId } });
       const shop = ownerShop(shopId);
       const checkout = new window.Razorpay({
-        key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect · Oor Offers',
+        key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect · Namma Ooru Offers',
         description: kind === 'boost' ? t('boost', { p: rupees(order.amount) }) : `${shop?.name || ''} · ${t('perPack', { n: order.slots, d: order.days })}`,
         theme: { color: '#ff4d8d' }, prefill: state.session.user?.email ? { email: state.session.user.email } : {},
         handler: (response) => confirmPayment(response, kind),

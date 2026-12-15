@@ -1,4 +1,4 @@
-"""Hourly Oor Offers housekeeping: delete ended posters (after the keep window) and abandoned checkouts."""
+"""Hourly Namma Ooru Offers housekeeping: delete ended posters (after the keep window) and abandoned checkouts."""
 import asyncio
 import logging
 

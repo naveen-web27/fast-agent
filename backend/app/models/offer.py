@@ -1,4 +1,4 @@
-"""Oor Offers: local shops, paid poster packs, offer posters, votes, reports and menu cards (migration 038)."""
+"""Namma Ooru Offers: local shops, paid poster packs, offer posters, votes, reports and menu cards (migration 038)."""
 import uuid
 from datetime import date, datetime, time, timezone
 

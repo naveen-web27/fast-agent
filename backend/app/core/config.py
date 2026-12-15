@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     razorpay_porutham_pack_amount_paise: int = 29900
     porutham_pack_reports: int = 20
     porutham_pack_days: int = 90
-    # Oor Offers (local shop offer posters): one pack = poster slots for a number of days; boost = top of the local feed.
+    # Namma Ooru Offers (local shop offer posters): one pack = poster slots for a number of days; boost = top of the local feed.
     razorpay_offer_pack_amount_paise: int = 9900
     offer_pack_posters: int = 3
     offer_pack_days: int = 30

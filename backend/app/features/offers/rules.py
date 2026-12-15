@@ -1,4 +1,4 @@
-"""Oor Offers rules with no web or database dependencies: validation, abuse-word filter, dates, slots and images.
+"""Namma Ooru Offers rules with no web or database dependencies: validation, abuse-word filter, dates, slots and images.
 
 Kept standard-library only so tests can load this file directly.
 """
@@ -55,7 +55,7 @@ LEET = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t"
 
 
 class RuleError(ValueError):
-    """Input that breaks an Oor Offers rule; the message is shown to the user."""
+    """Input that breaks an Namma Ooru Offers rule; the message is shown to the user."""
 
 
 def new_slug(length: int = 10) -> str:

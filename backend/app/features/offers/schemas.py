@@ -1,4 +1,4 @@
-"""Request and response contracts for Oor Offers."""
+"""Request and response contracts for Namma Ooru Offers."""
 from datetime import date, datetime, time
 from typing import Literal
 from uuid import UUID

@@ -863,7 +863,7 @@ REVOKE ALL ON pincode_areas FROM anon, authenticated;
 GRANT ALL ON pincode_areas TO service_role;
 
 
--- Oor Offers (migration 038): local shop offer posters by PIN code, paid poster packs and boosts, likes/dislikes
+-- Namma Ooru Offers (migration 038): local shop offer posters by PIN code, paid poster packs and boosts, likes/dislikes
 -- (dislikes admin-only), reports and menu cards. Images and PDFs are stored compressed in the database.
 CREATE TABLE offer_shops (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

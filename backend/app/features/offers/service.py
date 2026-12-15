@@ -1,4 +1,4 @@
-"""Oor Offers data access: public feed and shops, owner publishing, votes, reports, packs and admin moderation."""
+"""Namma Ooru Offers data access: public feed and shops, owner publishing, votes, reports, packs and admin moderation."""
 from __future__ import annotations
 
 import logging

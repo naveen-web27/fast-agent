@@ -1,4 +1,4 @@
-"""Oor Offers rules (standard library only): abuse filter, phone/link/coupon checks, images, offer dates, poster slots,
+"""Namma Ooru Offers rules (standard library only): abuse filter, phone/link/coupon checks, images, offer dates, poster slots,
 trending weights, boosts, vote counting, rate limits and the migration/schema/ORM staying in step."""
 import base64
 import importlib.util

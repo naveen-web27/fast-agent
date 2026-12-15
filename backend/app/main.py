@@ -92,7 +92,7 @@ if settings.admin_path.startswith("/") and len(settings.admin_path) > 1 and sett
     async def matrimony_console() -> FileResponse:
         return FileResponse(matrimony_page, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
 
-    # Oor Offers moderation (reports, dislikes, hide/restore), behind the same Basic auth.
+    # Namma Ooru Offers moderation (reports, dislikes, hide/restore), behind the same Basic auth.
     @app.get(f"{settings.admin_path.rstrip('/')}/offers", include_in_schema=False, dependencies=[Depends(_require_admin_basic)])
     async def offers_console() -> FileResponse:
         return FileResponse(offers_page, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})

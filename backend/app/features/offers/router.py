@@ -1,4 +1,4 @@
-"""Oor Offers endpoints: public feed/shops (/offers), owner publishing (/offers/owner) and moderation (/admin/offers)."""
+"""Namma Ooru Offers endpoints: public feed/shops (/offers), owner publishing (/offers/owner) and moderation (/admin/offers)."""
 from collections.abc import Awaitable
 from typing import Annotated, Literal, TypeVar
 from uuid import UUID
