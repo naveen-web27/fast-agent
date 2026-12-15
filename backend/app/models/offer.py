@@ -18,14 +18,17 @@ class OfferShop(Base):
     __tablename__ = "offer_shops"
     __table_args__ = (
         CheckConstraint("status IN ('active', 'hidden')"),
+        CheckConstraint("owner_auth_id IS NOT NULL OR owner_email IS NOT NULL", name="offer_shops_owner_check"),
         CheckConstraint("pincode ~ '^[1-9][0-9]{5}$'"),
         Index("offer_shops_owner_idx", "owner_auth_id"),
         Index("offer_shops_pincode_idx", "pincode"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    # Supabase auth id: Google sign-in is enough, marketplace onboarding is not required.
-    owner_auth_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    # Supabase auth id: Google sign-in is enough, marketplace onboarding is not required. NULL until an admin-added
+    # shop is claimed by signing in with owner_email.
+    owner_auth_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    owner_email: Mapped[str | None] = mapped_column(String(254))
     slug: Mapped[str] = mapped_column(String(16), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     category: Mapped[str] = mapped_column(String(24), nullable=False)
@@ -57,14 +60,21 @@ class OfferPack(Base):
     __table_args__ = (
         CheckConstraint("kind IN ('posters', 'boost')"),
         CheckConstraint("status IN ('pending', 'paid')"),
-        CheckConstraint("amount_paise >= 100"),
+        CheckConstraint("amount_paise >= 0 AND (amount_paise >= 100 OR source = 'admin')", name="offer_packs_amount_check"),
+        CheckConstraint("source IN ('razorpay', 'admin')", name="offer_packs_source_check"),
+        CheckConstraint("video_slots >= 0", name="offer_packs_video_slots_check"),
         CheckConstraint("slots >= 0 AND days > 0"),
         Index("offer_packs_shop_idx", "shop_id", "status", "expires_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
-    owner_auth_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    owner_auth_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # 'razorpay' = paid online; 'admin' = given by an admin who collected the fee offline (amount may be 0).
+    source: Mapped[str] = mapped_column(String(8), nullable=False, default="razorpay", server_default="razorpay")
+    note: Mapped[str | None] = mapped_column(String(200))
+    granted_by_auth_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    video_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=3, server_default=text("3"))
     kind: Mapped[str] = mapped_column(String(8), nullable=False, default="posters", server_default="posters")
     # Boost packs only; plain column (no FK) so deleting an offer never touches payment records.
     offer_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
@@ -188,3 +198,58 @@ class OfferMember(Base):
     pincode: Mapped[str | None] = mapped_column(CHAR(6))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferVideo(Base):
+    """Owner offer video: a YouTube Shorts / Instagram Reel link with a cover. Uses a pack's video slots and expires."""
+    __tablename__ = "offer_videos"
+    __table_args__ = (
+        CheckConstraint("platform IN ('youtube', 'instagram')"),
+        CheckConstraint("status IN ('active', 'hidden')"),
+        CheckConstraint("ends_at > starts_at"),
+        CheckConstraint("cover IS NOT NULL OR cover_url IS NOT NULL"),
+        Index("offer_videos_live_idx", "status", "ends_at"),
+        Index("offer_videos_shop_idx", "shop_id", "ends_at"),
+        Index("offer_videos_pack_idx", "pack_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    pack_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_packs.id", ondelete="CASCADE"), nullable=False)
+    source_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    platform: Mapped[str] = mapped_column(String(10), nullable=False)
+    title: Mapped[str] = mapped_column(String(80), nullable=False)
+    description: Mapped[str] = mapped_column(String(300), nullable=False, default="", server_default="")
+    # Uploaded cover (required for Instagram) or the YouTube thumbnail URL.
+    cover: Mapped[bytes | None] = mapped_column(LargeBinary)
+    cover_url: Mapped[str | None] = mapped_column(String(300))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(8), nullable=False, default="active", server_default="active")
+    hidden_reason: Mapped[str | None] = mapped_column(String(200))
+    play_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferBanner(Base):
+    """Paid big-banner (spotlight) placement of one offer in one PIN code, set by an admin."""
+    __tablename__ = "offer_banners"
+    __table_args__ = (
+        CheckConstraint("pincode ~ '^[1-9][0-9]{5}$'"),
+        CheckConstraint("amount_paise >= 0"),
+        CheckConstraint("ends_at > starts_at"),
+        Index("offer_banners_area_idx", "pincode", "ends_at"),
+        Index("offer_banners_offer_idx", "offer_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    offer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offers.id", ondelete="CASCADE"), nullable=False)
+    pincode: Mapped[str] = mapped_column(CHAR(6), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0, server_default=text("0"))
+    amount_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    note: Mapped[str] = mapped_column(String(200), nullable=False, default="", server_default="")
+    created_by_auth_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())

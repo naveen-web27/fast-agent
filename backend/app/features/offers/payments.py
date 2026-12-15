@@ -15,8 +15,8 @@ from app.models.offer import OfferPack, OfferShop
 PRODUCT = {"posters": "offer_posters", "boost": "offer_boost"}
 
 
-async def create_order(session: AsyncSession, settings: Settings, auth_user_id: UUID, payload: PackOrderInput) -> dict:
-    pack = await service.new_pack(session, settings, auth_user_id, payload.shop_id, payload.kind, payload.offer_id)
+async def create_order(session: AsyncSession, settings: Settings, actor: service.Actor, payload: PackOrderInput) -> dict:
+    pack = await service.new_pack(session, settings, actor, payload.shop_id, payload.kind, payload.offer_id)
     order = await razorpay_api(settings, "POST", "orders", {
         "amount": pack.amount_paise, "currency": "INR", "receipt": f"offer-{pack.id.hex[:24]}",
         "notes": {"rightconnect_product": PRODUCT[pack.kind], "rightconnect_offer_pack_id": str(pack.id),

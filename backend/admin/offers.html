@@ -50,7 +50,7 @@
 <body>
   <header>
     <h1>🔥 Namma Ooru Offers moderation</h1>
-    <div><span id="whoami" style="color:var(--muted);font-size:13px"></span> · <a id="console-link" href="/">Admin console</a> · <a href="/pages/offers.html" target="_blank" rel="noopener">Public page ↗</a></div>
+    <div><span id="whoami" style="color:var(--muted);font-size:13px"></span> · <a id="console-link" href="/">Admin console</a> · <a href="/pages/offers.html" target="_blank" rel="noopener">Public page ↗</a> · <a href="/pages/offers.html?view=business" target="_blank" rel="noopener">Manage shops, posters, videos &amp; banners ↗</a></div>
   </header>
   <main>
     <div id="content"><p class="notice">Loading…</p></div>
@@ -103,7 +103,8 @@
         <div><strong>${s.hidden_offers}</strong><span>Hidden offers</span></div>
         <div><strong>${s.shops}</strong><span>Shops</span></div>
         <div><strong>${s.paid_packs_30d}</strong><span>Paid packs · 30 days</span></div>
-        <div><strong>${rupees(s.revenue_paise_30d)}</strong><span>Revenue · 30 days</span></div></div>`;
+        <div><strong>${rupees(s.revenue_paise_30d)}</strong><span>Pack revenue · 30 days</span></div>
+        <div><strong>${rupees(s.banner_revenue_paise_30d)}</strong><span>Banner revenue · 30 days</span></div></div>`;
     }
     function rowHtml(o) {
       const ended = new Date(o.ends_at) <= new Date();

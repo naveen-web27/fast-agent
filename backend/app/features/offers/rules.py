@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import random
 import re
 import secrets
 import unicodedata
@@ -237,6 +238,45 @@ def vote_change(previous: int | None, new: int) -> tuple[int, int]:
     likes = (new == 1) - (previous == 1)
     dislikes = (new == -1) - (previous == -1)
     return likes, dislikes
+
+
+# ---------- admin-added shops, videos and the big banner ----------
+
+MAX_VIDEO_COVER_BYTES = 150_000
+MAX_BANNER_DAYS = 90
+ROTATION_POOL = 15
+
+
+def owner_email(value: str | None) -> str | None:
+    """Gmail/Google account email as stored for claiming: trimmed and lower-case."""
+    value = (value or "").strip().lower()
+    if not value:
+        return None
+    if len(value) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", value):
+        raise RuleError("Enter the owner's Google (Gmail) email address.")
+    return value
+
+
+def rotation(items: list, seed: str, count: int) -> list:
+    """A fair daily pick: shuffle the best few candidates with a seed (date + area), so every visitor in the same area
+    sees the same banner today and a different mix tomorrow. Deterministic across processes and restarts."""
+    if count <= 0:
+        return []
+    pool = list(items[:ROTATION_POOL])
+    random.Random(seed).shuffle(pool)
+    return pool[:count]
+
+
+def spotlight_mix(paid: list, auto: list, seed: str, limit: int, key=lambda item: item) -> list[tuple[object, bool]]:
+    """Paid banners first (in admin order), then the daily rotation; no item twice. Returns (item, sponsored)."""
+    picked, seen = [], set()
+    for item in paid:
+        if key(item) not in seen and len(picked) < limit:
+            seen.add(key(item))
+            picked.append((item, True))
+    rest = [item for item in auto if key(item) not in seen]
+    picked += [(item, False) for item in rotation(rest, seed, limit - len(picked))]
+    return picked
 
 
 # ---------- daily hours and today's status (India time) ----------

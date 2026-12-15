@@ -3,7 +3,12 @@ from collections.abc import Awaitable
 from typing import Annotated, Literal, TypeVar
 from uuid import UUID
 
+import hashlib
+import time
+
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
@@ -14,9 +19,10 @@ from app.features.offers.moderation import PosterRejected
 from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, AdminSummary, Category, EventInput, MemberInput,
                                          OfferCreate, OfferDetail, OfferPage, OfferText, OwnerDashboard, OwnerShop,
                                          PackOrderInput, PaymentProof, Pricing, RelaunchInput, ReportInput, ShopDetail, TodayStatusInput,
-                                         ShopEventInput, ShopInput, ShopPage, Tab, VoteInput, MenuImageInput)
-from app.models.user import User
-from app.security.dependencies import get_current_auth_user_id
+                                         ShopEventInput, ShopInput, ShopPage, Tab, VoteInput, MenuImageInput, GrantPackInput,
+                                         BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut)
+from app.models.user import User, UserRole, active_user_by_auth_id
+from app.security.dependencies import bearer_scheme, get_current_auth_user_id
 
 router = APIRouter()
 admin_router = APIRouter()
@@ -28,6 +34,7 @@ ERROR_STATUS = {
     service.ConflictError: status.HTTP_409_CONFLICT,
     service.PaymentNeededError: status.HTTP_402_PAYMENT_REQUIRED,
     service.UnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
+    service.ForbiddenError: status.HTTP_403_FORBIDDEN,
     rules.RuleError: status.HTTP_422_UNPROCESSABLE_ENTITY,
     PosterRejected: status.HTTP_422_UNPROCESSABLE_ENTITY,
 }
@@ -39,6 +46,42 @@ async def _run(action: Awaitable[T]) -> T:
         return await action
     except tuple(ERROR_STATUS) as exc:
         raise HTTPException(status_code=ERROR_STATUS[type(exc)], detail=str(exc)) from exc
+
+
+async def current_actor(auth_id: UUID = Depends(get_current_auth_user_id), session: AsyncSession = Depends(get_db),
+                        settings: Settings = Depends(get_settings)) -> service.Actor:
+    """The signed-in owner; platform admins (same rule as the admin console) may manage every shop."""
+    user = await session.scalar(active_user_by_auth_id(auth_id))
+    allowed = settings.admin_email_list
+    is_admin = bool(user is not None and user.role is UserRole.PLATFORM_ADMIN and (not allowed or user.email.lower() in allowed))
+    return service.Actor(auth_id, is_admin)
+
+
+EMAIL_CACHE_SECONDS = 300
+_email_cache: dict[str, tuple[str | None, float]] = {}
+
+
+async def verified_email(token: str, settings: Settings) -> str | None:
+    """The caller's confirmed email from Supabase (Google sign-in emails are confirmed), lower-case; None if unknown."""
+    key = hashlib.sha256(token.encode()).hexdigest()
+    cached = _email_cache.get(key)
+    if cached and cached[1] > time.monotonic():
+        return cached[0]
+    email = None
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.get(f"{settings.supabase_url.rstrip('/')}/auth/v1/user",
+                                        headers={"apikey": settings.supabase_publishable_key, "Authorization": f"Bearer {token}"})
+        if response.status_code == 200:
+            data = response.json()
+            if data.get("email") and (data.get("email_confirmed_at") or data.get("confirmed_at")):
+                email = str(data["email"]).strip().lower()
+    except (httpx.HTTPError, ValueError):
+        return None
+    if len(_email_cache) > 5000:
+        _email_cache.clear()
+    _email_cache[key] = (email, time.monotonic() + EMAIL_CACHE_SECONDS)
+    return email
 
 
 # ---------- public ----------
@@ -74,6 +117,36 @@ async def offer(slug: Slug, session: AsyncSession = Depends(get_db)) -> OfferDet
 async def poster(offer_id: UUID, size: Literal["full", "thumb"] = "full", session: AsyncSession = Depends(get_db)) -> Response:
     data, content_type = await _run(service.poster_bytes(session, offer_id, size == "thumb"))
     return Response(content=data, media_type=content_type, headers=IMAGE_CACHE)
+
+
+@router.get("/spotlight", response_model=SpotlightOut)
+async def spotlight(near: Near = None, near_city: str | None = Query(default=None, max_length=100),
+                    session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> SpotlightOut:
+    """Big banner: paid banners for this PIN code first (marked sponsored), then a fair daily rotation of nearby offers."""
+    return await service.spotlight(session, settings, near, near_city)
+
+
+@router.get("/videos", response_model=VideoPage)
+async def videos(
+    page: int = Query(default=1, ge=1, le=200),
+    page_size: int = Query(default=12, ge=1, le=30),
+    near: Near = None,
+    near_city: str | None = Query(default=None, max_length=100),
+    shop: Annotated[str | None, Query(min_length=6, max_length=16, pattern=r"^[a-z0-9]+$")] = None,
+    session: AsyncSession = Depends(get_db),
+) -> VideoPage:
+    """Shop owners' offer videos that are live now, nearest shops first."""
+    return await service.list_videos(session, page, page_size, near, near_city, shop)
+
+
+@router.get("/video-covers/{video_id}")
+async def video_cover(video_id: UUID, session: AsyncSession = Depends(get_db)) -> Response:
+    return Response(content=await _run(service.video_cover_bytes(session, video_id)), media_type="image/jpeg", headers=IMAGE_CACHE)
+
+
+@router.post("/videos/{video_id}/play", status_code=status.HTTP_204_NO_CONTENT)
+async def video_play(video_id: UUID, session: AsyncSession = Depends(get_db)) -> None:
+    await service.count_video_play(session, video_id)
 
 
 @router.get("/shops", response_model=ShopPage)
@@ -150,38 +223,46 @@ async def member(payload: MemberInput, user: UUID = Depends(get_current_auth_use
 
 
 @router.get("/owner", response_model=OwnerDashboard)
-async def owner_dashboard(user: UUID = Depends(get_current_auth_user_id), session: AsyncSession = Depends(get_db),
-                          settings: Settings = Depends(get_settings)) -> OwnerDashboard:
-    return await service.dashboard(session, settings, user)
+async def owner_dashboard(q: str | None = Query(default=None, max_length=80), user: service.Actor = Depends(current_actor),
+                          credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+                          session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerDashboard:
+    """Owner: their shops; shops an admin added for their verified Google email move to them here. Admin: all shops
+    (search by name, owner email, phone, PIN code or shop code)."""
+    claimed = 0
+    if credentials is not None and await service.has_unclaimed_shops(session):
+        email = await verified_email(credentials.credentials, settings)
+        if email:
+            claimed = await service.claim_shops(session, user.auth_id, email)
+    return await service.dashboard(session, settings, user, q, claimed)
 
 
 @router.post("/owner/shops", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
-async def add_shop(payload: ShopInput, user: UUID = Depends(get_current_auth_user_id), session: AsyncSession = Depends(get_db),
+async def add_shop(payload: ShopInput, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db),
                    settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.create_shop(session, settings, user, payload))
 
 
 @router.put("/owner/shops/{shop_id}", response_model=OwnerShop)
-async def edit_shop(shop_id: UUID, payload: ShopInput, user: UUID = Depends(get_current_auth_user_id),
+async def edit_shop(shop_id: UUID, payload: ShopInput, user: service.Actor = Depends(current_actor),
                     session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.update_shop(session, settings, user, shop_id, payload))
 
 
 @router.post("/owner/shops/{shop_id}/offers", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
-async def add_offer(shop_id: UUID, payload: OfferCreate, user: UUID = Depends(get_current_auth_user_id),
+async def add_offer(shop_id: UUID, payload: OfferCreate, user: service.Actor = Depends(current_actor),
                     session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     """Publish a poster into a free slot of a paid pack. Default 15 days, at most 30 and never past the pack."""
     return await _run(service.create_offer(session, settings, user, shop_id, payload))
 
 
 @router.put("/owner/offers/{offer_id}", response_model=OwnerShop)
-async def edit_offer(offer_id: UUID, payload: OfferText, user: UUID = Depends(get_current_auth_user_id),
+async def edit_offer(offer_id: UUID, payload: OfferText, user: service.Actor = Depends(current_actor),
                      session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.update_offer(session, settings, user, offer_id, payload))
 
 
 @router.put("/owner/offers/{offer_id}/today", response_model=OwnerShop)
-async def today_status(offer_id: UUID, payload: TodayStatusInput, user: UUID = Depends(get_current_auth_user_id),
+async def today_status(offer_id: UUID, payload: TodayStatusInput, user: service.Actor = Depends(current_actor),
                        session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     """Today's status (India date): live, out_of_stock, crowded, ending_soon or starts_at (with `at` or `in_minutes`).
     It resets by itself the next day."""
@@ -189,46 +270,85 @@ async def today_status(offer_id: UUID, payload: TodayStatusInput, user: UUID = D
 
 
 @router.post("/owner/offers/{offer_id}/relaunch", response_model=OwnerShop)
-async def relaunch(offer_id: UUID, payload: RelaunchInput, user: UUID = Depends(get_current_auth_user_id),
+async def relaunch(offer_id: UUID, payload: RelaunchInput, user: service.Actor = Depends(current_actor),
                    session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.relaunch_offer(session, settings, user, offer_id, payload.ends_on))
 
 
 @router.delete("/owner/offers/{offer_id}", response_model=OwnerShop)
-async def remove_offer(offer_id: UUID, user: UUID = Depends(get_current_auth_user_id), session: AsyncSession = Depends(get_db),
+async def remove_offer(offer_id: UUID, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db),
                        settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.delete_offer(session, settings, user, offer_id))
 
 
 @router.post("/owner/shops/{shop_id}/menu", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
-async def add_menu_image(shop_id: UUID, payload: MenuImageInput, user: UUID = Depends(get_current_auth_user_id),
+async def add_menu_image(shop_id: UUID, payload: MenuImageInput, user: service.Actor = Depends(current_actor),
                          session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.add_menu_image(session, settings, user, shop_id, payload.image))
 
 
 @router.post("/owner/shops/{shop_id}/menu/pdf", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
-async def add_menu_pdf(shop_id: UUID, request: Request, user: UUID = Depends(get_current_auth_user_id),
+async def add_menu_pdf(shop_id: UUID, request: Request, user: service.Actor = Depends(current_actor),
                        session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     """The body is the raw PDF (≤1 MB). Replaces the shop's previous PDF menu."""
     return await _run(service.add_menu_pdf(session, settings, user, shop_id, await request.body()))
 
 
 @router.delete("/owner/menu/{page_id}", response_model=OwnerShop)
-async def remove_menu_page(page_id: UUID, user: UUID = Depends(get_current_auth_user_id),
+async def remove_menu_page(page_id: UUID, user: service.Actor = Depends(current_actor),
                            session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.delete_menu_page(session, settings, user, page_id))
 
 
 @router.post("/owner/packs/order")
-async def pack_order(payload: PackOrderInput, user: UUID = Depends(get_current_auth_user_id),
+async def pack_order(payload: PackOrderInput, user: service.Actor = Depends(current_actor),
                      session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> dict:
     return await _run(payments.create_order(session, settings, user, payload))
 
 
 @router.post("/owner/packs/verify")
-async def pack_verify(proof: PaymentProof, user: UUID = Depends(get_current_auth_user_id),
+async def pack_verify(proof: PaymentProof, user: service.Actor = Depends(current_actor),
                       session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> dict:
-    return await _run(payments.verify(session, settings, user, proof))
+    return await _run(payments.verify(session, settings, user.auth_id, proof))
+
+
+@router.post("/owner/shops/{shop_id}/packs/grant", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
+async def grant_pack(shop_id: UUID, payload: GrantPackInput, user: service.Actor = Depends(current_actor),
+                     session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Admin only: give a poster pack for a fee the owner paid offline (cash/UPI); the amount can be ₹0."""
+    return await _run(service.grant_pack(session, settings, user, shop_id, payload))
+
+
+@router.post("/owner/shops/{shop_id}/videos", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
+async def add_video(shop_id: UUID, payload: VideoCreate, user: service.Actor = Depends(current_actor),
+                    session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Offer video (YouTube Shorts / Instagram Reel link). Uses one of the pack's video slots; expires like posters."""
+    return await _run(service.create_video(session, settings, user, shop_id, payload))
+
+
+@router.put("/owner/videos/{video_id}", response_model=OwnerShop)
+async def edit_video(video_id: UUID, payload: VideoText, user: service.Actor = Depends(current_actor),
+                     session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    return await _run(service.update_video(session, settings, user, video_id, payload))
+
+
+@router.delete("/owner/videos/{video_id}", response_model=OwnerShop)
+async def remove_video(video_id: UUID, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db),
+                       settings: Settings = Depends(get_settings)) -> OwnerShop:
+    return await _run(service.delete_video(session, settings, user, video_id))
+
+
+@router.post("/owner/offers/{offer_id}/banners", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
+async def add_banner(offer_id: UUID, payload: BannerInput, user: service.Actor = Depends(current_actor),
+                     session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Admin only: show this offer first in the big banner for one PIN code (fee collected offline)."""
+    return await _run(service.add_banner(session, settings, user, offer_id, payload))
+
+
+@router.delete("/owner/banners/{banner_id}", response_model=OwnerShop)
+async def remove_banner(banner_id: UUID, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db),
+                        settings: Settings = Depends(get_settings)) -> OwnerShop:
+    return await _run(service.delete_banner(session, settings, user, banner_id))
 
 
 # ---------- admin (/admin/offers) ----------

@@ -25,7 +25,7 @@ flowchart LR
 
 | Page | Who | What |
 |---|---|---|
-| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips and search. Nearest PIN code first using the shared location chip. A video-showcase strip appears after every 8 posters. **Videos**: nearby video showcases. English only. Light RightConnect green & white theme by default; the 🌙 button switches to a dark gold/pink Night theme (remembered per device). Phones get a bottom tab bar; offers ending within 24 hours show an "Ends today" badge and a live countdown; swipe between offers in the viewer. |
+| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips and search. Nearest PIN code first using the shared location chip. Big banner: paid PIN-code banners (Sponsored) then a fair daily rotation. An offer-video strip appears after every 8 posters. **Offer videos**: shop owners' videos, nearest first. English only. Light RightConnect green & white theme by default; the 🌙 button switches to a dark gold/pink Night theme (remembered per device). Phones get a bottom tab bar; offers ending within 24 hours show an "Ends today" badge and a live countdown; swipe between offers in the viewer. |
 | `/pages/offers.html?o=<code>` / `/o/<code>` | Everyone | Offer viewer. `/o/<code>` is the share link: it carries WhatsApp/Facebook preview tags (poster thumbnail) and forwards to the page. |
 | `/pages/offers.html?view=shops` | Everyone | **Shops & menus** directory. Shops with a running plan come first, then nearest. Shops whose plan has expired stay listed (menu still visible) but move to the end. |
 | `/pages/offers.html?shop=<code>` / `/s/<code>` | Everyone | Shop page: Call, WhatsApp (pre-filled message), Google Maps, Order online, Share. Tabs: Offers, Menu card, Videos (from a linked RightConnect profile). |
@@ -43,6 +43,15 @@ flowchart LR
   - From the dashboard an owner can set today's status: 🟢 Live, ❌ Out of stock, 👥 Crowded, ⏳ Ending soon, or ⏰ Starts at a time / in 1–3 hours (`PUT /owner/offers/{id}/today`).
   - The status is stored with today's India date and is ignored on any other date, so it resets by itself the next day (no scheduled job).
   - Cards and the viewer show the state. Out-of-stock and closed posters are greyed out. Within each area, open-now offers sort first. The **🟢 Live now** tab shows only offers open right now.
+- **Admin-managed shops (migration 040):** platform admins use the same **Shop owners** tab. They see every shop (search by name, owner email, phone, PIN code or shop code) and can edit shops, posters, videos and menus for any shop.
+  - **+ Add shop for an owner** takes the owner's Google (Gmail) email. The shop waits ("⏳ Waiting for owner to sign in") until someone signs in with that verified email, then moves to their account automatically.
+  - Changing the email hands the shop to the new address.
+  - **🎁 Give pack** records a pack the owner paid for offline (cash/UPI). The amount can be ₹0, and slots/days can be custom.
+- **Big banner (spotlight):** paid banners come first for the visitor's PIN code and are marked **Sponsored**. Admins add them per offer with **📣 Big banner** (PIN code, days ≤ 90, amount collected, order). A banner ends with the offer at the latest.
+  - The rest is a fair daily rotation: the 15 best open offers near the visitor (boosted, trending, most liked) are shuffled with a seed of today's date + PIN. Everyone in an area sees the same banner today and a different mix tomorrow (`GET /offers/spotlight`).
+- **Offer videos:** owners add YouTube Shorts / Instagram Reels links (cover image needed for Instagram).
+  - Each poster pack includes `OFFER_PACK_VIDEOS` (3) live videos. Videos expire like posters: 15 days by default, up to 30, never past the pack.
+  - The **Offer videos** tab, the video strip in the feed and the shop page show only these owner videos, nearest first. RightConnect marketplace showcases no longer appear on this page.
 - **Boost:** `RAZORPAY_OFFER_BOOST_AMOUNT_PAISE` (₹49) for `OFFER_BOOST_DAYS` (3) on one running offer. A boosted offer sorts first among offers equally near the viewer. Boosts stack.
 - **Likes:** one vote per Google account per offer: like (1), dislike (-1) or clear. Only the like count is public. **Trending** sums likes from the last 72 hours, each weighted `1 / (1 + age_in_days)`. **Most liked** uses the total.
 - **Optional mobile number:** after sign-in, visitors see a skippable banner to add a mobile number (`offer_members`).
@@ -66,6 +75,9 @@ flowchart LR
 | `POST /owner/shops/{id}/offers` · `PUT/DELETE /owner/offers/{id}` · `POST /owner/offers/{id}/relaunch` · `PUT /owner/offers/{id}/today` | Google | Posters, daily hours (`open_time`/`close_time`) and today's status |
 | `POST /owner/shops/{id}/menu` (base64 image) · `POST /owner/shops/{id}/menu/pdf` (raw PDF body) · `DELETE /owner/menu/{id}` | Google | Menu card |
 | `POST /owner/packs/order` · `POST /owner/packs/verify` | Google | Razorpay Standard Checkout. The `order.paid` webhook (`notes.rightconnect_offer_pack_id`) activates packs if the browser closes. |
+| `GET /spotlight` · `GET /videos` · `GET /video-covers/{id}` · `POST /videos/{id}/play` | – | Big banner · live offer videos · cover · play counter |
+| `POST /owner/shops/{id}/videos` · `PUT/DELETE /owner/videos/{id}` | Google | Offer videos (3 per pack) |
+| `POST /owner/shops/{id}/packs/grant` · `POST /owner/offers/{id}/banners` · `DELETE /owner/banners/{id}` | Platform admin | Give pack (offline payment) · paid PIN-code banner |
 | `/api/v1/admin/offers` (`GET`, `GET /summary`, `GET /{id}/poster`, `GET /{id}/reports`, `POST /{id}/status`, `POST /shops/{id}/status`) | Platform admin | Moderation |
 
 Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 min per user, reports 10/hour, uploads 30/hour, checkout 20 per 10 min.
@@ -79,7 +91,7 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 
   - `moderation.py`: optional poster check.
   - `share.py`: `/o/`, `/s/` preview pages.
   - `maintenance.py`: hourly cleanup.
-- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql) and [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) (both in `db/schema.sql`).
+- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql), [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) and [`040_offer_admin_videos_banners.sql`](../../db/migrations/040_offer_admin_videos_banners.sql) (all in `db/schema.sql`).
 - Frontend: [`frontend/pages/offers.html`](../../frontend/pages/offers.html) and [`frontend/assets/offers.js`](../../frontend/assets/offers.js). Admin: [`backend/admin/offers.html`](../../backend/admin/offers.html).
 - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_offers.py' -v`. These are standard-library only and cover the rules, the rate limits, and migration/schema/ORM agreement.
 

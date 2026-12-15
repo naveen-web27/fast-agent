@@ -867,7 +867,9 @@ GRANT ALL ON pincode_areas TO service_role;
 -- (dislikes admin-only), reports and menu cards. Images and PDFs are stored compressed in the database.
 CREATE TABLE offer_shops (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    owner_auth_id UUID NOT NULL,
+    -- NULL until an admin-added shop is claimed by signing in with owner_email (migration 040).
+    owner_auth_id UUID,
+    owner_email VARCHAR(254),
     slug VARCHAR(16) NOT NULL UNIQUE,
     name VARCHAR(80) NOT NULL,
     category VARCHAR(24) NOT NULL,
@@ -889,18 +891,25 @@ CREATE TABLE offer_shops (
     maps_count INTEGER NOT NULL DEFAULT 0,
     share_count INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT offer_shops_owner_check CHECK (owner_auth_id IS NOT NULL OR owner_email IS NOT NULL)
 );
 CREATE INDEX offer_shops_owner_idx ON offer_shops(owner_auth_id);
+CREATE INDEX offer_shops_unclaimed_idx ON offer_shops (lower(owner_email)) WHERE owner_auth_id IS NULL;
 CREATE INDEX offer_shops_pincode_idx ON offer_shops(pincode);
 
 CREATE TABLE offer_packs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
-    owner_auth_id UUID NOT NULL,
+    owner_auth_id UUID,
+    -- 'admin' = given by an admin who collected the fee offline (amount may be 0); migration 040.
+    source VARCHAR(8) NOT NULL DEFAULT 'razorpay',
+    note VARCHAR(200),
+    granted_by_auth_id UUID,
+    video_slots INTEGER NOT NULL DEFAULT 3,
     kind VARCHAR(8) NOT NULL DEFAULT 'posters' CHECK (kind IN ('posters', 'boost')),
     offer_id UUID,
-    amount_paise INTEGER NOT NULL CHECK (amount_paise >= 100),
+    amount_paise INTEGER NOT NULL,
     slots INTEGER NOT NULL DEFAULT 0,
     days INTEGER NOT NULL,
     status VARCHAR(8) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid')),
@@ -909,7 +918,10 @@ CREATE TABLE offer_packs (
     paid_at TIMESTAMPTZ,
     expires_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CHECK (slots >= 0 AND days > 0)
+    CHECK (slots >= 0 AND days > 0),
+    CONSTRAINT offer_packs_amount_check CHECK (amount_paise >= 0 AND (amount_paise >= 100 OR source = 'admin')),
+    CONSTRAINT offer_packs_source_check CHECK (source IN ('razorpay', 'admin')),
+    CONSTRAINT offer_packs_video_slots_check CHECK (video_slots >= 0)
 );
 CREATE INDEX offer_packs_shop_idx ON offer_packs(shop_id, status, expires_at);
 
@@ -998,6 +1010,48 @@ CREATE TABLE offer_members (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Owner-uploaded offer videos (migration 040) (YouTube Shorts / Instagram Reels links; only the cover image is stored).
+CREATE TABLE offer_videos (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    pack_id UUID NOT NULL REFERENCES offer_packs(id) ON DELETE CASCADE,
+    source_url VARCHAR(500) NOT NULL,
+    platform VARCHAR(10) NOT NULL CHECK (platform IN ('youtube', 'instagram')),
+    title VARCHAR(80) NOT NULL,
+    description VARCHAR(300) NOT NULL DEFAULT '',
+    cover BYTEA,
+    cover_url VARCHAR(300),
+    starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ends_at TIMESTAMPTZ NOT NULL,
+    status VARCHAR(8) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'hidden')),
+    hidden_reason VARCHAR(200),
+    play_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at),
+    CHECK (cover IS NOT NULL OR cover_url IS NOT NULL)
+);
+CREATE INDEX offer_videos_live_idx ON offer_videos(status, ends_at);
+CREATE INDEX offer_videos_shop_idx ON offer_videos(shop_id, ends_at);
+CREATE INDEX offer_videos_pack_idx ON offer_videos(pack_id);
+
+-- Paid big-banner (migration 040) (spotlight) placements for one PIN code, set by an admin who collects the fee offline.
+CREATE TABLE offer_banners (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+    pincode CHAR(6) NOT NULL CHECK (pincode ~ '^[1-9][0-9]{5}$'),
+    starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ends_at TIMESTAMPTZ NOT NULL,
+    position SMALLINT NOT NULL DEFAULT 0,
+    amount_paise INTEGER NOT NULL DEFAULT 0 CHECK (amount_paise >= 0),
+    note VARCHAR(200) NOT NULL DEFAULT '',
+    created_by_auth_id UUID,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at)
+);
+CREATE INDEX offer_banners_area_idx ON offer_banners(pincode, ends_at);
+CREATE INDEX offer_banners_offer_idx ON offer_banners(offer_id);
+
 ALTER TABLE offer_shops ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_packs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offers ENABLE ROW LEVEL SECURITY;
@@ -1005,8 +1059,12 @@ ALTER TABLE offer_votes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_reports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_menu_pages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_members ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members FROM anon, authenticated;
-GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members TO service_role;
+ALTER TABLE offer_videos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_banners ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
+    offer_banners FROM anon, authenticated;
+GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
+    offer_banners TO service_role;
 
 
 -- Block Supabase's public REST API (anon key) from reading tables; the backend connects as owner and bypasses RLS.

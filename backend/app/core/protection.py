@@ -53,10 +53,12 @@ PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     # Customer shortlist and profile links carry a secret code; limit guessing (photo requests are not counted here).
     ("GET", re.compile(r"^/matrimony/(share|shared-profile)/[^/]+$"), (Rule("matrimony-link", 60, 600, "ip"),)),
     # Namma Ooru Offers: anonymous counters, likes, reports, poster/menu uploads and pack checkouts.
-    ("POST", re.compile(r"^/offers/events$|^/offers/shops/[^/]+/events$"), (Rule("offer-events", 60, 60, "ip"),)),
+    ("POST", re.compile(r"^/offers/events$|^/offers/shops/[^/]+/events$|^/offers/videos/[^/]+/play$"),
+     (Rule("offer-events", 60, 60, "ip"),)),
     ("PUT", re.compile(r"^/offers/[^/]+/vote$"), (Rule("offer-vote", 60, 600, "user"), Rule("offer-vote-ip", 120, 600, "ip"))),
     ("POST", re.compile(r"^/offers/[^/]+/report$"), (Rule("offer-report", 10, 3600, "user"),)),
-    ("POST", re.compile(r"^/offers/owner/shops(/[^/]+/(offers|menu|menu/pdf))?$"), (Rule("offer-upload", 30, 3600, "user"),)),
+    ("POST", re.compile(r"^/offers/owner/shops(/[^/]+/(offers|menu|menu/pdf|videos|packs/grant))?$|^/offers/owner/offers/[^/]+/banners$"),
+     (Rule("offer-upload", 30, 3600, "user"),)),
     ("POST", re.compile(r"^/offers/owner/packs/(order|verify)$"), (Rule("offer-payments", 20, 600, "user"),)),
 )
 

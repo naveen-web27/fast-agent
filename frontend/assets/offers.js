@@ -14,11 +14,11 @@
   const STRINGS = {
     en: {
       skip: 'Skip to content', brand: 'Namma Ooru Offers', viewOffer: 'View offer →', login: 'Sign in', logout: 'Sign out',
-      navOffers: 'Offers', navVideos: 'Videos', navShops: 'Shops & menus', navBusiness: 'Shop owners', tabLive: '🟢 Live now', stLive: 'Live now', stCrowded: 'Crowded now', stEnding: 'Ending soon — hurry', stStarts: 'Starts {t}', stClosed: 'Closed · back tomorrow {t}', stClosedDay: 'Closed for today', stOut: 'Out of stock today', stOutBack: 'Out of stock · back tomorrow {t}', hoursAllDay: 'Open all day', hoursRange: '{a} – {b}', todayLabel: 'Today:', setLive: '🟢 Live', setOut: '❌ Out of stock', setCrowded: '👥 Crowded', setEnding: '⏳ Ending soon', setStarts: '⏰ Starts at…', startsTitle: 'When does this offer go live today?', startsHelp: 'Shown as “Starts …” until then. Resets automatically tomorrow.', startsIn: 'In {n} h', startsAtLabel: 'Or pick a time (India time)', todayReset: 'Today’s status resets automatically tomorrow.', hoursLabel: 'Offer time (India time)', allDay: 'All day', setHours: 'Set hours', hoursPreset: '12 PM – 10 PM', opensAt: 'Opens', closesAt: 'Closes', statusSaved: 'Status updated ✓', endsSoonFlag: 'Ends today', endsIn: 'Ends in', swipe: '← Swipe for more offers →', liveCount: '{n} live offers', nearLabel: 'Near {p}', locPromptText: '📍 Choose your area to see offers from shops near you first.', locPromptBtn: 'Set my area', nightMode: 'Night mode', lightMode: 'Light mode',
+      navOffers: 'Offers', navVideos: 'Offer videos', navShops: 'Shops & menus', navBusiness: 'Shop owners', tabLive: '🟢 Live now', stLive: 'Live now', stCrowded: 'Crowded now', stEnding: 'Ending soon — hurry', stStarts: 'Starts {t}', stClosed: 'Closed · back tomorrow {t}', stClosedDay: 'Closed for today', stOut: 'Out of stock today', stOutBack: 'Out of stock · back tomorrow {t}', hoursAllDay: 'Open all day', hoursRange: '{a} – {b}', todayLabel: 'Today:', setLive: '🟢 Live', setOut: '❌ Out of stock', setCrowded: '👥 Crowded', setEnding: '⏳ Ending soon', setStarts: '⏰ Starts at…', startsTitle: 'When does this offer go live today?', startsHelp: 'Shown as “Starts …” until then. Resets automatically tomorrow.', startsIn: 'In {n} h', startsAtLabel: 'Or pick a time (India time)', todayReset: 'Today’s status resets automatically tomorrow.', hoursLabel: 'Offer time (India time)', allDay: 'All day', setHours: 'Set hours', hoursPreset: '12 PM – 10 PM', opensAt: 'Opens', closesAt: 'Closes', statusSaved: 'Status updated ✓', endsSoonFlag: 'Ends today', endsIn: 'Ends in', swipe: '← Swipe for more offers →', liveCount: '{n} live offers', nearLabel: 'Near {p}', locPromptText: '📍 Choose your area to see offers from shops near you first.', locPromptBtn: 'Set my area', nightMode: 'Night mode', lightMode: 'Light mode',
       kicker: "Today's offers in your town", heroSmall: 'Deals from shops near you',
       heroText: 'Discounts, coupons and new offers from local shops — no login needed to browse.',
       searchHint: 'Search shops and offers', shopSearchHint: 'Search shop name', more: 'Show more',
-      videosTitle: 'Video showcases', videosText: 'Short videos from shops and experts near you.',
+      videosTitle: 'Offer videos', videosText: 'Short offer videos from shops near you.', sponsored: 'Sponsored', viewShopBtn: 'View shop →', adminTitle: '🛠 Admin: manage shops', adminHelp: 'Search by shop name, owner email, phone, PIN code or shop code. Shops you add for an owner move to them when they sign in with that Google email.', adminSearch: 'Search shops', adminAdd: '+ Add shop for an owner', ownerEmail: 'Owner\u2019s Google (Gmail) email', ownerEmailHelp: 'The shop moves to this owner automatically when they sign in with this email. Changing it hands the shop to the new email.', claimedBadge: '✅ Owner signed in', waitingBadge: '⏳ Waiting for owner to sign in', ownSelf: 'Your own shop', grantPack: '🎁 Give pack', grantTitle: 'Give a poster pack', grantHelp: 'Use when the owner paid you by cash or UPI. Leave counts empty for the normal pack.', grantAmount: 'Amount collected (₹)', grantNote: 'Note (receipt no., UPI ref…)', grantSlots: 'Poster slots', grantVideos: 'Video slots', grantDays: 'Days', packGiven: 'Pack added ✓', bannerBtn: '📣 Big banner', bannerTitle: 'Show in the big banner', bannerHelp: 'Paid placement for one PIN code. It shows first in that area’s banner (marked Sponsored) until the end date or the offer ends.', bannerPin: 'PIN code', bannerDays: 'Days', bannerAmount: 'Amount collected (₹)', bannerPosition: 'Order (0 = first)', bannerAdded: 'Banner added ✓', bannerLine: '📣 Banner {p} till {d}', removeBanner: 'Remove banner', claimedToast: '{n} shop(s) added by RightConnect are now in your account ✓', videosTitleOwner: '🎬 Offer videos', videosHelp: 'YouTube Shorts or Instagram Reels. {n} live videos per pack; each runs 15 days by default (max 30).', addVideo: '+ Add video', videoLocked: 'Offer videos come with a poster pack ({n} per pack).', videoSlotsFull: 'All video slots are in use. Delete a video or buy a new pack.', videoLink: 'YouTube Shorts / Instagram Reel link', videoTitle: 'Video title', videoDesc: 'Short description (optional)', videoCover: 'Cover image (needed for Instagram; optional for YouTube)', newVideo: 'Add offer video', editVideo: 'Edit offer video', videoSlotsLine: '{f} video slots free', playsLabel: '{n} plays',
       shopsTitle: 'Shops & menu cards', shopsText: 'Phone, directions and menu cards — all in one place.',
       marketplace: 'Marketplace', privacy: 'Privacy',
       tabTrending: '🔥 Trending', tabNew: '✨ New', tabEnding: '⏳ Ending soon', tabLiked: '❤️ Most liked', tabFestival: '🎉 Festival',
@@ -33,7 +33,7 @@
       noOffers: 'No offers yet', noOffersText: 'No offers here yet. Try another area or category.',
       ownShop: 'Own a shop? Post your offer poster here →',
       noVideos: 'No videos yet', noShops: 'No shops yet', noMenu: 'No menu card added yet.',
-      videoStrip: '▶ Video showcases near you', seeAll: 'See all →', liveOffers: '{n} offers', noLive: 'No live offers',
+      videoStrip: '▶ Offer videos near you', seeAll: 'See all →', liveOffers: '{n} offers', noLive: 'No live offers',
       signInTitle: 'Sign in', signInLike: 'Sign in with Google to like or report. This stops fake likes.',
       signInOwner: 'Sign in with Google to manage your shop and offers.', google: 'Continue with Google', cancel: 'Cancel',
       memberAsk: '📱 Mobile number for new offer alerts (optional)', save: 'Save', later: 'Later', saved: 'Saved ✓',
@@ -327,7 +327,7 @@
       if (reset) $('#grid').innerHTML = '';
       await appendCards(data.results, start);
       if (state.session) { await loadVotes(data.results.map((offer) => offer.id)); refreshVoteButtons(); }
-      if (reset && state.tab === 'trending' && !state.category && !state.q) { renderSpotlight(data.results); renderHeroStats(data.total); }
+      if (reset && state.tab === 'trending' && !state.category && !state.q) { renderTicker(data.results); loadSpotlight(); renderHeroStats(data.total); }
       if (!state.offers.length) renderEmptyFeed();
       state.page += 1;
     } catch (problem) {
@@ -417,24 +417,38 @@
   }
 
   // ---------- spotlight + ticker ----------
-  function renderSpotlight(offers) {
-    clearInterval(state.spotTimer);
-    const picks = offers.slice(0, 5);
-    const spot = $('#spotlight');
+  function renderTicker(offers) {
     const ticker = $('#ticker');
-    spot.hidden = picks.length === 0;
     ticker.hidden = offers.length < 3;
-    if (offers.length >= 3) {
-      const items = offers.map((offer) => `<button type="button" data-open="${esc(offer.id)}">🔥 <b>${esc(offer.discount_label || offer.title)}</b> · ${esc(offer.shop.name)}</button>`).join('');
-      $('#ticker-track').innerHTML = items + items;
-    }
+    if (offers.length < 3) return;
+    const items = offers.map((offer) => `<button type="button" data-open="${esc(offer.id)}">🔥 <b>${esc(offer.discount_label || offer.title)}</b> · ${esc(offer.shop.name)}</button>`).join('');
+    $('#ticker-track').innerHTML = items + items;
+  }
+  // Big banner: paid PIN-code banners first, then the server's fair daily rotation of nearby offers.
+  let spotlightRequest = 0;
+  async function loadSpotlight() {
+    const request = ++spotlightRequest;
+    const params = new URLSearchParams();
+    if (window.RCLocation) window.RCLocation.apply(params, null);
+    let results = [];
+    try { results = (await api(`/offers/spotlight?${params}`)).results; } catch (_) { results = []; }
+    // Ignore late answers once the visitor has moved to another tab, filter or search.
+    if (request !== spotlightRequest || state.tab !== 'trending' || state.category || state.q) return;
+    state.spotlight = results;
+    renderSpotlight(results);
+  }
+  function renderSpotlight(picks) {
+    clearInterval(state.spotTimer);
+    const spot = $('#spotlight');
+    spot.hidden = picks.length === 0;
     if (!picks.length) return;
     spot.innerHTML = picks.map((offer, index) => `<div class="slide${index === 0 ? ' on' : ''}" aria-roledescription="slide" aria-label="${index + 1} / ${picks.length}">
         <div class="backdrop" style="background-image:url('${esc(safeUrl(offer.thumb_url))}')"></div>
         <div class="copy">
+          ${offer.sponsored ? `<span class="sponsored">${esc(t('sponsored'))}</span>` : ''}
           ${offer.discount_label ? `<span class="disc">${esc(offer.discount_label)}</span>` : ''}
           <h2>${esc(offer.title)}</h2>
-          <div class="shop-line">🏪 ${esc(offer.shop.name)} · 📍 ${esc(offer.shop.area || offer.shop.district || offer.shop.pincode)} · ⏳ ${esc(endsText(offer.ends_at))}</div>
+          <div class="shop-line">${stateHtml(offer)} 🏪 ${esc(offer.shop.name)} · 📍 ${esc(offer.shop.area || offer.shop.district || offer.shop.pincode)} · ⏳ ${esc(endsText(offer.ends_at))}</div>
           ${offer.details ? `<p>${esc(offer.details.slice(0, 140))}</p>` : ''}
           <div class="actions"><button class="pill-btn glow" type="button" data-open="${esc(offer.id)}">${esc(t('viewOffer'))}</button>
           <button class="pill-btn" type="button" data-share="${esc(offer.id)}">↗ ${esc(t('share'))}</button></div>
@@ -499,7 +513,8 @@
     });
   }
   function findOffer(id) {
-    return state.offers.find((offer) => offer.id === id) || state.shop?.offers?.find((offer) => offer.id === id)
+    return state.offers.find((offer) => offer.id === id) || (state.spotlight || []).find((offer) => offer.id === id)
+      || state.shop?.offers?.find((offer) => offer.id === id)
       || (state.viewer && state.viewer.offer.id === id ? state.viewer.offer : null);
   }
   async function vote(id, value, button) {
@@ -554,14 +569,14 @@
     const key = place()?.pincode || '-';
     if (stripCache.key === key) return stripCache.videos;
     try {
-      const data = await api(`/showcases?${videoParams(1, 24)}`);
+      const data = await api(`/offers/videos?${videoParams(1, 24)}`);
       stripCache = { key, videos: data.results || [] };
     } catch (_) { stripCache = { key, videos: [] }; }
     return stripCache.videos;
   }
   const reelHtml = (video) => `<button class="reel" type="button" data-video="${esc(video.id)}">
       <div class="cover"><img src="${esc(safeUrl(video.cover_url))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>
-      <strong>${esc(video.title)}</strong><small>${esc(video.provider_name)}</small></button>`;
+      <strong>${esc(video.title)}</strong><small>🏪 ${esc(video.shop.name)} · 📍 ${esc(video.shop.area || video.shop.district || video.shop.pincode)}</small></button>`;
   function videoStripHtml(videos, round) {
     const size = 8;
     const offset = (round * size) % Math.max(videos.length, 1);
@@ -573,7 +588,7 @@
   async function loadVideos(reset = false) {
     if (reset) { state.videoPage = 1; state.videos = []; $('#video-grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton" aria-hidden="true"></div>').join(''); }
     try {
-      const data = await api(`/showcases?${videoParams(state.videoPage, 24)}`);
+      const data = await api(`/offers/videos?${videoParams(state.videoPage, 24)}`);
       if (reset) $('#video-grid').innerHTML = '';
       state.videoTotal = data.total;
       state.videos.push(...data.results);
@@ -587,15 +602,16 @@
   }
   function findVideo(id) {
     return state.videos.find((video) => video.id === id) || stripCache.videos.find((video) => video.id === id)
-      || (state.shopVideos || []).find((video) => video.id === id);
+      || (state.shop?.videos || []).find((video) => video.id === id);
   }
   function playVideo(video) {
     const src = embedUrl(video.source_url);
-    const sheet = openSheet(`<h2>${esc(video.title)}</h2><p>${esc(video.provider_name)}</p>
+    fetch(`${API}/offers/videos/${encodeURIComponent(video.id)}/play`, { method: 'POST', keepalive: true }).catch(() => {});
+    const sheet = openSheet(`<h2>${esc(video.title)}</h2><p>🏪 ${esc(video.shop.name)} · ⏳ ${esc(endsText(video.ends_at))}</p>
       ${src ? `<div class="video-frame"><iframe src="${esc(src)}" title="${esc(video.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : ''}
       ${video.description ? `<p style="margin-top:12px">${esc(video.description)}</p>` : ''}
       <div class="actions"><a class="pill-btn" href="${esc(safeUrl(video.source_url))}" target="_blank" rel="noopener">↗ ${video.platform === 'instagram' ? 'Instagram' : 'YouTube'}</a>
-      <a class="pill-btn" href="/pages/marketplace.html?profile=${encodeURIComponent(video.profile_id)}">RightConnect →</a>
+      <button class="pill-btn" type="button" data-shop="${esc(video.shop.slug)}">${esc(t('viewShopBtn'))}</button>
       <button class="pill-btn glow" type="button" data-close>${esc(t('close'))}</button></div>`);
     return sheet;
   }
@@ -756,16 +772,8 @@
     root.innerHTML = `<div class="skeleton" style="aspect-ratio:3/1;margin-top:18px" aria-hidden="true"></div>`;
     try {
       state.shop = await api(`/offers/shops/${encodeURIComponent(slug)}`);
-      state.shopVideos = [];
       renderShop('offers');
       trackShop(slug, 'view');
-      if (state.shop.profile_id) {
-        api(`/showcases?profile_id=${encodeURIComponent(state.shop.profile_id)}&page_size=24`).then((data) => {
-          state.shopVideos = data.results || [];
-          const tab = $('#shop-videos-tab');
-          if (tab) tab.hidden = !state.shopVideos.length;
-        }).catch(() => {});
-      }
       if (state.session) loadVotes(state.shop.offers.map((offer) => offer.id)).then(refreshVoteButtons);
     } catch (problem) {
       root.innerHTML = `<div class="oo-empty"><strong>${esc(t('noShops'))}</strong>${esc(errorText(problem))}
@@ -793,7 +801,7 @@
       <div class="subtabs" role="tablist">
         <button type="button" data-section="offers" aria-pressed="${section === 'offers'}">🔥 ${esc(t('offers'))} (${shop.offers.length})</button>
         <button type="button" data-section="menu" aria-pressed="${section === 'menu'}">📋 ${esc(t('menu'))}${shop.menu.length ? ` (${shop.menu.filter((page) => page.kind === 'image').length || 'PDF'})` : ''}</button>
-        <button type="button" data-section="videos" id="shop-videos-tab" aria-pressed="${section === 'videos'}" ${state.shopVideos?.length ? '' : 'hidden'}>▶ ${esc(t('videos'))}</button>
+        <button type="button" data-section="videos" id="shop-videos-tab" aria-pressed="${section === 'videos'}" ${shop.videos.length ? '' : 'hidden'}>▶ ${esc(t('videos'))}</button>
       </div>
       <div id="shop-section"></div>`;
     const target = $('#shop-section');
@@ -809,7 +817,7 @@
         : `<div class="oo-empty" style="grid-column:1/-1">${esc(t('noMenu'))}</div>`;
     } else {
       target.className = 'video-grid';
-      target.innerHTML = (state.shopVideos || []).map(reelHtml).join('');
+      target.innerHTML = shop.videos.map(reelHtml).join('');
     }
     $$('[data-track]', root).forEach((link) => link.addEventListener('click', () => trackShop(shop.slug, link.dataset.track)));
     $('[data-share-shop]', root).addEventListener('click', () => shareLink(`/s/${shop.slug}`, `🏪 ${shop.name} — ${t('offers')} & ${t('menu')}`, () => trackShop(shop.slug, 'share')));
@@ -838,12 +846,17 @@
     }
     if (!state.dashboard) {
       root.innerHTML = `<div class="skeleton" style="aspect-ratio:3/1;margin-top:18px" aria-hidden="true"></div>`;
-      try { state.dashboard = await api('/offers/owner', { auth: true }); } catch (problem) {
+      try {
+        state.dashboard = await api(`/offers/owner${state.adminQuery ? `?q=${encodeURIComponent(state.adminQuery)}` : ''}`, { auth: true });
+      } catch (problem) {
         root.innerHTML = `<div class="oo-empty">${esc(errorText(problem))}</div>`; return;
       }
+      if (state.dashboard.claimed) toast(t('claimedToast', { n: state.dashboard.claimed }));
     }
-    const { shops } = state.dashboard;
-    root.innerHTML = `<div class="biz">${pitchHtml(config)}
+    const { shops, is_admin: isAdmin } = state.dashboard;
+    root.innerHTML = `<div class="biz">${isAdmin ? `<section class="panel admin-panel"><h2>${esc(t('adminTitle'))}</h2><p>${esc(t('adminHelp'))}</p>
+        <form class="search" data-admin-search><input name="q" type="search" maxlength="80" value="${esc(state.adminQuery || '')}" placeholder="${esc(t('adminSearch'))}">
+        <button class="pill-btn" type="submit">🔍</button><button class="pill-btn glow" type="button" data-new-shop>${esc(t('adminAdd'))}</button></form></section>` : pitchHtml(config)}
       ${shops.map(shopPanelHtml).join('')}
       <div class="panel" style="text-align:center"><button class="pill-btn glow" type="button" data-new-shop>${esc(shops.length ? t('addShop') : t('createShop'))}</button>
       <p style="margin:10px 0 0;font-size:13px">${esc(state.session.user.email || '')}</p></div></div>`;
@@ -859,8 +872,10 @@
     const slotBar = totalSlots ? `<div class="slot-bar" aria-label="${esc(t('slotsFree', { f: shop.free_slots, t: totalSlots }))}">${Array.from({ length: totalSlots }, (_, i) => `<i class="${i < totalSlots - shop.free_slots ? 'used' : ''}"></i>`).join('')}</div>` : '';
     return `<section class="panel" data-shop-panel="${esc(shop.id)}">
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
-        <div><h2>🏪 ${esc(shop.name)}</h2><p style="margin:0;color:var(--muted)">${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</p></div>
+        <div><h2>🏪 ${esc(shop.name)}</h2><p style="margin:0;color:var(--muted)">${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</p>
+          ${state.dashboard?.is_admin ? `<p class="owner-line">${shop.owner_email ? `✉️ ${esc(shop.owner_email)} · ` : ''}<span class="badge-${shop.claimed ? 'ok' : 'wait'}">${esc(shop.claimed ? (shop.owner_email ? t('claimedBadge') : t('ownSelf')) : t('waitingBadge'))}</span></p>` : ''}</div>
         <div class="actions" style="margin:0"><button class="pill-btn small" type="button" data-edit-shop="${esc(shop.id)}">✎ ${esc(t('editShop'))}</button>
+          ${state.dashboard?.is_admin ? `<button class="pill-btn small" type="button" data-grant="${esc(shop.id)}">${esc(t('grantPack'))}</button>` : ''}
           ${shop.ever_paid ? `<button class="pill-btn small" type="button" data-shop="${esc(shop.slug)}">👁 ${esc(t('viewPublic'))}</button>
           <button class="pill-btn small" type="button" data-share-owner-shop="${esc(shop.slug)}">↗ ${esc(t('shareShop'))}</button>` : ''}</div>
       </div>
@@ -884,6 +899,7 @@
       ${!until && shop.ever_paid ? `<p class="locked-note" style="margin-top:12px">${esc(t('planExpired', { p: price }))}</p>` : ''}
       ${!config.available ? `<p class="locked-note" style="margin-top:12px">${esc(t('payUnavailable'))}</p>` : ''}
       ${shop.offers.length ? `<h3 style="margin:22px 0 0">${esc(t('yourOffers'))}</h3><div class="owner-offers">${shop.offers.map((offer) => ownerOfferHtml(shop, offer)).join('')}</div>` : ''}
+      ${videoSectionHtml(shop, Boolean(until))}
       <h3 style="margin:22px 0 4px">📋 ${esc(t('menuTitle'))}</h3>
       ${shop.ever_paid ? `<p style="margin:0;color:var(--muted);font-size:13px">${esc(t('menuHelp', { k: config.max_menu_image_kb, n: config.max_menu_images, p: config.max_menu_pdf_kb }))}</p>
         <div class="menu-admin">${shop.menu.map((page) => `<figure>${page.kind === 'pdf' ? '<div class="menu-pdf" style="display:grid;place-items:center">📄</div>' : `<img src="${esc(safeUrl(page.url))}" alt="" loading="lazy">`}
@@ -910,12 +926,14 @@
         <span class="nums">${esc(status === 'live' ? endsText(offer.ends_at) : fmtDate(offer.ends_at))}${boostedUntil ? ` · 🚀 ${esc(t('boostedUntil', { d: fmtDate(boostedUntil) }))}` : ''}</span>
         ${offer.hidden_reason ? `<div class="nums" style="color:#ffb3be">${esc(offer.hidden_reason)}</div>` : ''}
         <div class="nums">👁 ${offer.view_count} · ❤ ${offer.like_count} · ↗ ${offer.share_count} · 👆 ${offer.click_count}</div>
+        ${(offer.banners || []).map((banner) => `<div class="banner-line">${esc(t('bannerLine', { p: banner.pincode, d: fmtDate(banner.ends_at) }))}${state.dashboard?.is_admin ? ` · ₹${rupees(banner.amount_paise)} <button type="button" class="link-btn" data-del-banner="${esc(banner.id)}">${esc(t('removeBanner'))}</button>` : ''}</div>`).join('')}
         ${status === 'live' ? `<div class="today-row"><span class="nums">🕛 ${esc(hoursText(offer))} · ${t('todayLabel')}</span> ${stateHtml(offer)}</div>
         <div class="today-btns" role="group" aria-label="${esc(t('todayLabel'))}">${[['live', 'setLive'], ['out_of_stock', 'setOut'], ['crowded', 'setCrowded'], ['ending_soon', 'setEnding'], ['starts_at', 'setStarts']]
           .map(([value, label]) => `<button type="button" class="${todayPressed(offer, value) ? 'on' : ''}" aria-pressed="${todayPressed(offer, value)}" data-today="${value}" data-offer-id="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">${esc(t(label))}</button>`).join('')}</div>
         <div class="nums">${esc(t('todayReset'))}</div>` : ''}
         <div class="actions">
           ${status === 'live' ? `<button class="pill-btn small" type="button" data-edit-offer="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">✎ ${esc(t('edit'))}</button>
+            ${state.dashboard?.is_admin ? `<button class="pill-btn small" type="button" data-banner="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">${esc(t('bannerBtn'))}</button>` : ''}
             <button class="pill-btn small" type="button" data-boost="${esc(offer.id)}" data-shop-id="${esc(shop.id)}" ${config.available ? '' : 'disabled'}>${esc(t('boost', { p: rupees(config.boost_amount_paise) }))}</button>
             <button class="pill-btn small" type="button" data-share-owner-offer="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">↗ ${esc(t('share'))}</button>` : ''}
           ${status === 'ended' && shop.free_slots > 0 ? `<button class="pill-btn small glow" type="button" data-relaunch="${esc(offer.id)}">↻ ${esc(t('runAgain'))}</button>` : ''}
@@ -929,10 +947,6 @@
     if (index >= 0) shops[index] = shop; else shops.push(shop);
     renderBusiness();
   }
-  function parseProfileId(value) {
-    const match = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(value || '');
-    return match ? match[0].toLowerCase() : null;
-  }
   function shopForm(shop) {
     const field = (name, label, value, attrs = '') => `<div class="field"><label for="shop-${name}">${esc(t(label))}</label><input id="shop-${name}" name="${name}" value="${esc(value ?? '')}" ${attrs}></div>`;
     const sheet = openSheet(`<form novalidate><h2>${esc(shop ? t('editShop') : t('createShop'))}</h2>
@@ -944,7 +958,7 @@
       ${field('maps_url', 'mapsUrl', shop?.maps_url, 'type="url" inputmode="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"')}
       ${field('order_url', 'orderUrl', shop?.order_url, 'type="url" inputmode="url" maxlength="500" placeholder="https://…"')}
       <div class="field"><label for="shop-about">${esc(t('about'))}</label><textarea id="shop-about" name="about" maxlength="300">${esc(shop?.about || '')}</textarea></div>
-      ${field('profile', 'profileLink', shop?.profile_id ? `${location.origin}/pages/marketplace.html?profile=${shop.profile_id}` : '', 'maxlength="300"')}
+      ${state.dashboard?.is_admin ? `<div class="field"><label for="shop-owner_email">${esc(t('ownerEmail'))}</label><input id="shop-owner_email" name="owner_email" type="email" autocomplete="off" maxlength="254" value="${esc(shop?.owner_email || '')}" placeholder="owner@gmail.com"><small>${esc(t('ownerEmailHelp'))}</small></div>` : ''}
       <p class="error" hidden></p>
       <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(t('save'))}</button></div></form>`);
     const form = $('form', sheet);
@@ -961,7 +975,8 @@
         name: form.name.value.trim(), category: form.category.value, phone: form.phone.value.trim(), whatsapp: form.whatsapp.value.trim() || null,
         address: form.address.value.trim(), area: picked.area || shop?.area || '', district: picked.district || shop?.district || '', pincode: picked.pincode,
         maps_url: form.maps_url.value.trim() || null, order_url: form.order_url.value.trim() || null, about: form.about.value.trim(),
-        profile_id: parseProfileId(form.profile.value),
+        profile_id: shop?.profile_id || null,
+        owner_email: form.owner_email ? form.owner_email.value.trim() || null : null,
       };
       const submit = $('button[type=submit]', form);
       submit.disabled = true; submit.textContent = t('saving');
@@ -1142,6 +1157,126 @@
     } catch (problem) { toast(errorText(problem), true); }
   }
 
+  // ---------- owner offer videos ----------
+  function videoSectionHtml(shop, planActive) {
+    const config = state.config;
+    const rows = shop.videos.map((video) => {
+      const ended = new Date(video.ends_at).getTime() <= Date.now();
+      const status = video.status === 'hidden' ? 'hidden' : ended ? 'ended' : 'live';
+      return `<div class="owner-offer owner-video"><div class="pic"><img src="${esc(safeUrl(video.cover_url))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>
+        <div><h3>${esc(video.title)}</h3>
+          <span class="status ${status}">${esc(status === 'live' ? t('live') : status === 'ended' ? t('ended') : t('hidden'))}</span>
+          <span class="nums">${esc(status === 'live' ? endsText(video.ends_at) : fmtDate(video.ends_at))} · ▶ ${esc(t('playsLabel', { n: video.play_count }))}</span>
+          ${video.hidden_reason ? `<div class="nums" style="color:var(--danger-text)">${esc(video.hidden_reason)}</div>` : ''}
+          <div class="actions">${status === 'live' ? `<button class="pill-btn small" type="button" data-video="${esc(video.id)}" data-owner-video="1">▶</button>
+            <button class="pill-btn small" type="button" data-edit-video="${esc(video.id)}" data-shop-id="${esc(shop.id)}">✎ ${esc(t('edit'))}</button>` : ''}
+            ${status !== 'hidden' || state.dashboard?.is_admin ? `<button class="pill-btn small danger" type="button" data-del-video="${esc(video.id)}">🗑 ${esc(t('remove'))}</button>` : ''}</div>
+        </div></div>`;
+    }).join('');
+    let action = '';
+    if (!planActive) action = `<p class="locked-note">${esc(t('videoLocked', { n: config.pack_videos }))}</p>`;
+    else if (shop.free_video_slots > 0 && shop.status === 'active') action = `<div class="actions"><button class="pill-btn glow small" type="button" data-new-video="${esc(shop.id)}">${esc(t('addVideo'))}</button><span class="nums" style="align-self:center">${esc(t('videoSlotsLine', { f: shop.free_video_slots }))}</span></div>`;
+    else if (shop.status === 'active') action = `<p class="locked-note">${esc(t('videoSlotsFull'))}</p>`;
+    return `<h3 style="margin:22px 0 4px">${esc(t('videosTitleOwner'))}</h3>
+      <p style="margin:0;color:var(--muted);font-size:13px">${esc(t('videosHelp', { n: config.pack_videos }))}</p>
+      ${rows ? `<div class="owner-offers">${rows}</div>` : ''}${action}`;
+  }
+  function ownerVideo(id) {
+    for (const shop of state.dashboard?.shops || []) {
+      const video = shop.videos.find((item) => item.id === id);
+      if (video) return video;
+    }
+    return null;
+  }
+  function videoForm(shop, video) {
+    const sheet = openSheet(`<form novalidate><h2>${esc(video ? t('editVideo') : t('newVideo'))} · ${esc(shop.name)}</h2>
+      ${video ? '' : `<div class="field"><label for="video-url">${esc(t('videoLink'))}</label><input id="video-url" name="source_url" type="url" required maxlength="500" placeholder="https://youtube.com/shorts/…"></div>`}
+      <div class="field"><label for="video-title">${esc(t('videoTitle'))}</label><input id="video-title" name="title" required maxlength="80" value="${esc(video?.title || '')}"></div>
+      <div class="field"><label for="video-desc">${esc(t('videoDesc'))}</label><textarea id="video-desc" name="description" maxlength="300">${esc(video?.description || '')}</textarea></div>
+      <div class="field"><label for="video-ends">${esc(t('endsOnLabel'))}</label><input id="video-ends" name="ends_on" type="date" min="${isoDay(new Date())}" ${shop.last_end_date ? `max="${esc(shop.last_end_date)}"` : ''} value="${video ? esc(isoDay(new Date(video.ends_at))) : ''}">
+        <small>${esc(t('endsHelp', { x: state.config.default_days, d: shop.last_end_date ? fmtDate(shop.last_end_date) : '—' }))}</small></div>
+      ${video ? '' : `<div class="field"><span>${esc(t('videoCover'))}</span><label class="poster-drop video-drop"><span>📷</span><input type="file" accept="image/*" name="cover"></label></div>`}
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(video ? t('save') : t('publish'))}</button></div></form>`);
+    const form = $('form', sheet);
+    const errorBox = $('.error', form);
+    const fail = (message) => { errorBox.textContent = message; errorBox.hidden = false; };
+    let cover = null;
+    if (!video) {
+      form.cover.addEventListener('change', async () => {
+        const file = form.cover.files[0];
+        if (!file) return;
+        try {
+          const blob = await encode(posterCanvas(await loadImage(file), 540, 960), 'image/jpeg', 140_000);
+          cover = await dataUrl(blob);
+          const drop = $('.video-drop', form);
+          $('img', drop)?.remove();
+          drop.insertAdjacentHTML('afterbegin', `<img src="${cover}" alt="">`);
+        } catch (problem) { cover = null; fail(errorText(problem)); }
+      });
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorBox.hidden = true;
+      const body = { title: form.title.value.trim(), description: form.description.value.trim(), ends_on: form.ends_on.value || null };
+      if (!video) Object.assign(body, { source_url: form.source_url.value.trim(), cover });
+      const submit = $('button[type=submit]', form);
+      submit.disabled = true;
+      try {
+        replaceShop(await api(video ? `/offers/owner/videos/${video.id}` : `/offers/owner/shops/${shop.id}/videos`, { method: video ? 'PUT' : 'POST', auth: true, body }));
+        sheet.closeSheet();
+        state.videos = []; stripCache = { key: null, videos: [] };
+        toast(t('saved'));
+      } catch (problem) { fail(errorText(problem)); submit.disabled = false; }
+    });
+  }
+
+  // ---------- admin: give pack, big banner ----------
+  function grantForm(shop) {
+    const config = state.config;
+    const sheet = openSheet(`<form><h2>${esc(t('grantTitle'))} · ${esc(shop.name)}</h2><p>${esc(t('grantHelp'))}</p>
+      <div class="row2"><div class="field"><label for="grant-amount">${esc(t('grantAmount'))}</label><input id="grant-amount" name="amount" type="number" min="0" step="1" required value="${rupees(config.pack_amount_paise)}"></div>
+        <div class="field"><label for="grant-days">${esc(t('grantDays'))}</label><input id="grant-days" name="days" type="number" min="1" max="365" placeholder="${config.pack_days}"></div></div>
+      <div class="row2"><div class="field"><label for="grant-slots">${esc(t('grantSlots'))}</label><input id="grant-slots" name="slots" type="number" min="1" max="20" placeholder="${config.pack_posters}"></div>
+        <div class="field"><label for="grant-videos">${esc(t('grantVideos'))}</label><input id="grant-videos" name="video_slots" type="number" min="0" max="20" placeholder="${config.pack_videos}"></div></div>
+      <div class="field"><label for="grant-note">${esc(t('grantNote'))}</label><input id="grant-note" name="note" maxlength="200"></div>
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(t('grantPack'))}</button></div></form>`);
+    const form = $('form', sheet);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const number = (input) => (input.value === '' ? null : Number(input.value));
+      try {
+        replaceShop(await api(`/offers/owner/shops/${shop.id}/packs/grant`, { method: 'POST', auth: true, body: {
+          amount_paise: Math.round(Number(form.amount.value || 0) * 100), note: form.note.value.trim(),
+          slots: number(form.slots), video_slots: number(form.video_slots), days: number(form.days) } }));
+        sheet.closeSheet();
+        toast(t('packGiven'));
+      } catch (problem) { const box = $('.error', form); box.textContent = errorText(problem); box.hidden = false; }
+    });
+  }
+  function bannerForm(shop, offer) {
+    const sheet = openSheet(`<form><h2>${esc(t('bannerTitle'))}</h2><p>${esc(offer.title)} · ${esc(shop.name)}<br>${esc(t('bannerHelp'))}</p>
+      <div class="row2"><div class="field"><label for="banner-pin">${esc(t('bannerPin'))}</label><input id="banner-pin" name="pincode" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" required value="${esc(shop.pincode)}"></div>
+        <div class="field"><label for="banner-days">${esc(t('bannerDays'))}</label><input id="banner-days" name="days" type="number" min="1" max="90" value="7" required></div></div>
+      <div class="row2"><div class="field"><label for="banner-amount">${esc(t('bannerAmount'))}</label><input id="banner-amount" name="amount" type="number" min="0" step="1" value="0" required></div>
+        <div class="field"><label for="banner-position">${esc(t('bannerPosition'))}</label><input id="banner-position" name="position" type="number" min="0" max="9" value="0"></div></div>
+      <div class="field"><label for="banner-note">${esc(t('grantNote'))}</label><input id="banner-note" name="note" maxlength="200"></div>
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(t('bannerBtn'))}</button></div></form>`);
+    const form = $('form', sheet);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        replaceShop(await api(`/offers/owner/offers/${offer.id}/banners`, { method: 'POST', auth: true, body: {
+          pincode: form.pincode.value.trim(), days: Number(form.days.value), amount_paise: Math.round(Number(form.amount.value || 0) * 100),
+          position: Number(form.position.value || 0), note: form.note.value.trim() } }));
+        sheet.closeSheet();
+        toast(t('bannerAdded'));
+      } catch (problem) { const box = $('.error', form); box.textContent = errorText(problem); box.hidden = false; }
+    });
+  }
+
   // ---------- today's status ----------
   async function sendToday(offerId, body) {
     replaceShop(await api(`/offers/owner/offers/${offerId}/today`, { method: 'PUT', auth: true, body }));
@@ -1212,7 +1347,7 @@
     const data = target.dataset;
     if (data.open) {
       const offer = findOffer(data.open);
-      if (offer) openViewer(offer, viewerList());
+      if (offer) openViewer(offer, target.closest('#spotlight') && state.spotlight ? state.spotlight : viewerList());
     } else if (data.shop) {
       event.preventDefault();
       closeSheet();
@@ -1226,7 +1361,7 @@
       if (state.viewer) track('click', [state.viewer.offer.id]);
     } else if (data.goto) {
       if (data.goto === 'back') history.back(); else showView(data.goto);
-    } else if (data.video) { const video = findVideo(data.video); if (video) playVideo(video); }
+    } else if (data.video) { const video = findVideo(data.video) || ownerVideo(data.video); if (video) playVideo(video); }
     else if (data.step) stepViewer(Number(data.step));
     else if ('viewerClose' in data) closeViewer();
     else if (data.tab) {
@@ -1244,6 +1379,12 @@
     else if (data.buy) buy(data.buy);
     else if (data.boost) buy(data.shopId, 'boost', data.boost);
     else if (data.today) setToday(data.offerId, data.today);
+    else if (data.grant) grantForm(ownerShop(data.grant));
+    else if (data.banner) { const shop = ownerShop(data.shopId); bannerForm(shop, shop.offers.find((offer) => offer.id === data.banner)); }
+    else if (data.delBanner) ownerAction(() => api(`/offers/owner/banners/${data.delBanner}`, { method: 'DELETE', auth: true }));
+    else if (data.newVideo) videoForm(ownerShop(data.newVideo));
+    else if (data.editVideo) videoForm(ownerShop(data.shopId), ownerVideo(data.editVideo));
+    else if (data.delVideo) { if (confirm(t('confirmDelete'))) ownerAction(() => api(`/offers/owner/videos/${data.delVideo}`, { method: 'DELETE', auth: true })); }
     else if ('hoursPreset' in data) {
       const form = target.closest('form');
       form.querySelector('[name=hours_mode][value=set]').checked = true;
@@ -1256,6 +1397,14 @@
     else if (data.shareOwnerShop) { const shop = state.dashboard.shops.find((item) => item.slug === data.shareOwnerShop); shareLink(`/s/${shop.slug}`, `🏪 ${shop.name} — ${t('offers')} & ${t('menu')}`); }
     else if (data.shareOwnerOffer) { const shop = ownerShop(data.shopId); const offer = shop.offers.find((item) => item.id === data.shareOwnerOffer); shareOffer({ ...offer, shop }); }
     else if (data.view && target.closest('.switcher')) { closeViewer(false); showView(data.view); }
+  });
+  document.addEventListener('submit', (event) => {
+    const form = event.target.closest('[data-admin-search]');
+    if (!form) return;
+    event.preventDefault();
+    state.adminQuery = form.q.value.trim();
+    state.dashboard = null;
+    renderBusiness();
   });
   document.addEventListener('change', (event) => {
     const input = event.target;

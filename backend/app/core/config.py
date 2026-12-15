@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     razorpay_offer_pack_amount_paise: int = 9900
     offer_pack_posters: int = 3
     offer_pack_days: int = 30
+    offer_pack_videos: int = 3
+    # Big banner on the offers page: paid PIN-code banners first, then a fair daily rotation of nearby offers.
+    offer_spotlight_size: int = 5
     razorpay_offer_boost_amount_paise: int = 4900
     offer_boost_days: int = 3
     offer_default_days: int = 15

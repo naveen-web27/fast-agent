@@ -218,6 +218,32 @@ class DailyStatusTests(unittest.TestCase):
             rules.start_time(self.at(23), None, 120, None)
 
 
+class AdminBannerTests(unittest.TestCase):
+    def test_owner_email_is_cleaned_and_checked(self):
+        self.assertEqual(rules.owner_email("  Murugan.Stores@Gmail.com "), "murugan.stores@gmail.com")
+        self.assertIsNone(rules.owner_email("  "))
+        for bad in ["murugan", "a@b", "two@@gmail.com", "x y@gmail.com"]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.owner_email(bad)
+
+    def test_rotation_is_fair_daily_and_stable(self):
+        pool = list(range(30))
+        today = rules.rotation(pool, "2026-12-15:636016", 5)
+        self.assertEqual(today, rules.rotation(pool, "2026-12-15:636016", 5))
+        self.assertTrue(set(today) <= set(range(rules.ROTATION_POOL)), "only the best candidates rotate")
+        days = {tuple(rules.rotation(pool, f"2026-12-{day:02d}:636016", 5)) for day in range(1, 11)}
+        self.assertGreater(len(days), 5, "the mix changes from day to day")
+        self.assertEqual(rules.rotation(pool, "x", 0), [])
+
+    def test_paid_banners_come_first_without_duplicates(self):
+        mixed = rules.spotlight_mix(["paid-a", "paid-b", "paid-a"], ["paid-b", "x", "y", "z"], "seed", 4)
+        self.assertEqual(mixed[:2], [("paid-a", True), ("paid-b", True)])
+        self.assertEqual(len(mixed), 4)
+        self.assertEqual(len({item for item, _ in mixed}), 4)
+        self.assertTrue(all(not sponsored for _, sponsored in mixed[2:]))
+        self.assertEqual(len(rules.spotlight_mix([f"p{i}" for i in range(9)], ["x"], "s", 5)), 5)
+
+
 class WiringTests(unittest.TestCase):
     def test_offer_endpoints_are_rate_limited(self):
         sys.path.insert(0, str(ROOT))
@@ -230,6 +256,10 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/offers"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/menu/pdf"))
         self.assertIn("offer-payments", names("POST", "/offers/owner/packs/order"))
+        self.assertIn("offer-events", names("POST", "/offers/videos/7c1f/play"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/videos"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/packs/grant"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/offers/7c1f/banners"))
         self.assertEqual(names("GET", "/offers"), {"api"})
 
     def test_migration_schema_and_models_list_the_same_tables_and_columns(self):
@@ -243,6 +273,18 @@ class WiringTests(unittest.TestCase):
                 block = migration.split(f"CREATE TABLE IF NOT EXISTS {table} (", 1)[1].split("\n);", 1)[0]
                 for column in re.findall(r"^\s{4}([a-z_]+) ", block, re.M):
                     self.assertRegex(models, rf"\b{column}: Mapped", f"{table}.{column} missing in the ORM")
+        admin_tables = (ROOT.parent / "db/migrations/040_offer_admin_videos_banners.sql").read_text()
+        for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
+            with self.subTest(table=table):
+                self.assertIn(f"CREATE TABLE {table} (", schema)
+                self.assertIn(f'__tablename__ = "{table}"', models)
+                block = admin_tables.split(f"CREATE TABLE IF NOT EXISTS {table} (", 1)[1].split("\n);", 1)[0]
+                for column in re.findall(r"^\s{4}([a-z_]+) ", block, re.M):
+                    self.assertRegex(models, rf"\b{column}: Mapped", f"{table}.{column} missing in the ORM")
+        for column in re.findall(r"ADD COLUMN IF NOT EXISTS ([a-z_]+) ", admin_tables):
+            with self.subTest(column=column):
+                self.assertRegex(schema, rf"\n\s+{column} ")
+                self.assertRegex(models, rf"\b{column}: Mapped")
         later = (ROOT.parent / "db/migrations/039_offer_daily_status.sql").read_text()
         offers_block = schema.split("CREATE TABLE offers (", 1)[1].split("\n);", 1)[0]
         for column in re.findall(r"ADD COLUMN IF NOT EXISTS ([a-z_]+) ", later):

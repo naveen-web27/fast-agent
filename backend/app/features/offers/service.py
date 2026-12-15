@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import logging
+import re
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from sqlalchemy import Select, and_, case, delete, exists, extract, func, literal, or_, select, update
+from sqlalchemy import Select, and_, case, delete, exists, extract, func, literal, or_, select, true, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
@@ -14,10 +16,14 @@ from app.core.config import Settings
 from app.core.location import proximity_rank
 from app.features.offers import rules
 from app.features.offers.moderation import check_poster
-from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, MenuPageOut, OfferCard, OfferCreate,
-                                         OfferDetail, OfferPage, OfferText, OwnerDashboard, OwnerOffer, OwnerShop, PackOut,
-                                         Pricing, PublicShop, ShopBrief, ShopDetail, ShopInput, ShopPage)
-from app.models.offer import Offer, OfferMember, OfferMenuPage, OfferPack, OfferReport, OfferShop, OfferVote
+from app.features.showcases.links import parse_video_link
+from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, BannerInput, BannerOut, GrantPackInput,
+                                         MenuPageOut, OfferCard, OfferCreate, OfferDetail, OfferPage, OfferText, OwnerDashboard,
+                                         OwnerOffer, OwnerShop, OwnerVideo, PackOut, Pricing, PublicShop, ShopBrief, ShopDetail,
+                                         ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
+                                         VideoText)
+from app.models.offer import (Offer, OfferBanner, OfferMember, OfferMenuPage, OfferPack, OfferReport, OfferShop, OfferVideo,
+                              OfferVote)
 
 logger = logging.getLogger(__name__)
 API = "/api/v1/offers"
@@ -30,6 +36,10 @@ class NotFoundError(Exception):
 
 class ConflictError(Exception):
     """The action clashes with current state (no free slot, too many shops, already reported)."""
+
+
+class ForbiddenError(Exception):
+    """Admin-only action."""
 
 
 class PaymentNeededError(Exception):
@@ -54,7 +64,7 @@ def pricing(settings: Settings) -> Pricing:
         available=bool(settings.razorpay_key_id and settings.razorpay_key_secret)
         and settings.razorpay_offer_pack_amount_paise >= 100,
         pack_amount_paise=settings.razorpay_offer_pack_amount_paise, pack_posters=settings.offer_pack_posters,
-        pack_days=settings.offer_pack_days, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
+        pack_days=settings.offer_pack_days, pack_videos=settings.offer_pack_videos, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
         boost_days=settings.offer_boost_days, default_days=settings.offer_default_days, max_days=settings.offer_max_days,
         categories=list(rules.CATEGORIES), festivals=list(rules.FESTIVALS),
         max_poster_kb=rules.MAX_POSTER_BYTES // 1000, max_menu_image_kb=rules.MAX_MENU_IMAGE_BYTES // 1000,
@@ -266,9 +276,13 @@ async def shop_detail(session: AsyncSession, slug: str) -> ShopDetail:
     menu = (await session.scalars(select(OfferMenuPage).options(defer(OfferMenuPage.data))
                                   .where(OfferMenuPage.shop_id == shop.id)
                                   .order_by(OfferMenuPage.position, OfferMenuPage.created_at))).all()
+    videos = (await session.scalars(select(OfferVideo).options(defer(OfferVideo.cover))
+                                    .where(OfferVideo.shop_id == shop.id, OfferVideo.status == "active",
+                                           OfferVideo.starts_at <= now, OfferVideo.ends_at > now)
+                                    .order_by(OfferVideo.starts_at.desc()))).all()
     public = await _public_shop(session, shop, now)
     return ShopDetail(**public.model_dump(), offers=[card(offer, row_shop, now) for offer, row_shop in rows],
-                      menu=[menu_out(page) for page in menu])
+                      menu=[menu_out(page) for page in menu], videos=[video_card(video, shop) for video in videos])
 
 
 async def menu_bytes(session: AsyncSession, page_id: UUID) -> tuple[bytes, str, str]:
@@ -365,20 +379,36 @@ async def save_member(session: AsyncSession, auth_user_id: UUID, phone: str | No
     return {"phone": member.phone}
 
 
-# ---------- owners ----------
+# ---------- owners (and admins acting for owners) ----------
 
 
-async def _owned_shop(session: AsyncSession, auth_user_id: UUID, shop_id: UUID, lock: bool = False) -> OfferShop:
-    query = select(OfferShop).where(OfferShop.id == shop_id, OfferShop.owner_auth_id == auth_user_id)
+@dataclass(frozen=True)
+class Actor:
+    """Who is calling an owner endpoint. Admins can manage every shop."""
+    auth_id: UUID
+    is_admin: bool = False
+
+
+def owner_clause(actor: Actor):
+    return true() if actor.is_admin else OfferShop.owner_auth_id == actor.auth_id
+
+
+def _require_admin(actor: Actor) -> None:
+    if not actor.is_admin:
+        raise ForbiddenError("Only RightConnect admins can do this.")
+
+
+async def _owned_shop(session: AsyncSession, actor: Actor, shop_id: UUID, lock: bool = False) -> OfferShop:
+    query = select(OfferShop).where(OfferShop.id == shop_id, owner_clause(actor))
     shop = await session.scalar(query.with_for_update() if lock else query)
     if shop is None:
         raise NotFoundError("Shop not found")
     return shop
 
 
-async def _owned_offer(session: AsyncSession, auth_user_id: UUID, offer_id: UUID) -> tuple[Offer, OfferShop]:
+async def _owned_offer(session: AsyncSession, actor: Actor, offer_id: UUID) -> tuple[Offer, OfferShop]:
     row = (await session.execute(select(Offer, OfferShop).join(OfferShop, OfferShop.id == Offer.shop_id)
-                                 .where(Offer.id == offer_id, OfferShop.owner_auth_id == auth_user_id)
+                                 .where(Offer.id == offer_id, owner_clause(actor))
                                  .options(*NO_IMAGES).with_for_update(of=Offer))).first()
     if row is None:
         raise NotFoundError("Offer not found")
@@ -386,51 +416,103 @@ async def _owned_offer(session: AsyncSession, auth_user_id: UUID, offer_id: UUID
 
 
 async def _pack_slots(session: AsyncSession, shop_id: UUID, now: datetime, lock: bool = False,
-                      exclude: UUID | None = None) -> list[rules.PackSlots]:
+                      exclude: UUID | None = None, videos: bool = False) -> list[rules.PackSlots]:
+    """Live poster packs with poster slots used (or, with videos=True, video slots used)."""
     query = select(OfferPack).where(OfferPack.shop_id == shop_id, OfferPack.kind == "posters", OfferPack.status == "paid",
                                     OfferPack.expires_at > now)
     packs = (await session.scalars(query.with_for_update() if lock else query)).all()
     if not packs:
         return []
-    used_query = (select(Offer.pack_id, func.count()).where(Offer.pack_id.in_([pack.id for pack in packs]), Offer.ends_at > now)
-                  .group_by(Offer.pack_id))
+    model = OfferVideo if videos else Offer
+    used_query = (select(model.pack_id, func.count()).where(model.pack_id.in_([pack.id for pack in packs]), model.ends_at > now)
+                  .group_by(model.pack_id))
     if exclude is not None:
-        used_query = used_query.where(Offer.id != exclude)
+        used_query = used_query.where(model.id != exclude)
     used = dict((await session.execute(used_query)).all())
-    return [rules.PackSlots(pack.id, pack.expires_at, pack.slots, used.get(pack.id, 0)) for pack in packs]
+    return [rules.PackSlots(pack.id, pack.expires_at, pack.video_slots if videos else pack.slots, used.get(pack.id, 0))
+            for pack in packs]
 
 
-async def _check_profile_link(session: AsyncSession, auth_user_id: UUID, profile_id: UUID | None) -> None:
-    if profile_id is None:
+async def _check_profile_link(session: AsyncSession, actor: Actor, profile_id: UUID | None) -> None:
+    if profile_id is None or actor.is_admin:
         return
     from app.features.profiles.service import ProfileAccessError, ProfileNotFoundError, _require_manage
     try:
-        await _require_manage(session, auth_user_id, profile_id)
+        await _require_manage(session, actor.auth_id, profile_id)
     except (ProfileAccessError, ProfileNotFoundError) as exc:
         raise rules.RuleError("You can only link a RightConnect profile that you manage.") from exc
 
 
-async def create_shop(session: AsyncSession, settings: Settings, auth_user_id: UUID, payload: ShopInput) -> OwnerShop:
+def _shop_fields(payload: ShopInput) -> dict:
+    return payload.model_dump(exclude={"owner_email"})
+
+
+async def create_shop(session: AsyncSession, settings: Settings, actor: Actor, payload: ShopInput) -> OwnerShop:
+    """Owners add their own shop. Admins can add one for an owner's Google email; it moves to them when they sign in."""
     rules.check_text(settings.offer_blocked_words, payload.name, payload.about, payload.address)
-    count = await session.scalar(select(func.count()).select_from(OfferShop).where(OfferShop.owner_auth_id == auth_user_id))
-    if count >= rules.MAX_SHOPS_PER_OWNER:
-        raise ConflictError(f"One account can add up to {rules.MAX_SHOPS_PER_OWNER} shops.")
-    await _check_profile_link(session, auth_user_id, payload.profile_id)
-    shop = OfferShop(owner_auth_id=auth_user_id, slug=rules.new_slug(), **payload.model_dump())
+    if payload.owner_email and not actor.is_admin:
+        raise ForbiddenError("Only RightConnect admins can set the owner's email.")
+    if not actor.is_admin:
+        count = await session.scalar(select(func.count()).select_from(OfferShop).where(OfferShop.owner_auth_id == actor.auth_id))
+        if count >= rules.MAX_SHOPS_PER_OWNER:
+            raise ConflictError(f"One account can add up to {rules.MAX_SHOPS_PER_OWNER} shops.")
+    await _check_profile_link(session, actor, payload.profile_id)
+    shop = OfferShop(slug=rules.new_slug(), owner_email=payload.owner_email,
+                     owner_auth_id=None if payload.owner_email else actor.auth_id, **_shop_fields(payload))
     session.add(shop)
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def update_shop(session: AsyncSession, settings: Settings, auth_user_id: UUID, shop_id: UUID, payload: ShopInput
+async def update_shop(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: ShopInput
                       ) -> OwnerShop:
     rules.check_text(settings.offer_blocked_words, payload.name, payload.about, payload.address)
-    shop = await _owned_shop(session, auth_user_id, shop_id, lock=True)
+    if payload.owner_email and not actor.is_admin:
+        raise ForbiddenError("Only RightConnect admins can change the owner's email.")
+    shop = await _owned_shop(session, actor, shop_id, lock=True)
     if payload.profile_id != shop.profile_id:
-        await _check_profile_link(session, auth_user_id, payload.profile_id)
-    for key, value in payload.model_dump().items():
+        await _check_profile_link(session, actor, payload.profile_id)
+    for key, value in _shop_fields(payload).items():
         setattr(shop, key, value)
+    # A new owner email hands the shop over: the next person to sign in with that email gets it.
+    if payload.owner_email and payload.owner_email != (shop.owner_email or "").lower():
+        shop.owner_email = payload.owner_email
+        shop.owner_auth_id = None
     shop.updated_at = now_utc()
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def claim_shops(session: AsyncSession, auth_id: UUID, email: str) -> int:
+    """Give unclaimed admin-added shops for this verified email (and their packs) to this account."""
+    shop_ids = (await session.scalars(
+        update(OfferShop).where(OfferShop.owner_auth_id.is_(None), func.lower(OfferShop.owner_email) == email.lower())
+        .values(owner_auth_id=auth_id, updated_at=now_utc()).returning(OfferShop.id)
+        .execution_options(synchronize_session=False))).all()
+    if shop_ids:
+        await session.execute(update(OfferPack).where(OfferPack.shop_id.in_(shop_ids), OfferPack.owner_auth_id.is_(None))
+                              .values(owner_auth_id=auth_id).execution_options(synchronize_session=False))
+        await session.commit()
+    return len(shop_ids)
+
+
+async def has_unclaimed_shops(session: AsyncSession) -> bool:
+    return bool(await session.scalar(select(exists().where(OfferShop.owner_auth_id.is_(None)))))
+
+
+async def grant_pack(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: GrantPackInput
+                     ) -> OwnerShop:
+    """Admin gives a poster pack for a fee collected offline (cash/UPI); the amount is recorded for reports."""
+    _require_admin(actor)
+    shop = await _owned_shop(session, actor, shop_id, lock=True)
+    now = now_utc()
+    days = payload.days or settings.offer_pack_days
+    session.add(OfferPack(
+        shop_id=shop.id, owner_auth_id=shop.owner_auth_id, kind="posters", source="admin", amount_paise=payload.amount_paise,
+        slots=payload.slots or settings.offer_pack_posters,
+        video_slots=settings.offer_pack_videos if payload.video_slots is None else payload.video_slots,
+        days=days, status="paid", paid_at=now, expires_at=now + timedelta(days=days), note=payload.note or None,
+        granted_by_auth_id=actor.auth_id))
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
 
@@ -442,6 +524,13 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
                                     .where(Offer.shop_id == shop.id,
                                            Offer.ends_at > now - timedelta(days=rules.ENDED_KEEP_DAYS))
                                     .order_by(Offer.starts_at.desc()))).all()
+    videos = (await session.scalars(select(OfferVideo).options(defer(OfferVideo.cover))
+                                    .where(OfferVideo.shop_id == shop.id,
+                                           OfferVideo.ends_at > now - timedelta(days=rules.ENDED_KEEP_DAYS))
+                                    .order_by(OfferVideo.starts_at.desc()))).all()
+    banners = (await session.scalars(select(OfferBanner).where(OfferBanner.offer_id.in_([o.id for o in offers]),
+                                                               OfferBanner.ends_at > now)
+                                     .order_by(OfferBanner.pincode, OfferBanner.position))).all() if offers else []
     menu = (await session.scalars(select(OfferMenuPage).options(defer(OfferMenuPage.data))
                                   .where(OfferMenuPage.shop_id == shop.id)
                                   .order_by(OfferMenuPage.position, OfferMenuPage.created_at))).all()
@@ -449,34 +538,63 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
     for offer in offers:
         if offer.ends_at > now:
             used[offer.pack_id] = used.get(offer.pack_id, 0) + 1
-    live_packs = [rules.PackSlots(p.id, p.expires_at, p.slots, used.get(p.id, 0))
-                  for p in packs if p.kind == "posters" and p.expires_at and p.expires_at > now]
+    used_videos: dict[UUID, int] = {}
+    for video in videos:
+        if video.ends_at > now:
+            used_videos[video.pack_id] = used_videos.get(video.pack_id, 0) + 1
+    live = [p for p in packs if p.kind == "posters" and p.expires_at and p.expires_at > now]
+    live_packs = [rules.PackSlots(p.id, p.expires_at, p.slots, used.get(p.id, 0)) for p in live]
     best = rules.pick_pack(live_packs, now)
     last_end = rules.latest_end(now, best.expires_at, settings.offer_max_days).astimezone(rules.IST).date() if best else None
+    by_offer: dict[UUID, list[BannerOut]] = {}
+    for banner in banners:
+        by_offer.setdefault(banner.offer_id, []).append(BannerOut(
+            id=banner.id, pincode=banner.pincode, starts_at=banner.starts_at, ends_at=banner.ends_at, position=banner.position,
+            amount_paise=banner.amount_paise, note=banner.note))
     return OwnerShop(
         id=shop.id, slug=shop.slug, name=shop.name, category=shop.category, about=shop.about, phone=shop.phone,
         whatsapp=shop.whatsapp, address=shop.address, area=shop.area, district=shop.district, pincode=shop.pincode,
         maps_url=shop.maps_url, order_url=shop.order_url, profile_id=shop.profile_id, status=shop.status,
-        admin_note=shop.admin_note, view_count=shop.view_count, call_count=shop.call_count,
+        admin_note=shop.admin_note, owner_email=shop.owner_email, claimed=shop.owner_auth_id is not None,
+        view_count=shop.view_count, call_count=shop.call_count,
         whatsapp_count=shop.whatsapp_count, maps_count=shop.maps_count, share_count=shop.share_count,
-        ever_paid=any(p.kind == "posters" for p in packs), free_slots=sum(p.free for p in live_packs), last_end_date=last_end,
-        packs=[PackOut(id=p.id, kind=p.kind, slots=p.slots, used=used.get(p.id, 0), days=p.days, amount_paise=p.amount_paise,
+        ever_paid=any(p.kind == "posters" for p in packs), free_slots=sum(p.free for p in live_packs),
+        free_video_slots=sum(max(p.video_slots - used_videos.get(p.id, 0), 0) for p in live), last_end_date=last_end,
+        packs=[PackOut(id=p.id, kind=p.kind, source=p.source, video_slots=p.video_slots, note=p.note, slots=p.slots,
+                       used=used.get(p.id, 0), days=p.days, amount_paise=p.amount_paise,
                        paid_at=p.paid_at, expires_at=p.expires_at, offer_id=p.offer_id) for p in packs],
         offers=[OwnerOffer(**card(offer, shop, now).model_dump(), status=offer.status, hidden_reason=offer.hidden_reason,
                            live=offer.status == "active" and offer.starts_at <= now < offer.ends_at,
                            view_count=offer.view_count, share_count=offer.share_count, click_count=offer.click_count,
-                           boosted_until=offer.boosted_until, pack_id=offer.pack_id) for offer in offers],
+                           boosted_until=offer.boosted_until, pack_id=offer.pack_id, banners=by_offer.get(offer.id, []))
+                for offer in offers],
+        videos=[OwnerVideo(**video_card(video, shop).model_dump(), status=video.status, hidden_reason=video.hidden_reason,
+                           live=video.status == "active" and video.starts_at <= now < video.ends_at,
+                           play_count=video.play_count, starts_at=video.starts_at) for video in videos],
         menu=[menu_out(page) for page in menu],
     )
 
 
-async def dashboard(session: AsyncSession, settings: Settings, auth_user_id: UUID) -> OwnerDashboard:
+async def dashboard(session: AsyncSession, settings: Settings, actor: Actor, query: str | None = None,
+                    claimed: int = 0) -> OwnerDashboard:
+    """Owner: their shops. Admin: the 20 most recently changed shops on the platform, or those matching the search."""
     now = now_utc()
-    shops = (await session.scalars(select(OfferShop).where(OfferShop.owner_auth_id == auth_user_id)
-                                   .order_by(OfferShop.created_at))).all()
-    member = await session.get(OfferMember, auth_user_id)
+    stmt = select(OfferShop)
+    if actor.is_admin:
+        if query and query.strip():
+            text_value = query.strip()
+            pattern = _like(text_value)
+            stmt = stmt.where(or_(OfferShop.name.ilike(pattern, escape="\\"), OfferShop.owner_email.ilike(pattern, escape="\\"),
+                                  OfferShop.phone == re.sub(r"\D", "", text_value)[-10:], OfferShop.pincode == text_value,
+                                  OfferShop.slug == text_value.lower(), OfferShop.area.ilike(pattern, escape="\\")))
+        stmt = stmt.order_by(OfferShop.updated_at.desc()).limit(20)
+    else:
+        stmt = stmt.where(OfferShop.owner_auth_id == actor.auth_id).order_by(OfferShop.created_at)
+    shops = (await session.scalars(stmt)).all()
+    member = await session.get(OfferMember, actor.auth_id)
     return OwnerDashboard(shops=[await _owner_shop(session, shop, now, settings) for shop in shops],
-                          pricing=pricing(settings), member_phone=member.phone if member else None)
+                          pricing=pricing(settings), member_phone=member.phone if member else None,
+                          is_admin=actor.is_admin, claimed=claimed)
 
 
 def _offer_fields(payload: OfferText) -> dict:
@@ -484,20 +602,20 @@ def _offer_fields(payload: OfferText) -> dict:
                                        "festival", "open_time", "close_time"})
 
 
-async def create_offer(session: AsyncSession, settings: Settings, auth_user_id: UUID, shop_id: UUID, payload: OfferCreate
+async def create_offer(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: OfferCreate
                        ) -> OwnerShop:
     rules.check_text(settings.offer_blocked_words, payload.title, payload.details, payload.discount_label, payload.coupon_code)
     poster, poster_type = rules.image_bytes(payload.poster, rules.MAX_POSTER_BYTES)
     thumb, thumb_type = rules.image_bytes(payload.thumb, rules.MAX_THUMB_BYTES, "thumbnail")
     if thumb_type != "image/jpeg":
         raise rules.RuleError("The thumbnail must be a JPG image.")
-    shop = await _owned_shop(session, auth_user_id, shop_id)
+    shop = await _owned_shop(session, actor, shop_id)
     if shop.status != "active":
         raise ConflictError("This shop is hidden by RightConnect. Please contact support.")
     auto_check = await check_poster(settings, thumb, "image/jpeg",
                                     " ".join([payload.title, payload.discount_label, payload.details]))
     now = now_utc()
-    await _owned_shop(session, auth_user_id, shop_id, lock=True)
+    await _owned_shop(session, actor, shop_id, lock=True)
     pack = rules.pick_pack(await _pack_slots(session, shop_id, now, lock=True), now)
     if pack is None:
         raise PaymentNeededError(f"All poster slots are in use. Buy a pack (₹{settings.razorpay_offer_pack_amount_paise // 100} "
@@ -511,10 +629,10 @@ async def create_offer(session: AsyncSession, settings: Settings, auth_user_id: 
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def update_offer(session: AsyncSession, settings: Settings, auth_user_id: UUID, offer_id: UUID, payload: OfferText
+async def update_offer(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, payload: OfferText
                        ) -> OwnerShop:
     rules.check_text(settings.offer_blocked_words, payload.title, payload.details, payload.discount_label, payload.coupon_code)
-    offer, shop = await _owned_offer(session, auth_user_id, offer_id)
+    offer, shop = await _owned_offer(session, actor, offer_id)
     now = now_utc()
     if offer.ends_at <= now:
         raise ConflictError("This offer has ended. Use “Run again” to post it again.")
@@ -529,10 +647,10 @@ async def update_offer(session: AsyncSession, settings: Settings, auth_user_id: 
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def set_today_status(session: AsyncSession, settings: Settings, auth_user_id: UUID, offer_id: UUID, status: str,
+async def set_today_status(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, status: str,
                            at=None, in_minutes: int | None = None) -> OwnerShop:
     """Owner's status for today (India date). 'live' clears it; any status resets by itself tomorrow."""
-    offer, shop = await _owned_offer(session, auth_user_id, offer_id)
+    offer, shop = await _owned_offer(session, actor, offer_id)
     now = now_utc()
     if offer.ends_at <= now or offer.status != "active":
         raise ConflictError("Only running offers can change today's status.")
@@ -548,8 +666,8 @@ async def set_today_status(session: AsyncSession, settings: Settings, auth_user_
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def relaunch_offer(session: AsyncSession, settings: Settings, auth_user_id: UUID, offer_id: UUID, ends_on) -> OwnerShop:
-    offer, shop = await _owned_offer(session, auth_user_id, offer_id)
+async def relaunch_offer(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, ends_on) -> OwnerShop:
+    offer, shop = await _owned_offer(session, actor, offer_id)
     now = now_utc()
     if offer.ends_at > now:
         raise ConflictError("This offer is still running.")
@@ -567,8 +685,8 @@ async def relaunch_offer(session: AsyncSession, settings: Settings, auth_user_id
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def delete_offer(session: AsyncSession, settings: Settings, auth_user_id: UUID, offer_id: UUID) -> OwnerShop:
-    offer, shop = await _owned_offer(session, auth_user_id, offer_id)
+async def delete_offer(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID) -> OwnerShop:
+    offer, shop = await _owned_offer(session, actor, offer_id)
     if offer.status == "hidden":
         raise ConflictError("Hidden offers stay until an admin reviews them.")
     await session.delete(offer)
@@ -576,8 +694,8 @@ async def delete_offer(session: AsyncSession, settings: Settings, auth_user_id: 
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def _menu_shop(session: AsyncSession, auth_user_id: UUID, shop_id: UUID) -> OfferShop:
-    shop = await _owned_shop(session, auth_user_id, shop_id, lock=True)
+async def _menu_shop(session: AsyncSession, actor: Actor, shop_id: UUID) -> OfferShop:
+    shop = await _owned_shop(session, actor, shop_id, lock=True)
     paid = await session.scalar(select(exists().where(OfferPack.shop_id == shop.id, OfferPack.kind == "posters",
                                                       OfferPack.status == "paid")))
     if not paid:
@@ -585,8 +703,8 @@ async def _menu_shop(session: AsyncSession, auth_user_id: UUID, shop_id: UUID) -
     return shop
 
 
-async def add_menu_image(session: AsyncSession, settings: Settings, auth_user_id: UUID, shop_id: UUID, image: str) -> OwnerShop:
-    shop = await _menu_shop(session, auth_user_id, shop_id)
+async def add_menu_image(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, image: str) -> OwnerShop:
+    shop = await _menu_shop(session, actor, shop_id)
     data, content_type = rules.image_bytes(image, rules.MAX_MENU_IMAGE_BYTES, "menu image")
     pages = (await session.execute(select(OfferMenuPage.kind, OfferMenuPage.position)
                                    .where(OfferMenuPage.shop_id == shop_id))).all()
@@ -599,8 +717,8 @@ async def add_menu_image(session: AsyncSession, settings: Settings, auth_user_id
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def add_menu_pdf(session: AsyncSession, settings: Settings, auth_user_id: UUID, shop_id: UUID, raw: bytes) -> OwnerShop:
-    shop = await _menu_shop(session, auth_user_id, shop_id)
+async def add_menu_pdf(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, raw: bytes) -> OwnerShop:
+    shop = await _menu_shop(session, actor, shop_id)
     data = rules.pdf_bytes(raw)
     await session.execute(delete(OfferMenuPage).where(OfferMenuPage.shop_id == shop_id, OfferMenuPage.kind == "pdf"))
     session.add(OfferMenuPage(shop_id=shop_id, kind="pdf", content_type="application/pdf", data=data, size_bytes=len(data),
@@ -609,10 +727,10 @@ async def add_menu_pdf(session: AsyncSession, settings: Settings, auth_user_id: 
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def delete_menu_page(session: AsyncSession, settings: Settings, auth_user_id: UUID, page_id: UUID) -> OwnerShop:
+async def delete_menu_page(session: AsyncSession, settings: Settings, actor: Actor, page_id: UUID) -> OwnerShop:
     row = (await session.execute(select(OfferMenuPage, OfferShop).join(OfferShop, OfferShop.id == OfferMenuPage.shop_id)
                                  .options(defer(OfferMenuPage.data))
-                                 .where(OfferMenuPage.id == page_id, OfferShop.owner_auth_id == auth_user_id))).first()
+                                 .where(OfferMenuPage.id == page_id, owner_clause(actor)))).first()
     if row is None:
         raise NotFoundError("Menu page not found")
     await session.delete(row[0])
@@ -623,13 +741,13 @@ async def delete_menu_page(session: AsyncSession, settings: Settings, auth_user_
 # ---------- packs (Razorpay) ----------
 
 
-async def new_pack(session: AsyncSession, settings: Settings, auth_user_id: UUID, shop_id: UUID, kind: str,
+async def new_pack(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, kind: str,
                    offer_id: UUID | None) -> OfferPack:
     price = pricing(settings)
     amount = price.pack_amount_paise if kind == "posters" else price.boost_amount_paise
     if not price.available or amount < 100:
         raise UnavailableError("Online payment is not available yet. Please try again later.")
-    shop = await _owned_shop(session, auth_user_id, shop_id)
+    shop = await _owned_shop(session, actor, shop_id)
     if shop.status != "active":
         raise ConflictError("This shop is hidden by RightConnect. Please contact support.")
     if kind == "boost":
@@ -640,8 +758,9 @@ async def new_pack(session: AsyncSession, settings: Settings, auth_user_id: UUID
             raise ConflictError("Choose a running offer to boost.")
     else:
         offer_id = None
-    pack = OfferPack(shop_id=shop_id, owner_auth_id=auth_user_id, kind=kind, offer_id=offer_id, amount_paise=amount,
+    pack = OfferPack(shop_id=shop_id, owner_auth_id=actor.auth_id, kind=kind, offer_id=offer_id, amount_paise=amount,
                      slots=settings.offer_pack_posters if kind == "posters" else 0,
+                     video_slots=settings.offer_pack_videos if kind == "posters" else 0,
                      days=settings.offer_pack_days if kind == "posters" else settings.offer_boost_days)
     session.add(pack)
     await session.flush()
@@ -663,6 +782,173 @@ async def activate_pack(session: AsyncSession, pack: OfferPack, payment_id: str)
             offer.boosted_until = rules.boost_until(now, offer.boosted_until, pack.days)
 
 
+# ---------- videos ----------
+
+
+def video_cover_url(video: OfferVideo) -> str:
+    return video.cover_url or f"{API}/video-covers/{video.id}?v={int(video.updated_at.timestamp())}"
+
+
+def video_card(video: OfferVideo, shop: OfferShop) -> VideoCard:
+    return VideoCard(id=video.id, title=video.title, description=video.description, source_url=video.source_url,
+                     platform=video.platform, cover_url=video_cover_url(video), ends_at=video.ends_at, shop=brief(shop))
+
+
+def live_video(now: datetime):
+    return and_(OfferVideo.status == "active", OfferVideo.starts_at <= now, OfferVideo.ends_at > now, OfferShop.status == "active")
+
+
+async def list_videos(session: AsyncSession, page: int, page_size: int, near: str | None = None, near_city: str | None = None,
+                      shop_slug: str | None = None) -> VideoPage:
+    """Owner offer videos that are live now, nearest shops first."""
+    now = now_utc()
+    stmt = (select(OfferVideo, OfferShop).join(OfferShop, OfferShop.id == OfferVideo.shop_id).where(live_video(now))
+            .options(defer(OfferVideo.cover)))
+    if shop_slug:
+        stmt = stmt.where(OfferShop.slug == shop_slug)
+    total = await session.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
+    ordering = []
+    nearness = proximity_rank(OfferShop.pincode, OfferShop.district, near, near_city)
+    if nearness is not None:
+        ordering.append(nearness.desc())
+    ordering += [OfferVideo.starts_at.desc(), OfferVideo.id]
+    rows = (await session.execute(stmt.order_by(*ordering).offset((page - 1) * page_size).limit(page_size))).all()
+    return VideoPage(results=[video_card(video, shop) for video, shop in rows], total=total, page=page, page_size=page_size)
+
+
+async def video_cover_bytes(session: AsyncSession, video_id: UUID) -> bytes:
+    row = (await session.execute(select(OfferVideo.cover, OfferVideo.status, OfferShop.status)
+                                 .join(OfferShop, OfferShop.id == OfferVideo.shop_id).where(OfferVideo.id == video_id))).first()
+    if row is None or row[0] is None or row[1] != "active" or row[2] != "active":
+        raise NotFoundError("Cover not found")
+    return row[0]
+
+
+async def count_video_play(session: AsyncSession, video_id: UUID) -> None:
+    await session.execute(update(OfferVideo).where(OfferVideo.id == video_id)
+                          .values(play_count=OfferVideo.play_count + 1).execution_options(synchronize_session=False))
+    await session.commit()
+
+
+async def _owned_video(session: AsyncSession, actor: Actor, video_id: UUID) -> tuple[OfferVideo, OfferShop]:
+    row = (await session.execute(select(OfferVideo, OfferShop).join(OfferShop, OfferShop.id == OfferVideo.shop_id)
+                                 .where(OfferVideo.id == video_id, owner_clause(actor)).options(defer(OfferVideo.cover))
+                                 .with_for_update(of=OfferVideo))).first()
+    if row is None:
+        raise NotFoundError("Video not found")
+    return row[0], row[1]
+
+
+async def create_video(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: VideoCreate
+                       ) -> OwnerShop:
+    """Owner offer video. Uses one of the pack's video slots (3 per pack), default 15 days, never past the pack."""
+    rules.check_text(settings.offer_blocked_words, payload.title, payload.description)
+    link = parse_video_link(payload.source_url)
+    cover = rules.image_bytes(payload.cover, rules.MAX_VIDEO_COVER_BYTES, "cover")[0] if payload.cover else None
+    if cover is None and not link.thumbnail_url:
+        raise rules.RuleError("Upload a cover image for Instagram reels.")
+    shop = await _owned_shop(session, actor, shop_id, lock=True)
+    if shop.status != "active":
+        raise ConflictError("This shop is hidden by RightConnect. Please contact support.")
+    now = now_utc()
+    duplicate = await session.scalar(select(OfferVideo.id).where(OfferVideo.shop_id == shop.id, OfferVideo.ends_at > now,
+                                                                 OfferVideo.source_url == link.url))
+    if duplicate is not None:
+        raise ConflictError("This video is already running for this shop.")
+    pack = rules.pick_pack(await _pack_slots(session, shop.id, now, lock=True, videos=True), now)
+    if pack is None:
+        raise PaymentNeededError(f"All video slots are in use. Each pack includes {settings.offer_pack_videos} videos; "
+                                 "delete a running video or buy a new pack.")
+    ends_at = rules.offer_window(now, pack.expires_at, payload.ends_on, settings.offer_default_days, settings.offer_max_days)
+    session.add(OfferVideo(shop_id=shop.id, pack_id=pack.pack_id, source_url=link.url, platform=link.platform,
+                           title=payload.title, description=payload.description, cover=cover,
+                           cover_url=None if cover else link.thumbnail_url, starts_at=now, ends_at=ends_at))
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def update_video(session: AsyncSession, settings: Settings, actor: Actor, video_id: UUID, payload: VideoText
+                       ) -> OwnerShop:
+    rules.check_text(settings.offer_blocked_words, payload.title, payload.description)
+    video, shop = await _owned_video(session, actor, video_id)
+    now = now_utc()
+    if video.ends_at <= now:
+        raise ConflictError("This video has ended. Add it again to run it.")
+    if payload.ends_on is not None:
+        pack = await session.get(OfferPack, video.pack_id)
+        video.ends_at = rules.offer_window(now, pack.expires_at, payload.ends_on, settings.offer_default_days,
+                                           settings.offer_max_days, start=video.starts_at)
+    video.title, video.description, video.updated_at = payload.title, payload.description, now
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def delete_video(session: AsyncSession, settings: Settings, actor: Actor, video_id: UUID) -> OwnerShop:
+    video, shop = await _owned_video(session, actor, video_id)
+    if video.status == "hidden" and not actor.is_admin:
+        raise ConflictError("Hidden videos stay until an admin reviews them.")
+    await session.delete(video)
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+# ---------- big banner (spotlight) ----------
+
+
+async def add_banner(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, payload: BannerInput
+                     ) -> OwnerShop:
+    """Admin puts an offer in the big banner for one PIN code (fee collected offline). Ends with the offer at the latest."""
+    _require_admin(actor)
+    offer, shop = await _owned_offer(session, actor, offer_id)
+    now = now_utc()
+    if offer.status != "active" or shop.status != "active" or offer.ends_at <= now:
+        raise ConflictError("Only running offers can go in the banner.")
+    session.add(OfferBanner(offer_id=offer.id, pincode=payload.pincode, starts_at=now,
+                            ends_at=min(now + timedelta(days=payload.days), offer.ends_at), position=payload.position,
+                            amount_paise=payload.amount_paise, note=payload.note, created_by_auth_id=actor.auth_id))
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def delete_banner(session: AsyncSession, settings: Settings, actor: Actor, banner_id: UUID) -> OwnerShop:
+    _require_admin(actor)
+    banner = await session.get(OfferBanner, banner_id)
+    if banner is None:
+        raise NotFoundError("Banner not found")
+    offer, shop = await _owned_offer(session, actor, banner.offer_id)
+    await session.delete(banner)
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def spotlight(session: AsyncSession, settings: Settings, near: str | None, near_city: str | None) -> SpotlightOut:
+    """Paid banners for the visitor's PIN code first, then a fair daily rotation of the best open offers nearby."""
+    now = now_utc()
+    limit = max(settings.offer_spotlight_size, 1)
+    base = (select(Offer, OfferShop).join(OfferShop, OfferShop.id == Offer.shop_id).where(live_offer(now))
+            .options(*NO_IMAGES))
+    paid_rows = []
+    if near:
+        paid_rows = (await session.execute(
+            base.join(OfferBanner, OfferBanner.offer_id == Offer.id)
+            .where(OfferBanner.pincode == near, OfferBanner.starts_at <= now, OfferBanner.ends_at > now)
+            .order_by(availability(now), OfferBanner.position, OfferBanner.created_at).limit(limit * 2))).all()
+    trend = trend_scores(now)
+    ordering = []
+    nearness = proximity_rank(OfferShop.pincode, OfferShop.district, near, near_city)
+    if nearness is not None:
+        ordering.append(nearness.desc())
+    ordering += [case((Offer.boosted_until > now, 1), else_=0).desc(), func.coalesce(trend.c.score, 0).desc(),
+                 Offer.like_count.desc(), Offer.starts_at.desc()]
+    auto_rows = (await session.execute(base.outerjoin(trend, trend.c.offer_id == Offer.id).where(availability(now) == 0)
+                                       .order_by(*ordering).limit(rules.ROTATION_POOL))).all()
+    today, _ = rules.india_now(now)
+    picked = rules.spotlight_mix(list(paid_rows), list(auto_rows), f"{today.isoformat()}:{near or '-'}", limit,
+                                 key=lambda row: row[0].id)
+    return SpotlightOut(results=[SpotlightItem(**card(offer, shop, now).model_dump(), sponsored=sponsored)
+                                 for (offer, shop), sponsored in picked])
+
+
 # ---------- admin ----------
 
 
@@ -675,7 +961,10 @@ async def admin_summary(session: AsyncSession) -> AdminSummary:
     hidden = await session.scalar(select(func.count()).select_from(Offer).where(Offer.status == "hidden")) or 0
     packs, revenue = (await session.execute(select(func.count(), func.coalesce(func.sum(OfferPack.amount_paise), 0))
                                             .where(OfferPack.status == "paid", OfferPack.paid_at >= since))).one()
-    return AdminSummary(shops=shops, live_offers=live, hidden_offers=hidden, paid_packs_30d=packs, revenue_paise_30d=revenue)
+    banner_revenue = await session.scalar(select(func.coalesce(func.sum(OfferBanner.amount_paise), 0))
+                                          .where(OfferBanner.created_at >= since)) or 0
+    return AdminSummary(shops=shops, live_offers=live, hidden_offers=hidden, paid_packs_30d=packs, revenue_paise_30d=revenue,
+                        banner_revenue_paise_30d=banner_revenue)
 
 
 async def admin_offers(session: AsyncSession, view: str, query: str | None, limit: int = 200) -> list[AdminOffer]:
@@ -733,14 +1022,18 @@ async def admin_set_shop(session: AsyncSession, shop_id: UUID, status: str, note
 # ---------- housekeeping ----------
 
 
-async def purge(session: AsyncSession) -> tuple[int, int]:
-    """Delete posters that ended more than ENDED_KEEP_DAYS ago (hidden ones after 30 days, for admin review) and
-    checkouts never paid within two days."""
+async def purge(session: AsyncSession) -> dict[str, int]:
+    """Delete posters and videos that ended more than ENDED_KEEP_DAYS ago (hidden ones after 30 days, for admin review),
+    banners that ended 30 days ago, and checkouts never paid within two days."""
     now = now_utc()
-    offers = await session.execute(delete(Offer).where(or_(
-        and_(Offer.status == "active", Offer.ends_at < now - timedelta(days=rules.ENDED_KEEP_DAYS)),
-        Offer.ends_at < now - timedelta(days=30))))
+    keep, review = now - timedelta(days=rules.ENDED_KEEP_DAYS), now - timedelta(days=30)
+    offers = await session.execute(delete(Offer).where(or_(and_(Offer.status == "active", Offer.ends_at < keep),
+                                                           Offer.ends_at < review)))
+    videos = await session.execute(delete(OfferVideo).where(or_(and_(OfferVideo.status == "active", OfferVideo.ends_at < keep),
+                                                                OfferVideo.ends_at < review)))
+    banners = await session.execute(delete(OfferBanner).where(OfferBanner.ends_at < review))
     packs = await session.execute(delete(OfferPack).where(OfferPack.status == "pending",
                                                           OfferPack.created_at < now - timedelta(days=2)))
     await session.commit()
-    return offers.rowcount or 0, packs.rowcount or 0
+    return {"posters": offers.rowcount or 0, "videos": videos.rowcount or 0, "banners": banners.rowcount or 0,
+            "unpaid checkouts": packs.rowcount or 0}

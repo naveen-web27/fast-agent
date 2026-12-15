@@ -33,6 +33,13 @@ class ShopInput(Strict):
     maps_url: str | None = Field(default=None, max_length=500)
     order_url: str | None = Field(default=None, max_length=500)
     profile_id: UUID | None = None
+    # Admins only: the owner's Google email. The shop moves to that owner when they sign in with it.
+    owner_email: str | None = Field(default=None, max_length=254)
+
+    @field_validator("owner_email")
+    @classmethod
+    def valid_owner_email(cls, value: str | None) -> str | None:
+        return rules.owner_email(value)
 
     @field_validator("phone")
     @classmethod
@@ -100,6 +107,40 @@ class TodayStatusInput(Strict):
     status: Literal["live", "out_of_stock", "crowded", "ending_soon", "starts_at"]
     at: time | None = None
     in_minutes: int | None = Field(default=None, ge=rules.MIN_START_DELAY_MINUTES, le=rules.MAX_START_DELAY_MINUTES)
+
+
+class GrantPackInput(Strict):
+    """Admin gives a poster pack (fee collected offline). Empty values use the normal pack settings."""
+    amount_paise: int = Field(ge=0, le=10_000_000)
+    note: str = Field(default="", max_length=200)
+    slots: int | None = Field(default=None, ge=1, le=20)
+    video_slots: int | None = Field(default=None, ge=0, le=20)
+    days: int | None = Field(default=None, ge=1, le=365)
+
+
+class BannerInput(Strict):
+    pincode: str = Field(pattern=r"^[1-9][0-9]{5}$")
+    days: int = Field(default=7, ge=1, le=rules.MAX_BANNER_DAYS)
+    amount_paise: int = Field(default=0, ge=0, le=10_000_000)
+    note: str = Field(default="", max_length=200)
+    position: int = Field(default=0, ge=0, le=9)
+
+
+class VideoText(Strict):
+    title: str = Field(min_length=2, max_length=80)
+    description: str = Field(default="", max_length=300)
+    ends_on: date | None = None
+
+
+class VideoCreate(VideoText):
+    source_url: str = Field(min_length=8, max_length=500)
+    # Base64 / data URL JPEG cover (9:16). Required for Instagram reels; optional for YouTube.
+    cover: str | None = Field(default=None, max_length=210_000)
+
+    @field_validator("source_url")
+    @classmethod
+    def valid_video(cls, value: str) -> str:
+        return parse_video_link(value).url
 
 
 class RelaunchInput(Strict):
@@ -197,6 +238,32 @@ class OfferPage(BaseModel):
     page_size: int
 
 
+class SpotlightItem(OfferCard):
+    sponsored: bool
+
+
+class SpotlightOut(BaseModel):
+    results: list[SpotlightItem]
+
+
+class VideoCard(BaseModel):
+    id: UUID
+    title: str
+    description: str
+    source_url: str
+    platform: Literal["youtube", "instagram"]
+    cover_url: str
+    ends_at: datetime
+    shop: ShopBrief
+
+
+class VideoPage(BaseModel):
+    results: list[VideoCard]
+    total: int
+    page: int
+    page_size: int
+
+
 class MenuPageOut(BaseModel):
     id: UUID
     kind: Literal["image", "pdf"]
@@ -227,6 +294,7 @@ class ShopPage(BaseModel):
 class ShopDetail(PublicShop):
     offers: list[OfferCard]
     menu: list[MenuPageOut]
+    videos: list[VideoCard]
 
 
 class OfferDetail(OfferCard):
@@ -236,9 +304,30 @@ class OfferDetail(OfferCard):
 # ---------- owner output ----------
 
 
+class BannerOut(BaseModel):
+    id: UUID
+    pincode: str
+    starts_at: datetime
+    ends_at: datetime
+    position: int
+    amount_paise: int
+    note: str
+
+
+class OwnerVideo(VideoCard):
+    status: str
+    hidden_reason: str | None
+    live: bool
+    play_count: int
+    starts_at: datetime
+
+
 class PackOut(BaseModel):
     id: UUID
     kind: str
+    source: str
+    video_slots: int
+    note: str | None
     slots: int
     used: int
     days: int
@@ -257,6 +346,7 @@ class OwnerOffer(OfferCard):
     click_count: int
     boosted_until: datetime | None
     pack_id: UUID
+    banners: list[BannerOut]
 
 
 class OwnerShop(BaseModel):
@@ -276,6 +366,8 @@ class OwnerShop(BaseModel):
     profile_id: UUID | None
     status: str
     admin_note: str | None
+    owner_email: str | None
+    claimed: bool
     view_count: int
     call_count: int
     whatsapp_count: int
@@ -283,9 +375,11 @@ class OwnerShop(BaseModel):
     share_count: int
     ever_paid: bool
     free_slots: int
+    free_video_slots: int
     last_end_date: date | None
     packs: list[PackOut]
     offers: list[OwnerOffer]
+    videos: list[OwnerVideo]
     menu: list[MenuPageOut]
 
 
@@ -294,6 +388,7 @@ class Pricing(BaseModel):
     pack_amount_paise: int
     pack_posters: int
     pack_days: int
+    pack_videos: int
     boost_amount_paise: int
     boost_days: int
     default_days: int
@@ -310,6 +405,9 @@ class OwnerDashboard(BaseModel):
     shops: list[OwnerShop]
     pricing: Pricing
     member_phone: str | None
+    # Admins see shops across the platform (searchable) and the admin tools.
+    is_admin: bool
+    claimed: int
 
 
 # ---------- admin ----------
@@ -358,3 +456,4 @@ class AdminSummary(BaseModel):
     hidden_offers: int
     paid_packs_30d: int
     revenue_paise_30d: int
+    banner_revenue_paise_30d: int
