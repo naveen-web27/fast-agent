@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     offer_pack_posters: int = 1
     offer_pack_days: int = 30
     offer_pack_videos: int = 3
+    # First offers are free (per shop phone / owner account, one running at a time) so owners see results before paying.
+    offer_free_publishes: int = 3
+    offer_free_days: int = 15
+    offer_free_videos: int = 1
     # Big banner on the offers page: paid PIN-code banners first, then a fair daily rotation of nearby offers.
     offer_spotlight_size: int = 5
     razorpay_offer_boost_amount_paise: int = 4900

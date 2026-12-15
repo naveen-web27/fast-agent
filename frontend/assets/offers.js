@@ -47,7 +47,18 @@
       perPack: '1 offer · 3 images · {d} days', createShop: 'Add your shop', addShop: '+ Another shop', editShop: 'Edit shop details',
       buyPack: 'Pay ₹{p} · 1 offer', renew: 'Renew — ₹{p}', addOffer: '+ New offer poster', viewPublic: 'Public page',
       shareShop: 'Share shop', slotsFree: '{f}/{t} slots free', planUntil: 'Plan till {d}', noPlan: 'No active plan',
-      planExpired: 'Your plan has ended. Create a new offer — you pay ₹{p} only when you publish.', payAtPublish: 'Fill everything first — you pay ₹{p} only when you tap Publish.', howTitle: 'How it works', how1: '🏪 Add your shop — free', how2: '🎨 Upload or make your poster', how3: '👀 Check it, pay ₹{p} & it goes live', reviewTitle: '👀 Check your offer', reviewHelp: 'This is how people will see it. Swipe the images.', reviewImages: '🖼️ {n} image(s)', reviewTill: '⏳ Runs till {d}', reviewCoupon: '🏷️ Coupon {c}', reviewOrder: '🛒 Online order link added', reviewVideo: '▶ Video link added', payIncludes: '1 offer · up to 3 images · {v} offer videos · {d} days', payPublish: '💳 Pay ₹{p} & publish', publishNow: '✅ Publish now', giveAndPublish: '🎁 Give pack & publish', backToEdit: '← Edit', discardDraft: 'Discard', payNote: 'Secure payment by Razorpay — UPI, cards or net banking. Your offer goes live right after payment.', payOffline: 'Online payment is not available yet. Message RightConnect on WhatsApp and we will activate your offer.', paidLive: '🎉 Payment received — your offer is live!', liveNow: '🎉 Your offer is live!', draftSaved: 'Your offer is saved on this phone. Finish it from your shop page.', draftNote: '📝 Your offer “{t}” is saved and ready.', draftPaidNote: '✅ Payment received — your saved offer “{t}” is ready to publish.', draftResume: 'Continue', confirmDiscard: 'Discard this saved offer?', hiddenShop: 'This shop is hidden by RightConnect: ',
+      planExpired: 'Your plan has ended. Create a new offer — you pay ₹{p} only when you publish.', payAtPublish: 'Fill everything first — you pay ₹{p} only when you tap Publish.', howTitle: 'How it works', how1: '🏪 Add your shop — free', how2: '🎨 Upload or make your poster', how3: '👀 Check it & publish — first {n} offers free, then ₹{p}', reviewTitle: '👀 Check your offer', reviewHelp: 'This is how people will see it. Swipe the images.', reviewImages: '🖼️ {n} image(s)', reviewTill: '⏳ Runs till {d}', reviewCoupon: '🏷️ Coupon {c}', reviewOrder: '🛒 Online order link added', reviewVideo: '▶ Video link added', payIncludes: '1 offer · up to 3 images · {v} offer videos · {d} days', payPublish: '💳 Pay ₹{p} & publish', publishNow: '✅ Publish now', giveAndPublish: '🎁 Give pack & publish', backToEdit: '← Edit', discardDraft: 'Discard', payNote: 'Secure payment by Razorpay — UPI, cards or net banking. Your offer goes live right after payment.', payOffline: 'Online payment is not available yet. Call or WhatsApp us on 63825 95243 and we will activate your offer.', paidLive: '🎉 Payment received — your offer is live!', liveNow: '🎉 Your offer is live!', draftSaved: 'Your offer is saved on this phone. Finish it from your shop page.', draftNote: '📝 Your offer “{t}” is saved and ready.', draftPaidNote: '✅ Payment received — your saved offer “{t}” is ready to publish.', draftResume: 'Continue', confirmDiscard: 'Discard this saved offer?', hiddenShop: 'This shop is hidden by RightConnect: ',
+      perkFree: '🎁 First {n} offers free — see your results, then pay', firstFree: 'First {n} offers free',
+      freeLeft: '🎁 Your first {n} offers are free — {l} left. Each free offer runs up to {d} days. No payment needed.',
+      freeRunning: '🎁 Your free offer is running. The next free one ({l} left) can start when it ends — or pay ₹{p} to add one now.',
+      publishFree: '🎁 Publish free (offer {i} of {n})', freeIncludes: '1 offer · up to 3 images · {v} offer video · up to {d} days',
+      freeNote: 'No payment needed. After your {n} free offers it is ₹{p} per offer for {pd} days.', liveFree: '🎉 Your free offer is live!',
+      freeGone: 'Your free offer is not available now — you can pay to publish.',
+      proofTitle: '📊 Your results so far', proofText: 'This is what your free offers brought you. Only you can see these numbers.',
+      proofCalls: 'Calls & WhatsApp', proofCta: '💳 Continue for ₹{p} · {d} days', proofFreeCta: '🎁 Post your next free offer',
+      proofHelp: 'Happy with the results? Keep your shop on top for ₹{p} per offer.',
+      contactUs: 'Contact us', contactTitle: '🙋 Need help?', contactText: 'Call or WhatsApp us — we can make your poster and set up your offer for you.',
+      contactCall: '📞 63825 95243', contactWa: '💬 WhatsApp us', contactPay: 'Payment problem? Call or WhatsApp 63825 95243.',
       statViews: 'Views', statLikes: 'Likes', statShares: 'Shares', statCalls: 'Calls', statWa: 'WhatsApp', statMaps: 'Directions', statClicks: 'Clicks', statShopViews: 'Shop views',
       yourOffers: 'Your offers', live: 'Live', hidden: 'Hidden', edit: 'Edit', remove: 'Delete', boost: '🚀 Boost ₹{p}',
       runAgain: 'Run again', boostedUntil: 'Featured till {d}', confirmDelete: 'Delete this offer? The poster disappears at once.',
@@ -60,7 +71,7 @@
       offerTitle: 'Offer title', discountLabel: 'Discount (e.g. 50% OFF, Only ₹99)', details: 'Details', couponCode: 'Coupon code (for online orders, optional)',
       videoUrl: 'YouTube Shorts / Instagram Reel link (optional)', festival: 'Festival offer (optional)', none: '— None —',
       endsOnLabel: 'End date', endsHelp: 'Leave empty for {x} days. Latest {d}.', poster: 'Offer poster',
-      noPosterTitle: 'No poster? Make one in a minute', makeHere: '🎨 Make a poster here', makeAi: '🤖 Make with ChatGPT / Gemini', posterMakerBtn: '🎨 Poster maker', makerTitle: 'Poster maker', makerHelp: 'Pick a colour and an icon (or your product photo). The poster updates as you type the offer title, discount and details.', makerTheme: 'Colour', makerIcon: 'Icon', makerPhoto: 'Product photo (optional — replaces the icon)', makerPhone: 'Show phone number', useThisPoster: '✅ Use this poster', downloadPoster: '⬇ Download', posterAdded: 'Poster added ✓ You can add 2 more images.', aiTitle: 'Make a poster with ChatGPT or Gemini', aiHelp: 'Free to use with a Google or ChatGPT account. AI posters look great, but check the spelling of prices and your phone number.', aiStyle: 'Style', aiLanguage: 'Text on poster', copyPrompt: '📋 Copy prompt', openChatgpt: 'Open ChatGPT ↗', openGemini: 'Open Gemini ↗', promptCopied: 'Prompt copied ✓ Paste it in the chat (long-press → Paste).', step1: 'Copy the prompt', step2: 'Open ChatGPT or Gemini and sign in', step3: 'Paste the prompt and send', step4: 'Open the image and tap Download', step5: 'Come back here and tap “Choose poster”', aiTip: 'Tip: if a word or price is wrong, reply “Fix the spelling: …” in the same chat.', makerTextTitle: 'Offer title', makerTextDiscount: 'Big text (e.g. 50% OFF, Buy 1 Get 1)', makerTextDetails: 'Details', makerTextCoupon: 'Coupon code', makerTextEnds: 'Valid till', specialOffer: 'SPECIAL OFFER', yourOffer: 'Your offer title', posterHelp: 'Choose up to 3 images — people swipe through them. Each is fitted to 4:5 automatically.', turnOff: '⏸ Turn off', turnOn: '▶ Turn on', offLabel: 'Turned off', offHelp: 'Hidden from visitors. The end date keeps running.', addImage: '+ Add image', imagesLabel: 'Images ({n}/3)', removeImage: 'Delete image', confirmImage: 'Delete this image?', swipePhotos: '← Swipe for more photos →', uploadingImages: 'Uploading images…', extraImageFailed: 'Offer published, but an extra image could not be added — use ＋ on the offer to try again.', choosePoster: '📷 Choose poster',
+      navPoster: 'Create poster', posterKicker: '✨ Free poster maker', posterHeadline: 'Make an eye-catching offer poster in 1 minute', posterSub: 'Type your offer, pick a style and download — free. Or let ChatGPT or Gemini design it for you.', posterPerk1: '🎨 6 festive styles', posterPerk2: '📱 Ready for WhatsApp status & printing', posterPerk3: '🤖 Ready-made ChatGPT / Gemini prompt', yourShop: 'Your shop', shopNameLabel: 'Shop name', shopPhoneLabel: 'Phone / WhatsApp', shopAreaLabel: 'Area / town', shopCatLabel: 'Shop type', yourShopName: 'Your shop name', publishThis: '📣 Publish this offer', posterCtaTitle: 'Show this offer to people near you', posterCtaText: 'Put your poster on Namma Ooru Offers — customers in your area see it, like it and call you. ₹{p} for {d} days.', signInDownload: 'Sign in with Google to download your poster — it is free. Your design is kept.', posterReadyOne: 'Your poster is ready — finish the offer details and publish.', posterReadyMany: 'Your poster is ready — tap “+ New offer poster” on the shop you want.', posterNeedShop: 'Add your shop first — your poster is kept and opens right after.', noPosterTitle: 'No poster? Make one in a minute', makeHere: '🎨 Make a poster here', makeAi: '🤖 Make with ChatGPT / Gemini', posterMakerBtn: '🎨 Poster maker', makerTitle: 'Poster maker', makerHelp: 'Pick a colour and an icon (or your product photo). The poster updates as you type the offer title, discount and details.', makerTheme: 'Colour', makerIcon: 'Icon', makerPhoto: 'Product photo (optional — replaces the icon)', makerPhone: 'Show phone number', useThisPoster: '✅ Use this poster', downloadPoster: '⬇ Download', posterAdded: 'Poster added ✓ You can add 2 more images.', aiTitle: 'Make a poster with ChatGPT or Gemini', aiHelp: 'Free to use with a Google or ChatGPT account. AI posters look great, but check the spelling of prices and your phone number.', aiStyle: 'Style', aiLanguage: 'Text on poster', copyPrompt: '📋 Copy prompt', openChatgpt: 'Open ChatGPT ↗', openGemini: 'Open Gemini ↗', promptCopied: 'Prompt copied ✓ Paste it in the chat (long-press → Paste).', step1: 'Copy the prompt', step2: 'Open ChatGPT or Gemini and sign in', step3: 'Paste the prompt and send', step4: 'Open the image and tap Download', step5: 'Come back here and tap “Choose poster”', aiTip: 'Tip: if a word or price is wrong, reply “Fix the spelling: …” in the same chat.', makerTextTitle: 'Offer title', makerTextDiscount: 'Big text (e.g. 50% OFF, Buy 1 Get 1)', makerTextDetails: 'Details', makerTextCoupon: 'Coupon code', makerTextEnds: 'Valid till', specialOffer: 'SPECIAL OFFER', yourOffer: 'Your offer title', posterHelp: 'Choose up to 3 images — people swipe through them. Each is fitted to 4:5 automatically.', turnOff: '⏸ Turn off', turnOn: '▶ Turn on', offLabel: 'Turned off', offHelp: 'Hidden from visitors. The end date keeps running.', addImage: '+ Add image', imagesLabel: 'Images ({n}/3)', removeImage: 'Delete image', confirmImage: 'Delete this image?', swipePhotos: '← Swipe for more photos →', uploadingImages: 'Uploading images…', extraImageFailed: 'Offer published, but an extra image could not be added — use ＋ on the offer to try again.', choosePoster: '📷 Choose poster',
       publish: 'Publish', publishing: 'Publishing…', saving: 'Saving…', newOffer: 'New offer', editOffer: 'Edit offer',
       payOpening: 'Opening payment…', payVerifying: 'Checking payment…', paid: 'Payment received ✓ You can post your posters now!',
       boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
@@ -153,6 +164,12 @@
     document.body.append(node);
     setTimeout(() => node.remove(), 3200);
   }
+  const CONTACT_TEL = 'tel:+916382595243';
+  const CONTACT_WA = `https://wa.me/916382595243?text=${encodeURIComponent('Hi, I need help with Namma Ooru Offers')}`;
+  const contactLinksHtml = () => `<a class="pill-btn small" href="${CONTACT_TEL}">${esc(t('contactCall'))}</a>
+    <a class="pill-btn small wa" href="${CONTACT_WA}" target="_blank" rel="noopener">${esc(t('contactWa'))}</a>`;
+  // A new offer with no paid slot can still go out free (first few offers, one at a time).
+  const freeReady = (shop) => !state.dashboard?.is_admin && shop.free_slots <= 0 && shop.free_left > 0 && !shop.free_running;
   function errorText(problem) { return (problem && problem.message) || t('error'); }
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -230,6 +247,7 @@
     if (session) { await loadVotes(state.offers.map((offer) => offer.id)); renderMemberBanner(); }
     refreshVoteButtons();
     if (state.view === 'business') renderBusiness();
+    if (state.view === 'poster') prefillPosterShop();
   }
   async function initAuth() {
     try {
@@ -277,7 +295,7 @@
   function showView(view, { push = true, params = {} } = {}) {
     const changed = state.view !== view;
     state.view = view;
-    ['offers', 'videos', 'shops', 'shop', 'business'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
+    ['offers', 'poster', 'videos', 'shops', 'shop', 'business'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
     $$('.switcher [data-view]').forEach((button) => {
       const current = button.dataset.view === view || (view === 'shop' && button.dataset.view === 'shops');
       if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
@@ -287,6 +305,7 @@
     else if (view === 'videos') { if (!state.videos.length) loadVideos(true); }
     else if (view === 'shops') { if (!state.shops.length) loadShops(true); }
     else if (view === 'business') renderBusiness();
+    else if (view === 'poster') renderPosterTab();
     if (changed) window.scrollTo(0, 0);
   }
   async function route() {
@@ -294,7 +313,7 @@
     closeViewer(false);
     if (params.get('shop')) { showView('shop', { push: false }); await openShop(params.get('shop'), false); return; }
     const view = params.get('view');
-    showView(['videos', 'shops', 'business'].includes(view) ? view : 'offers', { push: false });
+    showView(['poster', 'videos', 'shops', 'business'].includes(view) ? view : 'offers', { push: false });
     if (params.get('o')) openOfferBySlug(params.get('o'));
   }
   // ---------- feed ----------
@@ -724,7 +743,7 @@
     const { list, offer } = state.viewer;
     const index = list.findIndex((item) => item.id === offer.id);
     state.viewer.offer = list[(index + step + list.length) % list.length];
-    setUrl({ o: state.viewer.offer.slug, view: ['videos', 'shops', 'business'].includes(state.view) ? state.view : null, shop: state.view === 'shop' ? state.shop?.slug : null }, true);
+    setUrl({ o: state.viewer.offer.slug, view: ['poster', 'videos', 'shops', 'business'].includes(state.view) ? state.view : null, shop: state.view === 'shop' ? state.shop?.slug : null }, true);
     track('click', [state.viewer.offer.id]);
     renderViewer();
   }
@@ -851,10 +870,11 @@
   }
   function pitchHtml(config) {
     return `<div class="biz-hero"><div><h2>${esc(t('bizTitle'))}</h2><p style="color:#e4e0fa">${esc(t('bizText'))}</p>
-        <ul class="perks"><li>${esc(t('perk1', { n: config.pack_posters }))}</li><li>${esc(t('perk2', { d: config.pack_days, x: config.default_days, m: config.max_days }))}</li>
+        <ul class="perks"><li>${esc(t('perkFree', { n: config.free_publishes }))}</li><li>${esc(t('perk1', { n: config.pack_posters }))}</li><li>${esc(t('perk2', { d: config.pack_days, x: config.default_days, m: config.max_days }))}</li>
         <li>${esc(t('perk3'))}</li><li>${esc(t('perk4'))}</li><li>${esc(t('perk5', { b: rupees(config.boost_amount_paise), bd: config.boost_days }))}</li></ul>
-        <ol class="how-steps" aria-label="${esc(t('howTitle'))}"><li>${esc(t('how1'))}</li><li>${esc(t('how2'))}</li><li>${esc(t('how3', { p: rupees(config.pack_amount_paise) }))}</li></ol></div>
-      <div class="price-tag"><strong>₹${rupees(config.pack_amount_paise)}</strong><span>${esc(t('perPack', { n: config.pack_posters, d: config.pack_days }))}</span></div></div>`;
+        <ol class="how-steps" aria-label="${esc(t('howTitle'))}"><li>${esc(t('how1'))}</li><li>${esc(t('how2'))}</li><li>${esc(t('how3', { n: config.free_publishes, p: rupees(config.pack_amount_paise) }))}</li></ol></div>
+      <div class="price-tag"><strong>₹${rupees(config.pack_amount_paise)}</strong><span>${esc(t('perPack', { n: config.pack_posters, d: config.pack_days }))}</span>
+        ${config.free_publishes ? `<em class="free-tag">🎁 ${esc(t('firstFree', { n: config.free_publishes }))}</em>` : ''}</div></div>`;
   }
   async function renderBusiness() {
     const root = $('#view-business');
@@ -881,7 +901,9 @@
         <button class="pill-btn" type="submit">🔍</button><button class="pill-btn glow" type="button" data-new-shop>${esc(t('adminAdd'))}</button></form></section>` : pitchHtml(config)}
       ${shops.map(shopPanelHtml).join('')}
       <div class="panel" style="text-align:center"><button class="pill-btn glow" type="button" data-new-shop>${esc(shops.length ? t('addShop') : t('createShop'))}</button>
-      <p style="margin:10px 0 0;font-size:13px">${esc(state.session.user.email || '')}</p></div></div>`;
+      <p style="margin:10px 0 0;font-size:13px">${esc(state.session.user.email || '')}</p></div>
+      ${isAdmin ? '' : `<div class="panel help-panel"><div><h3>${esc(t('contactTitle'))}</h3><p>${esc(t('contactText'))}</p></div><div class="actions">${contactLinksHtml()}</div></div>`}</div>`;
+    handlePendingPoster();
   }
   function shopPanelHtml(shop) {
     const config = state.config;
@@ -891,6 +913,25 @@
     const until = plans.reduce((latest, pack) => (!latest || pack.expires_at > latest ? pack.expires_at : latest), null);
     const sum = (key) => shop.offers.reduce((total, offer) => total + (offer[key] || 0), 0);
     const price = rupees(config.pack_amount_paise);
+    const isAdmin = Boolean(state.dashboard?.is_admin);
+    const paidPlan = plans.some((pack) => pack.source !== 'free');
+    const freeNow = freeReady(shop);
+    const views = shop.view_count + sum('view_count');
+    const proof = !isAdmin && shop.free_used > 0 && !paidPlan && shop.status === 'active' ? `<div class="proof">
+        <h3>${esc(t('proofTitle'))}</h3><p>${esc(t('proofText'))}</p>
+        <div class="proof-nums"><div><strong>${views}</strong><span>${esc(t('statViews'))}</span></div>
+          <div><strong>${shop.call_count + shop.whatsapp_count}</strong><span>${esc(t('proofCalls'))}</span></div>
+          <div><strong>${sum('like_count')}</strong><span>${esc(t('statLikes'))}</span></div>
+          <div><strong>${shop.share_count + sum('share_count')}</strong><span>${esc(t('statShares'))}</span></div></div>
+        <p>${esc(t('proofHelp', { p: price }))}</p>
+        <div class="actions">${freeNow ? `<button class="pill-btn small" type="button" data-new-offer="${esc(shop.id)}">${esc(t('proofFreeCta'))}</button>` : ''}
+          <button class="pill-btn glow" type="button" data-new-offer="${esc(shop.id)}" data-pay-next>${esc(t('proofCta', { p: price, d: config.pack_days }))}</button></div></div>` : '';
+    let slotNote = '';
+    if (shop.status === 'active' && shop.free_slots === 0 && !isAdmin) {
+      if (freeNow) slotNote = t('freeLeft', { n: config.free_publishes, l: shop.free_left, d: config.free_days });
+      else if (shop.free_running && shop.free_left > 0) slotNote = t('freeRunning', { l: shop.free_left, p: price });
+      else slotNote = t('payAtPublish', { p: price });
+    }
     const slotBar = totalSlots ? `<div class="slot-bar" aria-label="${esc(t('slotsFree', { f: shop.free_slots, t: totalSlots }))}">${Array.from({ length: totalSlots }, (_, i) => `<i class="${i < totalSlots - shop.free_slots ? 'used' : ''}"></i>`).join('')}</div>` : '';
     return `<section class="panel" data-shop-panel="${esc(shop.id)}">
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
@@ -918,10 +959,11 @@
           ${shop.status === 'active' ? `<button class="pill-btn glow" type="button" data-new-offer="${esc(shop.id)}">${esc(t('addOffer'))}</button>` : ''}
         </div>
       </div>
-      ${shop.status === 'active' && shop.free_slots === 0 && !state.dashboard?.is_admin ? `<p class="nums" style="margin:6px 0 0;text-align:right">${esc(t('payAtPublish', { p: price }))}</p>` : ''}
+      ${slotNote ? `<p class="${freeNow ? 'free-note' : 'nums'}" style="margin:6px 0 0;text-align:right">${esc(slotNote)}</p>` : ''}
       ${draftNoteHtml(shop)}
-      ${!until && shop.ever_paid ? `<p class="locked-note" style="margin-top:12px">${esc(t('planExpired', { p: price }))}</p>` : ''}
-      ${!config.available && shop.free_slots === 0 && !state.dashboard?.is_admin ? `<p class="locked-note" style="margin-top:12px">${esc(t('payUnavailable'))}</p>` : ''}
+      ${proof}
+      ${!until && shop.ever_paid && !freeNow && !proof ? `<p class="locked-note" style="margin-top:12px">${esc(t('planExpired', { p: price }))}</p>` : ''}
+      ${!config.available && shop.free_slots === 0 && !isAdmin && !freeNow ? `<p class="locked-note" style="margin-top:12px">${esc(t('payUnavailable'))} ${esc(t('contactPay'))}</p>` : ''}
       ${shop.offers.length ? `<h3 style="margin:22px 0 0">${esc(t('yourOffers'))}</h3><div class="owner-offers">${shop.offers.map((offer) => ownerOfferHtml(shop, offer)).join('')}</div>` : ''}
       ${videoSectionHtml(shop, Boolean(until))}
       <h3 style="margin:22px 0 4px">📋 ${esc(t('menuTitle'))}</h3>
@@ -1099,6 +1141,7 @@
     const config = state.config;
     // Without a plan yet, the new pack (bought at publish) allows up to max_days from today.
     let maxDay = shop.last_end_date || isoDay(new Date(Date.now() + config.max_days * 86_400_000));
+    if (!offer && !state.payNext && freeReady(shop)) maxDay = isoDay(new Date(Date.now() + Math.min(config.free_days, config.max_days) * 86_400_000));
     if (offer) {
       const pack = shop.packs.find((item) => item.id === offer.pack_id);
       const limit = Math.min(new Date(offer.starts_at).getTime() + config.max_days * 86_400_000, pack?.expires_at ? new Date(pack.expires_at).getTime() : Infinity);
@@ -1137,6 +1180,16 @@
     let images = null;
     let prepared = [];
     const errorBox = $('.error', form);
+    const pending = !offer ? state.pendingPoster : null;
+    if (pending) {
+      state.pendingPoster = null;
+      prepared = [pending.made];
+      images = pending.made;
+      $('#poster-drop', form).insertAdjacentHTML('afterbegin', `<img src="${images.poster}" alt="">`);
+      const fill = (name, value) => { if (value && !form[name].value) form[name].value = value; };
+      fill('title', pending.title); fill('discount_label', pending.discount); fill('details', pending.details); fill('coupon_code', pending.coupon);
+      if (pending.endsOn && form.ends_on.max && pending.endsOn <= form.ends_on.max) form.ends_on.value = pending.endsOn;
+    }
     if (!offer) {
       const slot = $('.maker-slot', form);
       const maker = wirePosterMaker(slot, shop, {
@@ -1283,10 +1336,15 @@
   const AI_STYLES = { photo: 'realistic product photography', illustration: 'bright illustrated poster art', minimal: 'clean minimal modern design' };
   const AI_LANGS = { en: 'English', ta: 'Tamil', both: 'Tamil and English' };
 
-  function posterMakerHtml(withText) {
+  function posterMakerHtml(withText, extra = {}) {
     const textField = (name, label, attrs = '') => `<div class="field"><label>${esc(t(label))}<input name="mk_${name}" ${attrs}></label></div>`;
+    const shopFields = extra.shopFields ? `<fieldset class="maker-shop"><legend>🏪 ${esc(t('yourShop'))}</legend>
+        <div class="row2">${textField('shop', 'shopNameLabel', 'maxlength="60" autocomplete="organization"')}
+          <div class="field"><label>${esc(t('shopCatLabel'))}<select name="mk_cat">${CATEGORIES.map((key) => `<option value="${key}">${esc(t(`cat_${key}`))}</option>`).join('')}</select></label></div></div>
+        <div class="row2">${textField('phone', 'shopPhoneLabel', 'type="tel" inputmode="tel" maxlength="14"')}${textField('area', 'shopAreaLabel', 'maxlength="60"')}</div></fieldset>` : '';
     return `<div class="maker">
       <div class="maker-tabs" role="tablist"><button type="button" data-tab="make" aria-pressed="true">${esc(t('makeHere'))}</button><button type="button" data-tab="ai" aria-pressed="false">${esc(t('makeAi'))}</button></div>
+      ${shopFields}
       ${withText ? `<div class="maker-text">${textField('discount', 'makerTextDiscount', 'maxlength="24" placeholder="50% OFF"')}${textField('title', 'makerTextTitle', 'maxlength="80"')}
         ${textField('details', 'makerTextDetails', 'maxlength="160"')}<div class="row2">${textField('coupon', 'makerTextCoupon', 'maxlength="24"')}${textField('ends', 'makerTextEnds', 'type="date"')}</div></div>` : ''}
       <div class="maker-pane" data-pane="make">
@@ -1299,6 +1357,7 @@
             <div class="field"><label>${esc(t('makerPhoto'))}<input type="file" accept="image/*" data-maker-photo></label></div>
             <label class="check"><input type="checkbox" data-maker-phone checked> ${esc(t('makerPhone'))}</label>
             <div class="actions">${withText ? '' : `<button type="button" class="pill-btn glow" data-maker-use>${esc(t('useThisPoster'))}</button>`}
+              ${extra.publish ? `<button type="button" class="pill-btn glow" data-maker-publish>${esc(t('publishThis'))}</button>` : ''}
               <button type="button" class="pill-btn" data-maker-download>${esc(t('downloadPoster'))}</button></div>
           </div>
         </div>
@@ -1482,9 +1541,37 @@
     return lines.filter(Boolean).join('\n');
   }
 
-  function wirePosterMaker(root, shop, { readText = null, onUse = null } = {}) {
+  function wirePosterMaker(root, shop, { readText = null, onUse = null, onPublish = null, requireLogin = false, persistKey = null } = {}) {
     const canvas = $('.maker-canvas', root);
-    let theme = 'festive', icon = POSTER_ICONS[0], photo = null, fontsReady = false;
+    let theme = 'festive', icon = POSTER_ICONS[0], photo = null, photoData = null, fontsReady = false;
+    // Keeps the design (text, style, photo) across a Google sign-in redirect.
+    const persist = () => {
+      if (!persistKey) return;
+      const fields = {};
+      $$('[name^="mk_"]', root).forEach((input) => { fields[input.name] = input.value; });
+      const data = { fields, theme, icon, photoData, phone: $('[data-maker-phone]', root).checked, style: $('[data-ai-style]', root).value, lang: $('[data-ai-lang]', root).value };
+      try { sessionStorage.setItem(persistKey, JSON.stringify(data)); } catch (_) {
+        try { sessionStorage.setItem(persistKey, JSON.stringify({ ...data, photoData: null })); } catch (__) { /* Not saved. */ }
+      }
+    };
+    const restore = async () => {
+      let data = null;
+      try { data = JSON.parse(sessionStorage.getItem(persistKey) || 'null'); } catch (_) { data = null; }
+      if (!data) return false;
+      Object.entries(data.fields || {}).forEach(([name, value]) => { const input = root.querySelector(`[name="${CSS.escape(name)}"]`); if (input) input.value = value; });
+      if (POSTER_THEMES[data.theme]) theme = data.theme;
+      if (POSTER_ICONS.includes(data.icon)) icon = data.icon;
+      $$('[data-theme]', root).forEach((item) => item.classList.toggle('on', item.dataset.theme === theme));
+      $$('[data-icon]', root).forEach((item) => item.classList.toggle('on', item.dataset.icon === icon));
+      $('[data-maker-phone]', root).checked = data.phone !== false;
+      if (data.style) $('[data-ai-style]', root).value = data.style;
+      if (data.lang) $('[data-ai-lang]', root).value = data.lang;
+      if (data.photoData) {
+        photoData = data.photoData;
+        photo = await new Promise((resolve) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => resolve(null); img.src = data.photoData; });
+      }
+      return true;
+    };
     const redraw = debounce(async () => {
       if (!fontsReady) {
         try { await Promise.all([document.fonts.load('900 80px Outfit'), document.fonts.load('600 38px Outfit')]); } catch (_) { /* Fallback font is fine. */ }
@@ -1493,6 +1580,7 @@
       const values = makerValues(root, shop, readText);
       drawPoster(canvas, values, POSTER_THEMES[theme], icon, photo, $('[data-maker-phone]', root).checked);
       $('[data-ai-prompt]', root).value = aiPrompt(values, POSTER_THEMES[theme], $('[data-ai-style]', root).value, $('[data-ai-lang]', root).value);
+      persist();
     }, 120);
     const show = (tab) => {
       $$('.maker-tabs button', root).forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.tab === tab)));
@@ -1513,11 +1601,16 @@
     $('[data-maker-photo]', root).addEventListener('change', async (event) => {
       const file = event.target.files[0];
       photo = file ? await loadImage(file).catch(() => null) : null;
+      // A small copy is kept so the photo survives a sign-in redirect.
+      photoData = null;
+      if (photo && persistKey) {
+        try { photoData = (await encode(scaledCanvas(photo, 900), 'image/jpeg', 400_000).then(dataUrl)); } catch (_) { photoData = null; }
+      }
       redraw();
     });
     $('[data-maker-phone]', root).addEventListener('change', redraw);
     $$('[data-ai-style], [data-ai-lang]', root).forEach((select) => select.addEventListener('change', redraw));
-    $$('input[name^="mk_"]', root).forEach((input) => input.addEventListener('input', redraw));
+    $$('[name^="mk_"]', root).forEach((input) => { input.addEventListener('input', redraw); input.addEventListener('change', redraw); });
     const blob = () => new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     $('[data-maker-use]', root)?.addEventListener('click', async (event) => {
       const button = event.currentTarget;
@@ -1526,7 +1619,15 @@
       try { await onUse(canvas); } catch (problem) { toast(errorText(problem), true); }
       button.disabled = false;
     });
+    $('[data-maker-publish]', root)?.addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      if (!state.session) { persist(); askLogin('signInOwner'); return; }
+      button.disabled = true;
+      try { await onPublish?.(canvas, makerValues(root, shop, readText)); } catch (problem) { toast(errorText(problem), true); }
+      button.disabled = false;
+    });
     $('[data-maker-download]', root).addEventListener('click', async () => {
+      if (requireLogin && !state.session) { persist(); askLogin('signInDownload'); return; }
       const made = await blob();
       if (!made) return;
       const link = document.createElement('a');
@@ -1546,8 +1647,76 @@
     $('[data-ai-copy]', root).addEventListener('click', copy);
     // Opening ChatGPT / Gemini copies the prompt first, so the owner only has to paste.
     $$('[data-ai-open]', root).forEach((link) => link.addEventListener('click', copy));
-    redraw();
-    return { show, redraw };
+    if (persistKey) restore().then((restored) => { redraw(); return restored; }); else redraw();
+    return { show, redraw, restore };
+  }
+
+  const POSTER_DRAFT_KEY = 'oor-offers-poster-maker';
+  function renderPosterTab() {
+    const root = $('#view-poster');
+    if (root.dataset.ready) return;
+    root.dataset.ready = '1';
+    const config = state.config;
+    const price = config ? rupees(config.pack_amount_paise) : 99;
+    root.innerHTML = `<section class="poster-hero">
+        <span class="kicker-gold">${esc(t('posterKicker'))}</span>
+        <h1>${esc(t('posterHeadline'))}</h1>
+        <p>${esc(t('posterSub'))}</p>
+        <ul class="poster-perks"><li>${esc(t('posterPerk1'))}</li><li>${esc(t('posterPerk2'))}</li><li>${esc(t('posterPerk3'))}</li></ul>
+      </section>
+      <div class="poster-studio">${posterMakerHtml(true, { shopFields: true, publish: true })}</div>
+      <section class="poster-cta"><div><h2>📣 ${esc(t('posterCtaTitle'))}</h2><p>${esc(t('posterCtaText', { p: price, d: config?.pack_days || 30 }))}</p></div>
+        <button type="button" class="pill-btn glow" data-cta-publish>${esc(t('publishThis'))}</button></section>`;
+    const field = (name) => root.querySelector(`[name="mk_${name}"]`);
+    // A live view of the typed shop details, used by the poster and the AI prompt.
+    const shop = {
+      get name() { return field('shop').value.trim() || t('yourShopName'); },
+      get area() { return field('area').value.trim(); },
+      district: '',
+      get phone() { return field('phone').value.replace(/[^\d+]/g, ''); },
+      whatsapp: '',
+      get category() { return field('cat').value; },
+      get slug() { return (field('shop').value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'offer'); },
+    };
+    const maker = wirePosterMaker(root, shop, {
+      requireLogin: true,
+      persistKey: POSTER_DRAFT_KEY,
+      onPublish: async (canvas, values) => {
+        state.pendingPoster = { made: await preparePosterImage(canvas), title: values.title, discount: values.discount, details: values.details,
+          coupon: values.coupon, endsOn: field('ends').value };
+        state.pendingPosterToasted = false;
+        showView('business');
+      },
+    });
+    $('[data-cta-publish]', root).addEventListener('click', () => $('[data-maker-publish]', root).click());
+    if (!config) loadConfig().then((loaded) => { $('.poster-cta p', root).textContent = t('posterCtaText', { p: rupees(loaded.pack_amount_paise), d: loaded.pack_days }); }).catch(() => {});
+    root.posterMaker = maker;
+    prefillPosterShop();
+  }
+  // Signed-in owners: fill empty shop fields from their shop (never overwrites what they typed).
+  async function prefillPosterShop() {
+    const root = $('#view-poster');
+    if (!state.session || !root.dataset.ready || root.querySelector('[name="mk_shop"]').value) return;
+    if (!state.dashboard) {
+      try { state.dashboard = await api('/offers/owner', { auth: true }); } catch (_) { return; }
+    }
+    const own = state.dashboard.is_admin ? null : state.dashboard.shops.find((item) => item.status === 'active');
+    const field = (name) => root.querySelector(`[name="mk_${name}"]`);
+    if (!own || field('shop').value) return;
+    field('shop').value = own.name;
+    if (!field('area').value) field('area').value = own.area || own.district || '';
+    if (!field('phone').value) field('phone').value = own.whatsapp || own.phone || '';
+    field('cat').value = own.category;
+    root.posterMaker?.redraw();
+  }
+  // After "Publish this offer": open the new-offer form with the poster (one shop), or guide the owner.
+  function handlePendingPoster() {
+    if (!state.pendingPoster || !state.dashboard || $('.scrim')) return;
+    const shops = state.dashboard.shops.filter((shop) => shop.status === 'active');
+    if (!state.dashboard.is_admin && shops.length === 1) { offerForm(shops[0]); toast(t('posterReadyOne')); return; }
+    if (state.pendingPosterToasted) return;
+    state.pendingPosterToasted = true;
+    toast(shops.length ? t('posterReadyMany') : t('posterNeedShop'));
   }
 
   function posterMakerSheet(shop) {
@@ -1754,16 +1923,18 @@
     const offer = previewOffer(shop, draft);
     const price = rupees(config.pack_amount_paise);
     const hasSlot = () => (ownerShop(shop.id) || shop).free_slots > 0;
+    let free = !hasSlot() && !state.payNext && freeReady(ownerShop(shop.id) || shop);
     $('.review', host)?.remove();
     const box = document.createElement('div');
     box.className = 'review';
     const primary = () => {
       if (hasSlot()) return `<button class="pill-btn glow" type="button" data-review-go>${esc(t('publishNow'))}</button>`;
+      if (free) return `<button class="pill-btn glow free-btn" type="button" data-review-go>${esc(t('publishFree', { i: (ownerShop(shop.id) || shop).free_used + 1, n: config.free_publishes }))}</button>`;
       if (isAdmin) return `<label class="review-amount">₹ <input type="number" min="0" step="1" value="${price}" data-review-amount aria-label="${esc(t('grantAmount'))}"></label>
         <button class="pill-btn glow" type="button" data-review-go>${esc(t('giveAndPublish'))}</button>`;
       return `<button class="pill-btn glow pay-btn" type="button" data-review-go ${config.available ? '' : 'disabled'}>${esc(t('payPublish', { p: price }))}</button>`;
     };
-    box.innerHTML = `<h2>${esc(t('reviewTitle'))}</h2><p>${esc(t('reviewHelp'))}</p>
+    const render = () => { box.innerHTML = `<h2>${esc(t('reviewTitle'))}</h2><p>${esc(t('reviewHelp'))}</p>
       <div class="review-grid"><div class="preview-card">${cardHtml(offer)}</div>
         <div><ul class="review-list">
           <li>🏪 ${esc(shop.name)}${shop.area ? ` · 📍 ${esc(shop.area)}` : ''}</li>
@@ -1775,17 +1946,21 @@
           ${offer.order_url ? `<li>${esc(t('reviewOrder'))}</li>` : ''}
           ${offer.video_url ? `<li>${esc(t('reviewVideo'))}</li>` : ''}
         </ul>
-        ${hasSlot() ? '' : `<div class="pay-box"><strong>₹${price}</strong><span>${esc(t('payIncludes', { v: config.pack_videos, d: config.pack_days }))}</span></div>`}
+        ${hasSlot() ? '' : free ? `<div class="pay-box free"><strong>FREE</strong><span>${esc(t('freeIncludes', { v: config.free_videos, d: config.free_days }))}</span></div>`
+          : `<div class="pay-box"><strong>₹${price}</strong><span>${esc(t('payIncludes', { v: config.pack_videos, d: config.pack_days }))}</span></div>`}
         <p class="error" hidden></p>
         <div class="actions">${standalone ? `<button class="pill-btn ghost" type="button" data-review-discard>${esc(t('discardDraft'))}</button>` : `<button class="pill-btn" type="button" data-review-back>${esc(t('backToEdit'))}</button>`}${primary()}</div>
-        <p class="nums">${esc(hasSlot() || isAdmin ? '' : config.available ? t('payNote') : t('payOffline'))}</p></div></div>`;
-    host.append(box);
-    host.scrollTop = 0;
+        <p class="nums">${esc(hasSlot() || isAdmin ? '' : free ? t('freeNote', { n: config.free_publishes, p: price, pd: config.pack_days }) : config.available ? t('payNote') : t('payOffline'))}</p>
+        ${isAdmin ? '' : `<p class="review-help">${esc(t('contactPay'))} <span class="actions" style="margin:6px 0 0">${contactLinksHtml()}</span></p>`}</div></div>`;
     // The card preview uses the prepared images directly (data URLs are not allowed in normal card markup).
     const sources = [draft.body, ...(draft.extras || [])];
     $$('.poster img', box).forEach((img, index) => { if (sources[index]) img.src = sources[index].thumb; });
     $('.card', box).classList.add('in');
     wireShots(box);
+    wire(); };
+    host.append(box);
+    host.scrollTop = 0;
+    const wire = () => {
     const errorBox = $('.error', box);
     const fail = (message) => { errorBox.textContent = message; errorBox.hidden = false; };
     const go = $('[data-review-go]', box);
@@ -1797,7 +1972,21 @@
         const extraFailed = await publishDraft(shop.id, draft, busy);
         host.closest('.scrim')?.closeSheet?.();
         toast(extraFailed ? `${t('extraImageFailed')} ${errorText(extraFailed)}` : message, Boolean(extraFailed));
-      } catch (problem) { idle(); fail(errorText(problem)); }
+      } catch (problem) {
+        idle();
+        // The server said no free offer is left: switch this screen to the paid button.
+        if (free && problem.status === 402) {
+          free = false;
+          const current = ownerShop(shop.id);
+          if (current) current.free_left = 0;
+          render();
+          const shown = $('.error', box);
+          shown.textContent = errorText(problem) || t('freeGone');
+          shown.hidden = false;
+          return;
+        }
+        fail(errorText(problem));
+      }
     };
     $('[data-review-back]', box)?.addEventListener('click', () => { box.remove(); onBack?.(); });
     $('[data-review-discard]', box)?.addEventListener('click', () => {
@@ -1807,6 +1996,7 @@
     go.addEventListener('click', async () => {
       errorBox.hidden = true;
       if (hasSlot()) { busy(t('publishing')); await finish(t('liveNow')); return; }
+      if (free) { busy(t('publishing')); await finish(t('liveFree')); return; }
       if (isAdmin) {
         busy(t('publishing'));
         try {
@@ -1824,6 +2014,8 @@
         onDismiss: idle,
       });
     });
+    };
+    render();
   }
 
   function resumeDraft(shop) {
@@ -1922,7 +2114,7 @@
       else { state.category = data.cat; renderFilters(); $('#spotlight').hidden = true; loadOffers(true); }
     } else if ('newShop' in data) shopForm(null);
     else if (data.editShop) shopForm(ownerShop(data.editShop));
-    else if (data.newOffer) offerForm(ownerShop(data.newOffer));
+    else if (data.newOffer) { state.payNext = 'payNext' in data; offerForm(ownerShop(data.newOffer)); }
     else if (data.editOffer) { const shop = ownerShop(data.shopId); offerForm(shop, shop.offers.find((offer) => offer.id === data.editOffer)); }
     else if (data.buy) buy(data.buy);
     else if (data.boost) buy(data.shopId, 'boost', data.boost);
@@ -1994,7 +2186,7 @@
   function applyTheme(theme) {
     const night = theme === 'night';
     document.documentElement.dataset.theme = night ? 'night' : 'light';
-    $('#theme-color').content = night ? '#07070c' : '#088a82';
+    $('#theme-color').content = night ? '#07070c' : '#0b1430';
     const button = $('#theme');
     button.textContent = night ? '☀️' : '🌙';
     button.setAttribute('aria-pressed', String(night));

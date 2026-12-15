@@ -65,7 +65,8 @@ def pricing(settings: Settings) -> Pricing:
         available=bool(settings.razorpay_key_id and settings.razorpay_key_secret)
         and settings.razorpay_offer_pack_amount_paise >= 100,
         pack_amount_paise=settings.razorpay_offer_pack_amount_paise, pack_posters=settings.offer_pack_posters,
-        pack_days=settings.offer_pack_days, pack_videos=settings.offer_pack_videos, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
+        pack_days=settings.offer_pack_days, pack_videos=settings.offer_pack_videos, free_publishes=settings.offer_free_publishes,
+        free_days=settings.offer_free_days, free_videos=settings.offer_free_videos, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
         boost_days=settings.offer_boost_days, default_days=settings.offer_default_days, max_days=settings.offer_max_days,
         categories=list(rules.CATEGORIES), festivals=list(rules.FESTIVALS),
         max_poster_kb=rules.MAX_POSTER_BYTES // 1000, max_menu_image_kb=rules.MAX_MENU_IMAGE_BYTES // 1000,
@@ -563,6 +564,8 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
                                   .where(OfferMenuPage.shop_id == shop.id)
                                   .order_by(OfferMenuPage.position, OfferMenuPage.created_at))).all()
     extras = await extra_images(session, [offer.id for offer in offers])
+    free_used, free_running = await _free_usage(session, shop, now)
+    free_left, _ = rules.free_offer(free_used, free_running, settings.offer_free_publishes)
     used: dict[UUID, int] = {}
     for offer in offers:
         if offer.ends_at > now:
@@ -589,6 +592,7 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
         whatsapp_count=shop.whatsapp_count, maps_count=shop.maps_count, share_count=shop.share_count,
         ever_paid=any(p.kind == "posters" for p in packs), free_slots=sum(p.free for p in live_packs),
         free_video_slots=sum(max(p.video_slots - used_videos.get(p.id, 0), 0) for p in live), last_end_date=last_end,
+        free_used=free_used, free_left=free_left, free_running=free_running,
         packs=[PackOut(id=p.id, kind=p.kind, source=p.source, video_slots=p.video_slots, note=p.note, slots=p.slots,
                        used=used.get(p.id, 0), days=p.days, amount_paise=p.amount_paise,
                        paid_at=p.paid_at, expires_at=p.expires_at, offer_id=p.offer_id) for p in packs],
@@ -648,15 +652,44 @@ async def create_offer(session: AsyncSession, settings: Settings, actor: Actor, 
     await _owned_shop(session, actor, shop_id, lock=True)
     pack = rules.pick_pack(await _pack_slots(session, shop_id, now, lock=True), now)
     if pack is None:
-        raise PaymentNeededError(f"All poster slots are in use. Buy a pack (₹{settings.razorpay_offer_pack_amount_paise // 100} "
-                                 f"for {settings.offer_pack_posters} posters, {settings.offer_pack_days} days) "
-                                 "or delete a running offer.")
+        pack = await _start_free_pack(session, settings, shop, now)
     ends_at = rules.offer_window(now, pack.expires_at, payload.ends_on, settings.offer_default_days, settings.offer_max_days)
     offer = Offer(shop_id=shop_id, pack_id=pack.pack_id, slug=rules.new_slug(), poster=poster, poster_type=poster_type,
                   thumb=thumb, starts_at=now, ends_at=ends_at, auto_check=auto_check, **_offer_fields(payload))
     session.add(offer)
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def _free_usage(session: AsyncSession, shop: OfferShop, now: datetime) -> tuple[int, bool]:
+    """(free offers already used by this shop phone or owner account, whether one of them is still running)."""
+    counted = [OfferPack.free_phone == shop.phone]
+    if shop.owner_auth_id is not None:
+        counted.append(OfferPack.owner_auth_id == shop.owner_auth_id)
+    used, running = (await session.execute(
+        select(func.count(), func.count().filter(OfferPack.expires_at > now))
+        .where(OfferPack.source == "free", OfferPack.status == "paid", or_(*counted)))).one()
+    return used or 0, bool(running)
+
+
+async def _start_free_pack(session: AsyncSession, settings: Settings, shop: OfferShop, now: datetime) -> rules.PackSlots:
+    """A free one-offer pack when the shop still has free offers and none is running; otherwise ask for payment."""
+    used, running = await _free_usage(session, shop, now)
+    _, blocked = rules.free_offer(used, running, settings.offer_free_publishes)
+    price = settings.razorpay_offer_pack_amount_paise // 100
+    if blocked == "running":
+        raise PaymentNeededError(f"Your free offer is still running. Your next free offer can start when it ends — "
+                                 f"or pay ₹{price} to add another offer now.")
+    if blocked == "used":
+        raise PaymentNeededError(f"Your {settings.offer_free_publishes} free offers are used. Pay ₹{price} to publish this offer "
+                                 f"for {settings.offer_pack_days} days.")
+    pack = OfferPack(shop_id=shop.id, owner_auth_id=shop.owner_auth_id, kind="posters", source="free", amount_paise=0,
+                     slots=1, video_slots=settings.offer_free_videos, days=settings.offer_free_days, status="paid", paid_at=now,
+                     expires_at=now + timedelta(days=settings.offer_free_days), free_phone=shop.phone,
+                     note=f"Free offer {used + 1} of {settings.offer_free_publishes}")
+    session.add(pack)
+    await session.flush()
+    return rules.PackSlots(pack.id, pack.expires_at, pack.slots, 0)
 
 
 async def update_offer(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, payload: OfferText

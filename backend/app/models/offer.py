@@ -60,8 +60,8 @@ class OfferPack(Base):
     __table_args__ = (
         CheckConstraint("kind IN ('posters', 'boost')"),
         CheckConstraint("status IN ('pending', 'paid')"),
-        CheckConstraint("amount_paise >= 0 AND (amount_paise >= 100 OR source = 'admin')", name="offer_packs_amount_check"),
-        CheckConstraint("source IN ('razorpay', 'admin')", name="offer_packs_source_check"),
+        CheckConstraint("amount_paise >= 0 AND (amount_paise >= 100 OR source IN ('admin', 'free'))", name="offer_packs_amount_check"),
+        CheckConstraint("source IN ('razorpay', 'admin', 'free')", name="offer_packs_source_check"),
         CheckConstraint("video_slots >= 0", name="offer_packs_video_slots_check"),
         CheckConstraint("slots >= 0 AND days > 0"),
         Index("offer_packs_shop_idx", "shop_id", "status", "expires_at"),
@@ -70,8 +70,11 @@ class OfferPack(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
     owner_auth_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
-    # 'razorpay' = paid online; 'admin' = given by an admin who collected the fee offline (amount may be 0).
+    # 'razorpay' = paid online; 'admin' = given by an admin who collected the fee offline (amount may be 0);
+    # 'free' = one of the first free offers (migration 042).
     source: Mapped[str] = mapped_column(String(8), nullable=False, default="razorpay", server_default="razorpay")
+    # Shop phone a free pack was counted against, so editing the phone does not reset the free count.
+    free_phone: Mapped[str | None] = mapped_column(String(10))
     note: Mapped[str | None] = mapped_column(String(200))
     granted_by_auth_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     video_slots: Mapped[int] = mapped_column(Integer, nullable=False, default=3, server_default=text("3"))

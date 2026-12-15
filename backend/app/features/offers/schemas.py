@@ -396,6 +396,10 @@ class OwnerShop(BaseModel):
     ever_paid: bool
     free_slots: int
     free_video_slots: int
+    # First free offers: used / left (per shop phone or owner account) and whether one is running now.
+    free_used: int
+    free_left: int
+    free_running: bool
     last_end_date: date | None
     packs: list[PackOut]
     offers: list[OwnerOffer]
@@ -409,6 +413,9 @@ class Pricing(BaseModel):
     pack_posters: int
     pack_days: int
     pack_videos: int
+    free_publishes: int
+    free_days: int
+    free_videos: int
     boost_amount_paise: int
     boost_days: int
     default_days: int

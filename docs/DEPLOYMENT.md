@@ -70,6 +70,7 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 | `RAZORPAY_PORUTHAM_PACK_AMOUNT_PAISE` / `PORUTHAM_PACK_REPORTS` / `PORUTHAM_PACK_DAYS` | optional porutham/jathagam pack; defaults `29900` (₹299), `20` reports, `90` days |
 | `RAZORPAY_OFFER_PACK_AMOUNT_PAISE` / `OFFER_PACK_POSTERS` / `OFFER_PACK_DAYS` | optional Namma Ooru Offers pack; defaults `9900` (₹99), `1` offer card (up to 3 images each), `30` days |
 | `RAZORPAY_OFFER_BOOST_AMOUNT_PAISE` / `OFFER_BOOST_DAYS` | optional offer boost; defaults `4900` (₹49), `3` days |
+| `OFFER_FREE_PUBLISHES` / `OFFER_FREE_DAYS` / `OFFER_FREE_VIDEOS` | optional Namma Ooru Offers free offers; defaults `3` free offers per shop phone or owner account (one at a time), `15` days, `1` video. `0` turns free offers off |
 | `OFFER_PACK_VIDEOS` / `OFFER_SPOTLIGHT_SIZE` | optional; defaults `3` live videos per pack, `5` big-banner slides |
 | `OFFER_DEFAULT_DAYS` / `OFFER_MAX_DAYS` / `OFFER_REPORT_HIDE_THRESHOLD` | optional; defaults `15`, `30`, `3` reports |
 | `OFFER_BLOCKED_WORDS` | optional comma-separated words blocked in offer text, on top of the built-in list |
@@ -137,6 +138,10 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
   2. Check the **Check your offer** preview, then **Pay ₹99 & publish** and pay.
   3. Check the offer goes live with both images, without filling anything again.
   4. Close the Razorpay window once and check **Pay** works again.
+- **Namma Ooru Offers first 3 offers free:** apply `042_offer_free_publishes.sql` after 041 (adds `offer_packs.free_phone`, allows `source = 'free'` at ₹0) before deploying; every offers endpoint fails until it runs. Test:
+  1. With a new shop, publish an offer: the button says **🎁 Publish free (offer 1 of 3)** and no payment opens.
+  2. Try a second offer while the first is running: it asks for ₹99. Check **📊 Your results so far** shows views and calls with **Continue for ₹99**.
+  3. Add another shop with the same phone number from a different Gmail and check it gets no extra free offers beyond 3 in total.
 - **Namma Ooru Offers swipe images and turn off/on:** apply `041_offer_images_pause.sql` after 040 (adds `offers.paused_at` and `offer_images`) before deploying; every offers endpoint fails until it runs. Test:
   1. Create an offer with 3 images, swipe them on the card and in the viewer, then delete the first image and check the second becomes the poster.
   2. Turn the offer off and check it disappears from the feed and its share link, then turn it back on.

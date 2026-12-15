@@ -242,6 +242,19 @@ def vote_change(previous: int | None, new: int) -> tuple[int, int]:
     return likes, dislikes
 
 
+# ---------- free offers ----------
+
+
+def free_offer(used: int, running: bool, limit: int) -> tuple[int, str | None]:
+    """(free offers left, reason a new free offer can't start now or None). One free offer runs at a time."""
+    left = max(limit - used, 0)
+    if left == 0:
+        return 0, "used"
+    if running:
+        return left, "running"
+    return left, None
+
+
 # ---------- admin-added shops, videos and the big banner ----------
 
 MAX_VIDEO_COVER_BYTES = 150_000

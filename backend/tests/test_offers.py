@@ -244,6 +244,16 @@ class AdminBannerTests(unittest.TestCase):
         self.assertEqual(len(rules.spotlight_mix([f"p{i}" for i in range(9)], ["x"], "s", 5)), 5)
 
 
+class FreeOfferTests(unittest.TestCase):
+    def test_first_offers_are_free_one_at_a_time(self):
+        self.assertEqual(rules.free_offer(0, False, 3), (3, None))
+        self.assertEqual(rules.free_offer(2, False, 3), (1, None))
+        self.assertEqual(rules.free_offer(1, True, 3), (2, "running"))
+        self.assertEqual(rules.free_offer(3, False, 3), (0, "used"))
+        self.assertEqual(rules.free_offer(5, True, 3), (0, "used"))
+        self.assertEqual(rules.free_offer(0, False, 0), (0, "used"))
+
+
 class WiringTests(unittest.TestCase):
     def test_offer_endpoints_are_rate_limited(self):
         sys.path.insert(0, str(ROOT))
@@ -276,6 +286,7 @@ class WiringTests(unittest.TestCase):
                     self.assertRegex(models, rf"\b{column}: Mapped", f"{table}.{column} missing in the ORM")
         admin_tables = (ROOT.parent / "db/migrations/040_offer_admin_videos_banners.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/041_offer_images_pause.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/042_offer_free_publishes.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)

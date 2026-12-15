@@ -903,7 +903,9 @@ CREATE TABLE offer_packs (
     shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
     owner_auth_id UUID,
     -- 'admin' = given by an admin who collected the fee offline (amount may be 0); migration 040.
+    -- 'free' = one of the first free offers; free_phone is the shop phone it was counted against (migration 042).
     source VARCHAR(8) NOT NULL DEFAULT 'razorpay',
+    free_phone VARCHAR(10),
     note VARCHAR(200),
     granted_by_auth_id UUID,
     video_slots INTEGER NOT NULL DEFAULT 3,
@@ -919,11 +921,13 @@ CREATE TABLE offer_packs (
     expires_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (slots >= 0 AND days > 0),
-    CONSTRAINT offer_packs_amount_check CHECK (amount_paise >= 0 AND (amount_paise >= 100 OR source = 'admin')),
-    CONSTRAINT offer_packs_source_check CHECK (source IN ('razorpay', 'admin')),
+    CONSTRAINT offer_packs_amount_check CHECK (amount_paise >= 0 AND (amount_paise >= 100 OR source IN ('admin', 'free'))),
+    CONSTRAINT offer_packs_source_check CHECK (source IN ('razorpay', 'admin', 'free')),
     CONSTRAINT offer_packs_video_slots_check CHECK (video_slots >= 0)
 );
 CREATE INDEX offer_packs_shop_idx ON offer_packs(shop_id, status, expires_at);
+CREATE INDEX offer_packs_free_phone_idx ON offer_packs(free_phone) WHERE source = 'free';
+CREATE INDEX offer_packs_free_owner_idx ON offer_packs(owner_auth_id) WHERE source = 'free';
 
 CREATE TABLE offers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

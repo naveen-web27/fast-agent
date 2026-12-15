@@ -2,7 +2,7 @@
 
 Status: ✅ Built (December 2026). Needs migration 038 and live Razorpay keys before release.
 
-Shops in a town or panchayat post offer posters. Anyone can browse them by PIN code without logging in. People who sign in with Google can like, dislike and report posters. Shops pay ₹99 for one offer card (up to 3 swipe images) plus 3 offer videos for 30 days. The menu card is free after the first payment. A ₹49 boost puts one offer at the top of its area.
+Shops in a town or panchayat post offer posters. Anyone can browse them by PIN code without logging in. People who sign in with Google can like, dislike and report posters. A shop's first 3 offers are free (one at a time, up to 15 days each), so owners see real views and calls before paying. After that, shops pay ₹99 for one offer card (up to 3 swipe images) plus 3 offer videos for 30 days. The menu card is free after the first payment. A ₹49 boost puts one offer at the top of its area.
 
 ## Workflow
 
@@ -14,6 +14,7 @@ flowchart LR
   O -->|like / dislike / report| L{Signed in?}
   L -->|no| G[Google sign-in]
   B[Shop owner] --> G2[Google sign-in] --> D[Dashboard: add shop]
+  D -->|first 3 offers free| P
   D -->|₹99 Razorpay| P[1 offer · 3 images · 3 videos · 30 days]
   P --> U[Upload poster: compressed in the browser, abuse-word filter, optional auto image check]
   U --> F
@@ -25,7 +26,7 @@ flowchart LR
 
 | Page | Who | What |
 |---|---|---|
-| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips and search. Nearest PIN code first using the shared location chip. Big banner: paid PIN-code banners (Sponsored) then a fair daily rotation. An offer-video strip appears after every 8 posters. **Offer videos**: shop owners' videos, nearest first. English only. Light RightConnect green & white theme by default; the 🌙 button switches to a dark gold/pink Night theme (remembered per device). Phones get a bottom tab bar; offers ending within 24 hours show an "Ends today" badge and a live countdown; swipe between offers in the viewer. |
+| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips and search. Nearest PIN code first using the shared location chip. Big banner: paid PIN-code banners (Sponsored) then a fair daily rotation. An offer-video strip appears after every 8 posters. **Offer videos**: shop owners' videos, nearest first. English only. White with midnight navy and gold highlights by default; the 🌙 button switches to a dark gold/pink Night theme (remembered per device). Phones get a bottom tab bar; offers ending within 24 hours show an "Ends today" badge and a live countdown; swipe between offers in the viewer. |
 | `/pages/offers.html?o=<code>` / `/o/<code>` | Everyone | Offer viewer. `/o/<code>` is the share link: it carries WhatsApp/Facebook preview tags (poster thumbnail) and forwards to the page. |
 | `/pages/offers.html?view=shops` | Everyone | **Shops & menus** directory. Shops with a running plan come first, then nearest. Shops whose plan has expired stay listed (menu still visible) but move to the end. |
 | `/pages/offers.html?shop=<code>` / `/s/<code>` | Everyone | Shop page: Call, WhatsApp (pre-filled message), Google Maps, Order online, Share. Tabs: Offers, Menu card, Videos (from a linked RightConnect profile). |
@@ -34,13 +35,26 @@ flowchart LR
 
 ## Rules
 
-- **Pack:** `RAZORPAY_OFFER_PACK_AMOUNT_PAISE` (₹99) gives `OFFER_PACK_POSTERS` (1) live offer card for `OFFER_PACK_DAYS` (30). There is no free trial. When the offer ends or is deleted, its slot can be reused until the pack ends. Buying again adds another pack (another offer or a later end date). Packs bought before this change keep their slot count.
+- **Pack:** `RAZORPAY_OFFER_PACK_AMOUNT_PAISE` (₹99) gives `OFFER_PACK_POSTERS` (1) live offer card for `OFFER_PACK_DAYS` (30). When the offer ends or is deleted, its slot can be reused until the pack ends. Buying again adds another pack (another offer or a later end date). Packs bought before this change keep their slot count.
+- **🎨 Create poster tab (`/pages/offers.html?view=poster`, for marketing):**
+  - A free poster maker for anyone, with shop name, type, phone and area plus the offer text, using the same styles and ChatGPT/Gemini prompt as the owner tool. Signed-in owners get their shop details filled in.
+  - **Download** needs Google sign-in. The design (text, style, icon and a scaled copy of the product photo) is kept in session storage across the sign-in redirect.
+  - **📣 Publish this offer** (sign-in needed) carries the poster and text into the shop owner's New offer form. With one shop it opens directly; otherwise the next **+ New offer poster** uses it. If there is no shop yet, it opens right after the shop is added.
+  - Linked from the home page as "Free poster maker".
 - **Pay at publish:** owners can always tap **+ New offer poster** and fill everything (images, title, discount, coupon, dates, hours) before paying.
   - With a free paid slot, **Publish** puts the offer live straight away.
   - Otherwise a **Check your offer** step shows the exact card visitors will see (swipeable) and a summary, then **💳 Pay ₹99 & publish**. Razorpay opens; after the payment is verified the offer and its extra images are created automatically.
   - Platform admins see **🎁 Give pack & publish** (amount collected offline) instead.
   - The draft (images included) is kept in the browser's session storage while paying. If the page reloads (for example after switching to a UPI app) or the payment is confirmed late by the webhook, the shop shows "Your offer is saved" with **Continue**, which publishes once paid or asks for payment again.
   - There is no separate "buy pack" button any more.
+- **First offers free (migration 042):** when a shop has no free paid slot, publishing creates a free pack instead of asking for payment, as long as:
+  - fewer than `OFFER_FREE_PUBLISHES` (3) free packs were used by the same shop phone number **or** the same owner account (so a new Gmail or a new shop with the same number does not reset it), and
+  - no earlier free offer is still running (one free offer at a time).
+  - A free pack is 1 offer, `OFFER_FREE_VIDEOS` (1) video and `OFFER_FREE_DAYS` (15) days, stored as `offer_packs.source = 'free'`, amount 0, with `free_phone`. It unlocks the menu card and the shops list like a paid pack.
+  - The **Check your offer** step shows **🎁 Publish free (offer n of 3)** instead of Pay. If the server says no free offer is left (402), the same screen switches to **💳 Pay ₹99 & publish**.
+  - The shop shows "Your first 3 offers are free — n left" or "Your free offer is running…".
+- **Results card (owners only):** after a free offer, the shop shows **📊 Your results so far** — views, calls + WhatsApp, likes and shares — with **💳 Continue for ₹99** (always goes to payment) and **🎁 Post your next free offer** when one is available. It hides once the shop has a paid plan. Visitors still see only likes; views, shares and calls are shown only to the owner.
+- **Contact us:** 63825 95243 (call and WhatsApp) in the page footer, a floating WhatsApp button, a **🙋 Need help?** panel on the shop owners tab, and the payment step.
 - **Swipe images (migration 041):** each offer card holds up to 3 images. Visitors swipe them on the card (dots on top) and in the viewer. The first image is the poster.
   - Owners and admins can add an image (＋) or delete any one image. Deleting the first moves the next one up; the last image can't be deleted (delete the offer instead).
   - New offers can be created with up to 3 images at once; they are uploaded one by one, since each image is up to 450 KB.
@@ -106,7 +120,7 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 
   - `moderation.py`: optional poster check.
   - `share.py`: `/o/`, `/s/` preview pages.
   - `maintenance.py`: hourly cleanup.
-- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql), [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) [`040_offer_admin_videos_banners.sql`](../../db/migrations/040_offer_admin_videos_banners.sql) and [`041_offer_images_pause.sql`](../../db/migrations/041_offer_images_pause.sql) (all in `db/schema.sql`).
+- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql), [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) [`040_offer_admin_videos_banners.sql`](../../db/migrations/040_offer_admin_videos_banners.sql) [`041_offer_images_pause.sql`](../../db/migrations/041_offer_images_pause.sql) and [`042_offer_free_publishes.sql`](../../db/migrations/042_offer_free_publishes.sql) (all in `db/schema.sql`).
 - Frontend: [`frontend/pages/offers.html`](../../frontend/pages/offers.html) and [`frontend/assets/offers.js`](../../frontend/assets/offers.js). Admin: [`backend/admin/offers.html`](../../backend/admin/offers.html).
 - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_offers.py' -v`. These are standard-library only and cover the rules, the rate limits, and migration/schema/ORM agreement.
 
