@@ -63,7 +63,7 @@
       yourOffers: 'Your offers', live: 'Live', hidden: 'Hidden', edit: 'Edit', remove: 'Delete', boost: '🚀 Boost ₹{p}',
       runAgain: 'Run again', boostedUntil: 'Featured till {d}', confirmDelete: 'Delete this offer? The poster disappears at once.',
       menuTitle: 'Menu card / price list', menuLocked: 'Menu cards are free after your first poster pack.',
-      menuHelp: 'Images (≤{k} KB each, up to {n}) or one PDF (≤{p} KB). Images are compressed automatically.',
+      menuHelp: 'Up to {n} menu photos, or a PDF. Big photos and big PDFs are made smaller automatically — a large PDF becomes one photo per page.',
       addMenuImage: '+ Menu image', addMenuPdf: '+ PDF menu',
       shopName: 'Shop name', category: 'Category', phone: 'Phone number', whatsappNo: 'WhatsApp number (optional)', address: 'Address',
       place: 'Area / PIN code', placeHelp: 'Type your town or PIN and pick it from the list.', mapsUrl: 'Google Maps link (optional)',
@@ -77,7 +77,7 @@
       boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
       payCancelled: 'Payment cancelled.', payFailed: 'Payment failed. Please try again.',
       payUnavailable: 'Online payment is not available right now.', imageTooBig: 'Could not compress this image. Please choose a smaller one.',
-      pdfTooBig: 'The PDF is larger than 1 MB. Upload a smaller PDF or images.', choosePosterFirst: 'Choose a poster first.',
+      pdfTooBig: 'This PDF is too large to open on this device. Please upload photos of the menu pages.', pdfReading: '📄 Reading your PDF menu…', pdfPage: '📄 Making page {n} of {c} smaller…', pdfDone: '✓ Menu added — {n} page(s) as photos.', pdfPartly: '✓ Added the first {n} of {c} pages. Up to {m} menu photos — delete some to add more pages.', pdfFailed: 'Could not read this PDF. Please upload photos of the menu pages instead.', menuFull: 'You already have {m} menu photos. Delete one to add more.', menuPhotoMany: '📋 Adding menu photo {n} of {c}…', choosePosterFirst: 'Choose a poster first.',
       ownerMemberPhone: 'Your account', loginNeeded: 'Sign in to see your shop dashboard here.',
       cat_food: 'Restaurant', cat_bakery: 'Bakery & sweets', cat_grocery: 'Grocery', cat_textiles: 'Textiles', cat_fashion: 'Fashion & footwear', cat_jewellery: 'Jewellery',
       cat_mobile: 'Mobiles', cat_electronics: 'Electronics', cat_home: 'Home needs', cat_beauty: 'Beauty & salon', cat_health: 'Health & pharmacy',
@@ -155,14 +155,14 @@
   const hoursText = (offer) => (offer.open_time && offer.close_time ? t('hoursRange', { a: fmtTime(offer.open_time), b: fmtTime(offer.close_time) }) : t('hoursAllDay'));
   const isFresh = (offer) => Date.now() - new Date(offer.starts_at).getTime() < 48 * 3_600_000;
   const initial = (name) => esc((String(name || '?').trim()[0] || '?').toUpperCase());
-  function toast(message, bad = false) {
+  function toast(message, bad = false, ms = 3200) {
     $$('.toast').forEach((node) => node.remove());
     const node = document.createElement('div');
     node.className = `toast${bad ? ' bad' : ''}`;
     node.setAttribute('role', 'status');
     node.textContent = message;
     document.body.append(node);
-    setTimeout(() => node.remove(), 3200);
+    setTimeout(() => node.remove(), ms);
   }
   const CONTACT_TEL = 'tel:+916382595243';
   const CONTACT_WA = `https://wa.me/916382595243?text=${encodeURIComponent('Hi, I need help with Namma Ooru Offers')}`;
@@ -361,10 +361,17 @@
       <div class="actions" style="justify-content:center"><button class="pill-btn glow" type="button" data-goto="business">${esc(t('ownShop'))}</button></div></div>`;
   }
   // Swipe images: one <img>, or a scroll-snap strip with dots when an offer has 2–3 images.
+  // Cards list the small thumbnail (540px) and the full poster (1080px); the browser picks the sharp one for the screen.
+  const CARD_SIZES = '(max-width:520px) 100vw, 300px';
+  function imgHtml(image, key, alt) {
+    const sharp = key === 'thumb_url' && image.url && image.thumb_url
+      ? ` srcset="${esc(safeUrl(image.thumb_url))} 540w, ${esc(safeUrl(image.url))} 1080w" sizes="${CARD_SIZES}"` : '';
+    return `<img src="${esc(safeUrl(image[key]))}"${sharp} alt="${esc(alt)}" loading="lazy" decoding="async">`;
+  }
   function shotsHtml(offer, key, alt = '') {
     const images = offer.images?.length ? offer.images : [{ id: 'cover', url: offer.poster_url, thumb_url: offer.thumb_url }];
-    if (images.length === 1) return `<img src="${esc(safeUrl(images[0][key]))}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
-    return `<div class="shots">${images.map((image, index) => `<img src="${esc(safeUrl(image[key]))}" alt="${index ? '' : esc(alt)}" loading="lazy" decoding="async">`).join('')}</div>
+    if (images.length === 1) return imgHtml(images[0], key, alt);
+    return `<div class="shots">${images.map((image, index) => imgHtml(image, key, index ? '' : alt)).join('')}</div>
       <span class="shot-dots">${images.map((_, index) => `<i data-shot="${index}" class="${index ? '' : 'on'}"></i>`).join('')}</span>`;
   }
   function wireShots(root) {
@@ -970,7 +977,7 @@
       ${shop.ever_paid ? `<p style="margin:0;color:var(--muted);font-size:13px">${esc(t('menuHelp', { k: config.max_menu_image_kb, n: config.max_menu_images, p: config.max_menu_pdf_kb }))}</p>
         <div class="menu-admin">${shop.menu.map((page) => `<figure>${page.kind === 'pdf' ? '<div class="menu-pdf" style="display:grid;place-items:center">📄</div>' : `<img src="${esc(safeUrl(page.url))}" alt="" loading="lazy">`}
           <button type="button" data-del-menu="${esc(page.id)}" aria-label="${esc(t('remove'))}">✕</button></figure>`).join('')}</div>
-        <div class="actions"><label class="pill-btn small">${esc(t('addMenuImage'))}<input type="file" accept="image/*" data-menu-image="${esc(shop.id)}" hidden multiple></label>
+        <div class="actions"><label class="pill-btn small">${esc(t('addMenuImage'))}<input type="file" accept="image/*,application/pdf" data-menu-image="${esc(shop.id)}" hidden multiple></label>
           <label class="pill-btn small">${esc(t('addMenuPdf'))}<input type="file" accept="application/pdf" data-menu-pdf="${esc(shop.id)}" hidden></label></div>`
         : `<p class="locked-note">${esc(t('menuLocked'))}</p>`}
     </section>`;
@@ -1306,17 +1313,77 @@
     state.offers = [];
     toast(t('saved'));
   }
+  // Menu text must stay readable: try a wide image first, then smaller ones until it fits the size limit.
+  async function menuBlob(drawable) {
+    const limit = state.config.max_menu_image_kb * 1000 - 10_000;
+    for (const width of [1600, 1300, 1000]) {
+      try { return await encode(scaledCanvas(drawable, width), 'image/webp', limit); } catch (_) { /* Try a smaller width. */ }
+    }
+    throw new Error(t('imageTooBig'));
+  }
+  const menuPhotosLeft = (shopId) => state.config.max_menu_images - (ownerShop(shopId)?.menu || []).filter((page) => page.kind === 'image').length;
+  const addMenuPhoto = async (shopId, blob) => replaceShop(await api(`/offers/owner/shops/${shopId}/menu`, { method: 'POST', auth: true, body: { image: await dataUrl(blob) } }));
   async function uploadMenuImages(shopId, files) {
-    for (const file of files) {
+    const left = menuPhotosLeft(shopId);
+    if (left <= 0) { toast(t('menuFull', { m: state.config.max_menu_images }), true); return; }
+    const chosen = files.slice(0, left);
+    for (const [index, file] of chosen.entries()) {
       try {
-        const blob = await encode(scaledCanvas(await loadImage(file), 1200), 'image/webp', 290_000);
-        replaceShop(await api(`/offers/owner/shops/${shopId}/menu`, { method: 'POST', auth: true, body: { image: await dataUrl(blob) } }));
+        if (chosen.length > 1) toast(t('menuPhotoMany', { n: index + 1, c: chosen.length }), false, 60_000);
+        await addMenuPhoto(shopId, await menuBlob(await loadImage(file)));
       } catch (problem) { toast(errorText(problem), true); return; }
     }
     toast(t('saved'));
   }
+
+  // PDF.js (Mozilla) is loaded only when a big PDF menu has to be turned into page photos.
+  const PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  let pdfjsLoading = null;
+  function loadPdfJs() {
+    pdfjsLoading ||= import(`${PDFJS_URL}pdf.min.mjs`).then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc = `${PDFJS_URL}pdf.worker.min.mjs`;
+      return lib;
+    }).catch((problem) => { pdfjsLoading = null; throw problem; });
+    return pdfjsLoading;
+  }
+  async function uploadPdfAsPhotos(shopId, file) {
+    const max = state.config.max_menu_images;
+    const left = menuPhotosLeft(shopId);
+    if (left <= 0) { toast(t('menuFull', { m: max }), true); return; }
+    if (file.size > 100_000_000) { toast(t('pdfTooBig'), true); return; }
+    toast(t('pdfReading'), false, 60_000);
+    let pdf = null;
+    let added = 0;
+    try {
+      try {
+        const lib = await loadPdfJs();
+        pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+      } catch (_) { throw new Error(t('pdfFailed')); }
+      const count = Math.min(pdf.numPages, left);
+      for (let number = 1; number <= count; number += 1) {
+        toast(t('pdfPage', { n: number, c: count }), false, 60_000);
+        const page = await pdf.getPage(number);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: Math.min(1600 / base.width, 2600 / base.height, 4) });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        page.cleanup();
+        const blob = await menuBlob(canvas);
+        canvas.width = 0; canvas.height = 0;
+        await addMenuPhoto(shopId, blob);
+        added += 1;
+      }
+      toast(pdf.numPages > count ? t('pdfPartly', { n: count, c: pdf.numPages, m: max }) : t('pdfDone', { n: count }), false, 6000);
+    } catch (problem) {
+      toast(added ? `${t('pdfPartly', { n: added, c: pdf?.numPages || added, m: max })} ${errorText(problem)}` : errorText(problem), true, 6000);
+    } finally { pdf?.destroy(); }
+  }
   async function uploadMenuPdf(shopId, file) {
-    if (file.size > 1_000_000) { toast(t('pdfTooBig'), true); return; }
+    if (file.size > state.config.max_menu_pdf_kb * 1000) { await uploadPdfAsPhotos(shopId, file); return; }
     try {
       replaceShop(await api(`/offers/owner/shops/${shopId}/menu/pdf`, { method: 'POST', auth: true, raw: file, contentType: 'application/pdf' }));
       toast(t('saved'));
@@ -2160,7 +2227,12 @@
   document.addEventListener('change', (event) => {
     const input = event.target;
     if (input.name === 'hours_mode') input.closest('form').querySelector('.hours-inputs').hidden = input.value !== 'set';
-    if (input.dataset.menuImage && input.files.length) uploadMenuImages(input.dataset.menuImage, Array.from(input.files).slice(0, 6));
+    if (input.dataset.menuImage && input.files.length) {
+      const files = Array.from(input.files);
+      const pdf = files.find((file) => file.type === 'application/pdf');
+      if (pdf) uploadMenuPdf(input.dataset.menuImage, pdf);
+      else uploadMenuImages(input.dataset.menuImage, files);
+    }
     if (input.dataset.addImage && input.files.length) addOfferImages(input.dataset.addImage, Array.from(input.files).slice(0, 2));
     if (input.dataset.menuPdf && input.files[0]) uploadMenuPdf(input.dataset.menuPdf, input.files[0]);
     if (input.dataset.menuImage || input.dataset.menuPdf || input.dataset.addImage) input.value = '';
