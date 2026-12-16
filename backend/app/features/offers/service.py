@@ -22,11 +22,12 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, 
                                          ImageInput, MenuPageOut, OfferCard, OfferCreate, OfferDetail, OfferImageOut, OfferPage,
                                          OfferText, OwnerDashboard,
                                          OwnerOffer, OwnerShop, OwnerVideo, PackOut, Pricing, PublicShop, QrShop, ReviewInput,
-                                         ReviewOut, ReviewPage, ReviewResult, ShopBrief, ShopDetail,
+                                         ReviewOut, ReviewPage, ReviewResult, ShopBrief, ShopDetail, DrawEntryInput, DrawEntryOut,
+                                         DrawEntryPage, DrawEntryResult, DrawInput, DrawOut, DrawWinnerPublic, PublicDraw,
                                          ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
                                          VideoText)
-from app.models.offer import (Offer, OfferBanner, OfferImage, OfferMember, OfferMenuPage, OfferPack, OfferReport, OfferReview,
-                              OfferShop, OfferVideo, OfferVote)
+from app.models.offer import (Offer, OfferBanner, OfferDraw, OfferDrawEntry, OfferImage, OfferMember, OfferMenuPage, OfferPack,
+                              OfferReport, OfferReview, OfferShop, OfferVideo, OfferVote)
 
 logger = logging.getLogger(__name__)
 API = "/api/v1/offers"
@@ -70,7 +71,7 @@ def pricing(settings: Settings) -> Pricing:
         pack_days=settings.offer_pack_days, pack_videos=settings.offer_pack_videos, free_publishes=settings.offer_free_publishes,
         free_days=settings.offer_free_days, free_videos=settings.offer_free_videos,
         qr_amount_paise=settings.razorpay_offer_qr_amount_paise, qr_days=settings.offer_qr_days,
-        qr_trial_days=settings.offer_qr_trial_days, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
+        qr_trial_days=settings.offer_qr_trial_days, max_draw_days=rules.MAX_DRAW_DAYS, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
         boost_days=settings.offer_boost_days, default_days=settings.offer_default_days, max_days=settings.offer_max_days,
         categories=list(rules.CATEGORIES), festivals=list(rules.FESTIVALS),
         max_poster_kb=rules.MAX_POSTER_BYTES // 1000, max_menu_image_kb=rules.MAX_MENU_IMAGE_BYTES // 1000,
@@ -614,6 +615,7 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
         qr_trial_available=not await _qr_trial_used(session, shop),
         menu_allowed=any(p.kind in ("posters", "qr") for p in packs), review_count=review_count or 0,
         review_avg=round(review_sum / review_count, 1) if review_count else None, reviews_new=reviews_new or 0,
+        draws=await _shop_draws(session, shop.id, now),
         packs=[PackOut(id=p.id, kind=p.kind, source=p.source, video_slots=p.video_slots, note=p.note, slots=p.slots,
                        used=used.get(p.id, 0), days=p.days, amount_paise=p.amount_paise,
                        paid_at=p.paid_at, expires_at=p.expires_at, offer_id=p.offer_id) for p in packs],
@@ -933,17 +935,35 @@ async def start_qr_trial(session: AsyncSession, settings: Settings, actor: Actor
         raise PaymentNeededError(f"The free {settings.offer_qr_trial_days}-day trial is already used for this shop phone. "
                                  f"Continue for ₹{settings.razorpay_offer_qr_amount_paise // 100} for {settings.offer_qr_days} days.")
     now = now_utc()
-    days = settings.offer_qr_trial_days
-    start = rules.qr_plan_start(now, await _qr_until(session, shop.id, now))
-    session.add(OfferPack(shop_id=shop.id, owner_auth_id=shop.owner_auth_id, kind="qr", source="free", amount_paise=0, slots=0,
-                          video_slots=0, days=days, status="paid", paid_at=now, expires_at=start + timedelta(days=days),
-                          free_phone=shop.phone, note="Table QR free trial"))
+    _add_qr_trial(session, settings, shop, now, await _qr_until(session, shop.id, now))
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
 
 
-async def qr_shop(session: AsyncSession, slug: str) -> QrShop:
-    """The page a customer sees after scanning the table QR. The menu works without a plan; reviews need one."""
+def _add_qr_trial(session: AsyncSession, settings: Settings, shop: OfferShop, now: datetime, running_until: datetime | None) -> None:
+    days = settings.offer_qr_trial_days
+    start = rules.qr_plan_start(now, running_until)
+    session.add(OfferPack(shop_id=shop.id, owner_auth_id=shop.owner_auth_id, kind="qr", source="free", amount_paise=0, slots=0,
+                          video_slots=0, days=days, status="paid", paid_at=now, expires_at=start + timedelta(days=days),
+                          free_phone=shop.phone, note="Table QR free trial"))
+
+
+async def _qr_open(session: AsyncSession, settings: Settings, shop: OfferShop, now: datetime, start_trial: bool) -> bool:
+    """Reviews and lucky draws are open while a QR plan runs, or while the free trial is still unused. With
+    start_trial (the first customer review / entry, or the owner's first draw) the unused trial starts by itself."""
+    if await _qr_until(session, shop.id, now) is not None:
+        return True
+    if settings.offer_qr_trial_days <= 0 or await _qr_trial_used(session, shop):
+        return False
+    if start_trial:
+        _add_qr_trial(session, settings, shop, now, None)
+        await session.flush()
+    return True
+
+
+async def qr_shop(session: AsyncSession, settings: Settings, slug: str) -> QrShop:
+    """The page a customer sees after scanning the table QR. The menu works without a plan; reviews and the
+    lucky draw need the QR plan (or its unused free trial)."""
     now = now_utc()
     shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active"))
     if shop is None:
@@ -953,9 +973,20 @@ async def qr_shop(session: AsyncSession, slug: str) -> QrShop:
                                   .order_by(OfferMenuPage.position, OfferMenuPage.created_at))).all()
     live = await session.scalar(select(func.count()).select_from(Offer).join(OfferShop, OfferShop.id == Offer.shop_id)
                                 .where(Offer.shop_id == shop.id, live_offer(now))) or 0
+    is_open = await _qr_open(session, settings, shop, now, start_trial=False)
+    draw = await _running_draw(session, shop.id, now) if is_open else None
+    winner = (await session.execute(
+        select(OfferDraw, OfferDrawEntry).join(OfferDrawEntry, OfferDrawEntry.id == OfferDraw.winner_entry_id)
+        .where(OfferDraw.shop_id == shop.id, OfferDraw.status == "done",
+               OfferDraw.picked_at > now - timedelta(days=rules.WINNER_SHOW_DAYS))
+        .order_by(OfferDraw.picked_at.desc()).limit(1))).first()
     return QrShop(**brief(shop).model_dump(), about=shop.about, phone=shop.phone, whatsapp=shop.whatsapp, address=shop.address,
                   maps_url=shop.maps_url, order_url=shop.order_url, menu=[menu_out(page) for page in menu], offer_count=live,
-                  reviews_open=await _qr_until(session, shop.id, now) is not None)
+                  reviews_open=is_open,
+                  draw=PublicDraw(id=draw.id, prize=draw.prize, details=draw.details, ends_at=draw.ends_at) if draw else None,
+                  last_winner=DrawWinnerPublic(prize=winner[0].prize, name=(winner[1].name.split() or [""])[0],
+                                               bill_hint=rules.bill_hint(winner[1].bill_no), picked_at=winner[0].picked_at)
+                  if winner else None)
 
 
 def review_client_key(shop_id: UUID, device: str | None, ip: str) -> str:
@@ -964,10 +995,10 @@ def review_client_key(shop_id: UUID, device: str | None, ip: str) -> str:
 
 async def add_review(session: AsyncSession, settings: Settings, slug: str, payload: ReviewInput, ip: str) -> ReviewResult:
     now = now_utc()
-    shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active"))
+    shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active").with_for_update())
     if shop is None:
         raise NotFoundError("This QR code is not active.")
-    if await _qr_until(session, shop.id, now) is None:
+    if not await _qr_open(session, settings, shop, now, start_trial=True):
         raise ConflictError("This shop is not taking reviews right now. Thank you!")
     comment, name = payload.comment.strip(), payload.name.strip()
     rules.check_text(settings.offer_blocked_words, comment, name)
@@ -1013,6 +1044,137 @@ async def delete_review(session: AsyncSession, actor: Actor, review_id: UUID) ->
         raise NotFoundError("Review not found")
     await session.delete(review)
     await session.commit()
+
+
+# ---------- table QR: lucky draw ----------
+
+
+async def _running_draw(session: AsyncSession, shop_id: UUID, now: datetime) -> OfferDraw | None:
+    return await session.scalar(select(OfferDraw).where(OfferDraw.shop_id == shop_id, OfferDraw.status == "open",
+                                                        OfferDraw.starts_at <= now, OfferDraw.ends_at > now))
+
+
+def _entry_out(entry: OfferDrawEntry, winner_id: UUID | None) -> DrawEntryOut:
+    winner = entry.id == winner_id
+    return DrawEntryOut(id=entry.id, bill_no=entry.bill_no, mobile=entry.mobile if winner else rules.mask_mobile(entry.mobile),
+                        name=entry.name, created_at=entry.created_at, disqualified=entry.disqualified, winner=winner)
+
+
+async def _draw_out(session: AsyncSession, draw: OfferDraw, now: datetime) -> DrawOut:
+    count = await session.scalar(select(func.count()).select_from(OfferDrawEntry).where(OfferDrawEntry.draw_id == draw.id)) or 0
+    winner = await session.get(OfferDrawEntry, draw.winner_entry_id) if draw.winner_entry_id else None
+    return DrawOut(id=draw.id, prize=draw.prize, details=draw.details, status=draw.status, starts_at=draw.starts_at,
+                   ends_at=draw.ends_at, running=draw.status == "open" and draw.starts_at <= now < draw.ends_at,
+                   entry_count=count, picked_at=draw.picked_at, winner=_entry_out(winner, draw.winner_entry_id) if winner else None)
+
+
+async def _shop_draws(session: AsyncSession, shop_id: UUID, now: datetime) -> list[DrawOut]:
+    draws = (await session.scalars(select(OfferDraw).where(OfferDraw.shop_id == shop_id, OfferDraw.status != "cancelled")
+                                   .order_by(case((OfferDraw.status == "open", 0), else_=1), OfferDraw.created_at.desc())
+                                   .limit(4))).all()
+    return [await _draw_out(session, draw, now) for draw in draws]
+
+
+async def create_draw(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: DrawInput) -> OwnerShop:
+    shop = await _owned_shop(session, actor, shop_id, lock=True)
+    if shop.status != "active":
+        raise ConflictError("This shop is hidden by RightConnect. Please contact support.")
+    rules.check_text(settings.offer_blocked_words, payload.prize, payload.details)
+    now = now_utc()
+    ends_at = rules.draw_window(now, payload.ends_on)
+    if not actor.is_admin and not await _qr_open(session, settings, shop, now, start_trial=True):
+        raise PaymentNeededError(f"Lucky draws need the table QR plan: ₹{settings.razorpay_offer_qr_amount_paise // 100} "
+                                 f"for {settings.offer_qr_days} days.")
+    if await session.scalar(select(exists().where(OfferDraw.shop_id == shop.id, OfferDraw.status == "open"))):
+        raise ConflictError("A lucky draw is already open. Pick its winner or cancel it first.")
+    session.add(OfferDraw(shop_id=shop.id, prize=payload.prize.strip(), details=payload.details.strip(), starts_at=now,
+                          ends_at=ends_at))
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ConflictError("A lucky draw is already open. Pick its winner or cancel it first.") from exc
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def enter_draw(session: AsyncSession, settings: Settings, slug: str, payload: DrawEntryInput, ip: str) -> DrawEntryResult:
+    """A diner enters the shop's running draw with a bill number (once per draw) and their mobile (with consent)."""
+    now = now_utc()
+    shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active").with_for_update())
+    if shop is None:
+        raise NotFoundError("This QR code is not active.")
+    draw = await _running_draw(session, shop.id, now)
+    if draw is None or not await _qr_open(session, settings, shop, now, start_trial=True):
+        raise ConflictError("There is no lucky draw running right now. Thank you!")
+    name = payload.name.strip()
+    rules.check_text(settings.offer_blocked_words, name)
+    entries = await session.scalar(select(func.count()).select_from(OfferDrawEntry).where(
+        OfferDrawEntry.draw_id == draw.id, OfferDrawEntry.mobile == payload.mobile)) or 0
+    if entries >= rules.MAX_ENTRIES_PER_MOBILE:
+        raise ConflictError(f"One mobile number can enter up to {rules.MAX_ENTRIES_PER_MOBILE} bills in this draw.")
+    if await session.scalar(select(exists().where(OfferDrawEntry.draw_id == draw.id, OfferDrawEntry.bill_no == payload.bill_no))):
+        raise ConflictError("This bill number is already entered in the draw.")
+    session.add(OfferDrawEntry(draw_id=draw.id, bill_no=payload.bill_no, mobile=payload.mobile, name=name,
+                               client_key=review_client_key(shop.id, payload.device, ip), consent_at=now))
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ConflictError("This bill number is already entered in the draw.") from exc
+    return DrawEntryResult(ok=True, bill_no=payload.bill_no, entries=entries + 1, ends_at=draw.ends_at)
+
+
+async def _owned_draw(session: AsyncSession, actor: Actor, draw_id: UUID, lock: bool = False) -> tuple[OfferDraw, OfferShop]:
+    query = (select(OfferDraw, OfferShop).join(OfferShop, OfferShop.id == OfferDraw.shop_id)
+             .where(OfferDraw.id == draw_id, owner_clause(actor)))
+    row = (await session.execute(query.with_for_update(of=OfferDraw) if lock else query)).first()
+    if row is None:
+        raise NotFoundError("Lucky draw not found")
+    return row[0], row[1]
+
+
+async def draw_entries(session: AsyncSession, actor: Actor, draw_id: UUID, page: int) -> DrawEntryPage:
+    draw, _ = await _owned_draw(session, actor, draw_id)
+    now = now_utc()
+    total = await session.scalar(select(func.count()).select_from(OfferDrawEntry).where(OfferDrawEntry.draw_id == draw.id)) or 0
+    entries = (await session.scalars(select(OfferDrawEntry).where(OfferDrawEntry.draw_id == draw.id)
+                                     .order_by(OfferDrawEntry.created_at.desc(), OfferDrawEntry.id)
+                                     .offset((page - 1) * rules.DRAW_ENTRY_PAGE_SIZE).limit(rules.DRAW_ENTRY_PAGE_SIZE))).all()
+    return DrawEntryPage(draw=await _draw_out(session, draw, now), results=[_entry_out(e, draw.winner_entry_id) for e in entries],
+                         total=total, page=page, page_size=rules.DRAW_ENTRY_PAGE_SIZE)
+
+
+async def pick_draw_winner(session: AsyncSession, actor: Actor, draw_id: UUID, redraw: bool = False) -> DrawOut:
+    """Closes the draw and picks one entry at random. With redraw, the current winner is disqualified (for example
+    the bill did not match) and another entry is picked."""
+    draw, _ = await _owned_draw(session, actor, draw_id, lock=True)
+    if draw.status == "cancelled":
+        raise ConflictError("This lucky draw was cancelled.")
+    if draw.status == "done" and not redraw:
+        raise ConflictError("The winner is already picked.")
+    if redraw and draw.winner_entry_id:
+        await session.execute(update(OfferDrawEntry).where(OfferDrawEntry.id == draw.winner_entry_id).values(disqualified=True))
+    eligible = list((await session.scalars(select(OfferDrawEntry.id).where(OfferDrawEntry.draw_id == draw.id,
+                                                                          OfferDrawEntry.disqualified.is_(False)))).all())
+    winner = rules.pick_winner(eligible)
+    if winner is None:
+        await session.rollback()
+        raise ConflictError("No entries to pick from yet.")
+    now = now_utc()
+    draw.winner_entry_id, draw.picked_at, draw.status = winner, now, "done"
+    if draw.ends_at > now:
+        draw.ends_at = now
+    await session.commit()
+    return await _draw_out(session, draw, now)
+
+
+async def cancel_draw(session: AsyncSession, settings: Settings, actor: Actor, draw_id: UUID) -> OwnerShop:
+    draw, shop = await _owned_draw(session, actor, draw_id, lock=True)
+    if draw.status != "open":
+        raise ConflictError("Only an open lucky draw can be cancelled.")
+    draw.status = "cancelled"
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
 
 
 # ---------- packs (Razorpay) ----------
@@ -1305,7 +1467,8 @@ async def admin_set_shop(session: AsyncSession, shop_id: UUID, status: str, note
 
 async def purge(session: AsyncSession) -> dict[str, int]:
     """Delete posters and videos that ended more than ENDED_KEEP_DAYS ago (hidden ones after 30 days, for admin review),
-    banners that ended 30 days ago, checkouts never paid within two days and reviews older than REVIEW_KEEP_DAYS."""
+    banners that ended 30 days ago, checkouts never paid within two days, reviews older than REVIEW_KEEP_DAYS and lucky
+    draws (with their mobile numbers) DRAW_KEEP_DAYS after they ended."""
     now = now_utc()
     keep, review = now - timedelta(days=rules.ENDED_KEEP_DAYS), now - timedelta(days=30)
     offers = await session.execute(delete(Offer).where(or_(and_(Offer.status == "active", Offer.ends_at < keep),
@@ -1316,6 +1479,7 @@ async def purge(session: AsyncSession) -> dict[str, int]:
     packs = await session.execute(delete(OfferPack).where(OfferPack.status == "pending",
                                                           OfferPack.created_at < now - timedelta(days=2)))
     reviews = await session.execute(delete(OfferReview).where(OfferReview.created_at < now - timedelta(days=rules.REVIEW_KEEP_DAYS)))
+    draws = await session.execute(delete(OfferDraw).where(OfferDraw.ends_at < now - timedelta(days=rules.DRAW_KEEP_DAYS)))
     await session.commit()
     return {"posters": offers.rowcount or 0, "videos": videos.rowcount or 0, "banners": banners.rowcount or 0,
-            "unpaid checkouts": packs.rowcount or 0, "old reviews": reviews.rowcount or 0}
+            "unpaid checkouts": packs.rowcount or 0, "old reviews": reviews.rowcount or 0, "old lucky draws": draws.rowcount or 0}

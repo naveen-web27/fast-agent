@@ -270,6 +270,33 @@ class TableQrTests(unittest.TestCase):
         self.assertEqual(rules.qr_plan_start(NOW, NOW - timedelta(days=1)), NOW)
 
 
+class LuckyDrawTests(unittest.TestCase):
+    def test_bill_numbers_are_compared_without_spaces_or_case(self):
+        self.assertEqual(rules.bill_number(" inv- 0042 "), "INV-0042")
+        self.assertEqual(rules.bill_number("12/345"), "12/345")
+        for bad in ["", "   ", "-12", "bill#1", "x" * 25]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.bill_number(bad)
+
+    def test_owner_sees_masked_mobiles_and_public_sees_bill_tail(self):
+        self.assertEqual(rules.mask_mobile("9876543210"), "98•••••210")
+        self.assertEqual(rules.bill_hint("INV-0042"), "••042")
+        self.assertEqual(rules.bill_hint("12"), "12")
+
+    def test_draw_end_is_the_end_of_an_india_day_within_the_limit(self):
+        today = NOW.astimezone(rules.IST).date()
+        self.assertEqual(rules.draw_window(NOW, today + timedelta(days=7)), rules.end_of_day(today + timedelta(days=7)))
+        with self.assertRaises(rules.RuleError):
+            rules.draw_window(NOW, today - timedelta(days=1))
+        with self.assertRaises(rules.RuleError):
+            rules.draw_window(NOW, today + timedelta(days=rules.MAX_DRAW_DAYS + 1))
+
+    def test_winner_is_one_of_the_entries(self):
+        self.assertIsNone(rules.pick_winner([]))
+        self.assertEqual(rules.pick_winner(["a", "b", "c"], chooser=lambda items: items[-1]), "c")
+        self.assertIn(rules.pick_winner(["a", "b", "c"]), {"a", "b", "c"})
+
+
 class WiringTests(unittest.TestCase):
     def test_offer_endpoints_are_rate_limited(self):
         sys.path.insert(0, str(ROOT))
@@ -283,6 +310,9 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/menu/pdf"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/qr/trial"))
         self.assertIn("offer-review", names("POST", "/offers/qr/abc123xyz/reviews"))
+        self.assertIn("offer-draw", names("POST", "/offers/qr/abc123xyz/draw"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/draws"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/draws/7c1f/pick"))
         self.assertIn("offer-events", names("POST", "/offers/shops/abc123xyz/events"))
         self.assertIn("offer-payments", names("POST", "/offers/owner/packs/order"))
         self.assertIn("offer-events", names("POST", "/offers/videos/7c1f/play"))
@@ -307,6 +337,7 @@ class WiringTests(unittest.TestCase):
         admin_tables += (ROOT.parent / "db/migrations/041_offer_images_pause.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/042_offer_free_publishes.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/043_offer_qr_reviews.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/044_offer_lucky_draw.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)

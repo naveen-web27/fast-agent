@@ -77,7 +77,7 @@
       boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
       payCancelled: 'Payment cancelled.', payFailed: 'Payment failed. Please try again.',
       payUnavailable: 'Online payment is not available right now.', imageTooBig: 'Could not compress this image. Please choose a smaller one.',
-      pdfTooBig: 'This PDF is too large to open on this device. Please upload photos of the menu pages.', pdfReading: '📄 Reading your PDF menu…', pdfPage: '📄 Making page {n} of {c} smaller…', pdfDone: '✓ Menu added — {n} page(s) as photos.', pdfPickTitle: '📄 Choose the menu pages to add', pdfPickHelp: 'Choose how to save it, then tick the pages you want.', pdfSaveAs: 'Save as', pdfModePhotos: '🖼️ Save as photos (best for phones)', pdfModePhotosHelp: 'Opens instantly on the shop page. You can add {l} more menu photos.', pdfModeOne: '📄 Save as one small PDF (under {k})', pdfModeOneHelp: 'All ticked pages in one PDF, up to {p} pages. Menu text becomes a picture.', pdfReplaces: 'Replaces your current PDF menu.', pdfSummaryOne: '{n} of {c} pages selected · {from} → under {k} as one PDF', pdfSaveOne: '✓ Make & save PDF ({n} pages)', pdfMaking: 'Making PDF — page {n} of {c}…', pdfSavingOne: 'Saving PDF…', menuPdfOpen: '📖 Open full menu', qrTitle: '📱 Table QR — menu & reviews', qrHelp: 'Print this QR and keep it on every table. Customers scan it to see your menu and send you private feedback.', qrOn: '✅ Reviews on till {d}', qrOff: '⏸ Reviews off', qrTrialTag: '🎁 First {d} days free', qrStats: '📷 {s} scans', qrReviewsBtn: '⭐ Reviews ({n})', qrNew: '{n} new', qrDownload: '⬇️ Download table QR', qrOpenPage: '👁 Open QR page', qrTrialBtn: '🎁 Start {d} days free', qrBuyBtn: '💳 ₹{p} · {d} days', qrRenewBtn: '💳 Renew ₹{p} · {d} days', qrGrant: '🎁 Give QR plan', qrMenuAlways: 'Your menu QR always works. Reviews need the QR plan.', qrGoogleHint: 'Tip: add your Google review link in ✎ Edit shop details — happy customers will also be asked to review you on Google.', qrTrialStarted: '🎉 Reviews are on for {d} days. Download your table QR!', qrPaid: '🎉 QR plan active — reviews are on.', qrPerPack: 'Table QR · {d} days', qrWelcome: 'Welcome! 🙏 What would you like to do?', qrSeeMenu: 'See menu', qrMenuPages: '{n} page(s)', qrNoMenuYet: 'Menu coming soon', qrRate: 'Rate & review', qrRateSmall: 'Only the shop owner sees it', qrOffersToday: '🔥 {n} offer(s) running today', qrMoreOffers: '🔥 More offers near you · Namma Ooru Offers', qrNotActive: 'This QR code is not active.', qrMenuEmpty: 'The shop has not added its menu yet. Please ask at the counter.', qrMenuPage: 'Menu page {n}', qrTapZoom: 'Tap a page to zoom', rateTitle: '⭐ How was your experience?', rateLabels: 'Poor|Okay|Good|Very good|Excellent!', rateTags: '😋 Tasty food|⚡ Quick service|🧼 Clean place|💰 Good price|😊 Friendly staff', rateComment: 'Anything to tell the owner? (optional)', rateName: 'Your name (optional)', rateSend: 'Send feedback', rateSending: 'Sending…', rateChoose: 'Tap the stars to rate first.', ratePrivate: '🔒 Only the shop owner sees this.', rateThanks: '🙏 Thank you! Your feedback reached {s}.', rateGoogle: '⭐ Also review us on Google', rateGoogleHelp: 'It helps this shop a lot — it takes 10 seconds.', reviewsTitle: '⭐ Customer reviews', reviewsEmpty: 'No reviews yet. Keep your table QR where customers can see it.', reviewsAvg: '{a} ★ from {n} review(s)', reviewsMore: 'Show more', reviewsNewTag: 'NEW', reviewsPrivate: 'Only you can see these reviews.', confirmReview: 'Delete this review?', anonymous: 'Customer', qrCardTitle: '⬇️ Table QR card', qrCardHelp: 'Print it and keep it on each table, the counter and the door. It always opens your latest menu.', qrStyle: 'Style', qrFormat: 'Size', qrFormatTable: 'Table card (A6)', qrFormatSticker: 'Square sticker', qrHeadline: 'Headline', qrHeadlineDefault: 'Scan for Menu', qrSubDefault: '& share your feedback', qrShowPhone: 'Show shop phone number', qrDownloadPng: '⬇️ Download PNG', qrDownloadPdf: '🖨️ Download PDF (print)', qrMaking: 'Making…', qrThemeMidnight: 'Midnight gold', qrThemeFestive: 'Festive red', qrThemeClean: 'Clean white', qrChipMenu: '📖 Menu', qrChipReview: '⭐ Review', qrChipOffers: '🔥 Offers', qrFailed: 'Could not make the QR code. Please check your internet and try again.', googleReviewUrl: 'Google review link (optional)', googleReviewHelp: 'From Google Business Profile → Ask for reviews. Shown to happy customers after a 4–5 star review.', menuCoverKicker: 'Menu card', menuCoverCta: 'Tap to open menu →', pdfOneDone: '✓ Menu PDF saved — {from} → {to}.', pdfTooManyPages: 'Too many pages to fit in one small PDF. Untick some pages or save as photos.', pdfMany: 'This PDF has {c} pages — showing the first {s}.', pdfPageLabel: 'Page {n}', pdfSummary: '{n} of {c} pages selected · {from} → {to} after compressing · {l} more allowed', pdfSave: '✓ Save {n} page(s)', pdfSaving: 'Saving {n} of {c}…', pdfSavedSome: '{n} page(s) saved.', pdfFailed: 'Could not read this PDF. Please upload photos of the menu pages instead.', menuFull: 'You already have {m} menu photos. Delete one to add more.', menuPhotoMany: '📋 Adding menu photo {n} of {c}…', choosePosterFirst: 'Choose a poster first.',
+      pdfTooBig: 'This PDF is too large to open on this device. Please upload photos of the menu pages.', pdfReading: '📄 Reading your PDF menu…', pdfPage: '📄 Making page {n} of {c} smaller…', pdfDone: '✓ Menu added — {n} page(s) as photos.', pdfPickTitle: '📄 Choose the menu pages to add', pdfPickHelp: 'Choose how to save it, then tick the pages you want.', pdfSaveAs: 'Save as', pdfModePhotos: '🖼️ Save as photos (best for phones)', pdfModePhotosHelp: 'Opens instantly on the shop page. You can add {l} more menu photos.', pdfModeOne: '📄 Save as one small PDF (under {k})', pdfModeOneHelp: 'All ticked pages in one PDF, up to {p} pages. Menu text becomes a picture.', pdfReplaces: 'Replaces your current PDF menu.', pdfSummaryOne: '{n} of {c} pages selected · {from} → under {k} as one PDF', pdfSaveOne: '✓ Make & save PDF ({n} pages)', pdfMaking: 'Making PDF — page {n} of {c}…', pdfSavingOne: 'Saving PDF…', menuPdfOpen: '📖 Open full menu', qrTitle: '📱 Table QR — menu, reviews & lucky draw', qrHelp: 'Print this QR and keep it on every table. Customers scan it to see your menu, send you private feedback and enter your lucky draw.', qrOn: '✅ Reviews on till {d}', qrOff: '⏸ Reviews off', qrTrialTag: '🎁 First {d} days free', qrStats: '📷 {s} scans', qrReviewsBtn: '⭐ Reviews ({n})', qrNew: '{n} new', qrDownload: '⬇️ Download table QR', qrOpenPage: '👁 Open QR page', qrTrialBtn: '🎁 Start {d} days free', qrBuyBtn: '💳 ₹{p} · {d} days', qrRenewBtn: '💳 Renew ₹{p} · {d} days', qrGrant: '🎁 Give QR plan', qrMenuAlways: 'Your menu QR always works. Reviews and lucky draws need the QR plan.', qrGoogleHint: 'Tip: add your Google review link in ✎ Edit shop details — happy customers will also be asked to review you on Google.', qrTrialStarted: '🎉 Reviews are on for {d} days. Download your table QR!', qrPaid: '🎉 QR plan active — reviews are on.', qrPerPack: 'Table QR · {d} days', qrWelcome: 'Welcome! 🙏 What would you like to do?', qrSeeMenu: 'See menu', qrMenuPages: '{n} page(s)', qrNoMenuYet: 'Menu coming soon', qrRate: 'Rate & review', qrRateSmall: 'Only the shop owner sees it', qrOffersToday: '🔥 {n} offer(s) running today', qrMoreOffers: '🔥 More offers near you · Namma Ooru Offers', qrNotActive: 'This QR code is not active.', qrMenuEmpty: 'The shop has not added its menu yet. Please ask at the counter.', qrMenuPage: 'Menu page {n}', qrTapZoom: 'Tap a page to zoom', rateTitle: '⭐ How was your experience?', rateLabels: 'Poor|Okay|Good|Very good|Excellent!', rateTags: '😋 Tasty food|⚡ Quick service|🧼 Clean place|💰 Good price|😊 Friendly staff', rateComment: 'Anything to tell the owner? (optional)', rateName: 'Your name (optional)', rateSend: 'Send feedback', rateSending: 'Sending…', rateChoose: 'Tap the stars to rate first.', ratePrivate: '🔒 Only the shop owner sees this.', rateThanks: '🙏 Thank you! Your feedback reached {s}.', rateGoogle: '⭐ Also review us on Google', rateGoogleHelp: 'It helps this shop a lot — it takes 10 seconds.', reviewsTitle: '⭐ Customer reviews', reviewsEmpty: 'No reviews yet. Keep your table QR where customers can see it.', reviewsAvg: '{a} ★ from {n} review(s)', reviewsMore: 'Show more', reviewsNewTag: 'NEW', reviewsPrivate: 'Only you can see these reviews.', confirmReview: 'Delete this review?', anonymous: 'Customer', qrCardTitle: '⬇️ Table QR card', qrCardHelp: 'Print it and keep it on each table, the counter and the door. It always opens your latest menu.', qrStyle: 'Style', qrFormat: 'Size', qrFormatTable: 'Table card (A6)', qrFormatSticker: 'Square sticker', qrHeadline: 'Headline', qrHeadlineDefault: 'Scan for Menu', qrSubDefault: '& share your feedback', qrShowPhone: 'Show shop phone number', qrDownloadPng: '⬇️ Download PNG', qrDownloadPdf: '🖨️ Download PDF (print)', qrMaking: 'Making…', qrThemeMidnight: 'Midnight gold', qrThemeFestive: 'Festive red', qrThemeClean: 'Clean white', qrChipMenu: '📖 Menu', qrChipReview: '⭐ Review', qrChipOffers: '🔥 Offers', qrFailed: 'Could not make the QR code. Please check your internet and try again.', googleReviewUrl: 'Google review link (optional)', qrTrialAuto: '🎁 Free {d} days — starts with your first review or lucky draw', drawTitle: '🎁 Lucky draw', drawHelp: 'Customers enter with their bill number and mobile from the table QR. You pick the winner here.', drawStart: '🎁 Start a lucky draw', drawNone: 'No lucky draw running.', drawRunning: 'Running · ends {d}', drawEnded: 'Entries closed {d} · pick the winner', drawEntries: '👥 Entries ({n})', drawPick: '🏆 Pick winner', drawCancel: 'Cancel draw', drawRedraw: '🔁 Pick another', drawCall: '📞 Call winner', drawWinnerIs: '🏆 Winner: {n} · Bill {b}', drawWinnerHelp: 'Check the bill number on your shop bill before giving the prize.', drawPast: 'Past draws', drawFormTitle: '🎁 Start a lucky draw', drawPrize: 'Prize', drawPrizePh: 'e.g. Free family biryani', drawDetails: 'Rules (optional)', drawDetailsPh: 'e.g. Bills above ₹300. Winner announced on Sunday.', drawEnds: 'Last day for entries', drawEndsHelp: 'Up to {m} days. Entries close at midnight (India time).', drawCreate: 'Start draw', drawStarted: '🎉 Lucky draw started. Customers can enter from your table QR.', drawConfirmPick: 'Pick a winner now? Entries will close.', drawConfirmRedraw: 'The current winner will be marked not valid and a new winner picked. Continue?', drawConfirmCancel: 'Cancel this lucky draw? Customers can no longer enter.', drawPicked: '🏆 Winner picked!', drawEntriesTitle: '👥 Lucky draw entries', drawNoEntries: 'No entries yet.', drawMasked: 'Mobile numbers are hidden. Only the winner\'s number is shown.', drawNotValid: 'Not valid', qrDraw: 'Lucky draw', qrDrawSmall: 'Win: {p}', qrWinner: '🏆 {p} — won by {n} (bill {b})', qrWinnerAnon: 'a customer', luckyTitle: '🎁 Lucky draw', luckyEnds: 'Entries close {d}', luckyBill: 'Bill number', luckyBillPh: 'As printed on your bill', luckyMobile: 'Mobile number', luckyName: 'Your name (optional)', luckyConsent: 'The shop may call me on this number if I win. My number is used only for this lucky draw.', luckySend: '🎁 Enter lucky draw', luckySending: 'Entering…', luckyDone: '🎉 You\'re in! Bill {b} is entered.', luckyDoneMore: 'Bills entered from this number: {n}. Keep your bill safe — the shop will call the winner.', luckyConsentNeeded: 'Please tick the box to agree.', luckyNeedBill: 'Enter the bill number printed on your bill.', luckyNeedMobile: 'Enter a valid 10-digit mobile number.', luckyAlso: '🎁 Also enter the lucky draw — {p}', luckyRateToo: '⭐ Rate us too', luckyReviewOk: 'Feedback sent. ', luckyMoreBill: '+ Enter another bill', googleReviewHelp: 'From Google Business Profile → Ask for reviews. Shown to happy customers after a 4–5 star review.', menuCoverKicker: 'Menu card', menuCoverCta: 'Tap to open menu →', pdfOneDone: '✓ Menu PDF saved — {from} → {to}.', pdfTooManyPages: 'Too many pages to fit in one small PDF. Untick some pages or save as photos.', pdfMany: 'This PDF has {c} pages — showing the first {s}.', pdfPageLabel: 'Page {n}', pdfSummary: '{n} of {c} pages selected · {from} → {to} after compressing · {l} more allowed', pdfSave: '✓ Save {n} page(s)', pdfSaving: 'Saving {n} of {c}…', pdfSavedSome: '{n} page(s) saved.', pdfFailed: 'Could not read this PDF. Please upload photos of the menu pages instead.', menuFull: 'You already have {m} menu photos. Delete one to add more.', menuPhotoMany: '📋 Adding menu photo {n} of {c}…', choosePosterFirst: 'Choose a poster first.',
       ownerMemberPhone: 'Your account', loginNeeded: 'Sign in to see your shop dashboard here.',
       cat_food: 'Restaurant', cat_bakery: 'Bakery & sweets', cat_grocery: 'Grocery', cat_textiles: 'Textiles', cat_fashion: 'Fashion & footwear', cat_jewellery: 'Jewellery',
       cat_mobile: 'Mobiles', cat_electronics: 'Electronics', cat_home: 'Home needs', cat_beauty: 'Beauty & salon', cat_health: 'Health & pharmacy',
@@ -1006,7 +1006,7 @@
       else if (!until || soon) action = `<button class="pill-btn glow" type="button" data-qr-buy="${esc(shop.id)}">${esc(t(until ? 'qrRenewBtn' : 'qrBuyBtn', { p: price, d: config.qr_days }))}</button>`;
     }
     const status = until ? `<span class="qr-status on">${esc(t('qrOn', { d: fmtDate(shop.qr_until) }))}</span>`
-      : shop.qr_trial_available ? `<span class="qr-status trial">${esc(t('qrTrialTag', { d: config.qr_trial_days }))}</span>`
+      : shop.qr_trial_available ? `<span class="qr-status trial">${esc(t('qrTrialAuto', { d: config.qr_trial_days }))}</span>`
         : `<span class="qr-status off">${esc(t('qrOff'))}</span>`;
     return `<div class="qr-panel" data-qr-panel="${esc(shop.id)}">
       <div class="qr-head"><h3>${esc(t('qrTitle'))}</h3>${status}</div>
@@ -1021,6 +1021,32 @@
       </div>
       ${until ? '' : `<p class="qr-note">${esc(t('qrMenuAlways'))}</p>`}
       ${!shop.google_review_url && !isAdmin ? `<p class="qr-note">${esc(t('qrGoogleHint'))}</p>` : ''}
+      ${drawSectionHtml(shop, Boolean(until || shop.qr_trial_available || isAdmin))}
+    </div>`;
+  }
+  function drawSectionHtml(shop, allowed) {
+    const draws = shop.draws || [];
+    const open = draws.find((draw) => draw.status === 'open');
+    const past = draws.filter((draw) => draw !== open).slice(0, 3);
+    const winnerLine = (draw) => (draw.winner ? t('drawWinnerIs', { n: draw.winner.name || t('anonymous'), b: draw.winner.bill_no }) : '');
+    let current = `<p class="qr-note">${esc(t('drawNone'))}</p>`;
+    if (open) {
+      current = `<div class="draw-card${open.running ? '' : ' ended'}"><div class="draw-prize">🎁 ${esc(open.prize)}</div>
+        <p class="qr-note">${esc(open.running ? t('drawRunning', { d: fmtDate(open.ends_at) }) : t('drawEnded', { d: fmtDate(open.ends_at) }))}${open.details ? ` · ${esc(open.details)}` : ''}</p>
+        <div class="actions"><button class="pill-btn" type="button" data-draw-entries="${esc(open.id)}">${esc(t('drawEntries', { n: open.entry_count }))}</button>
+          <button class="pill-btn glow" type="button" data-draw-pick="${esc(open.id)}" ${open.entry_count ? '' : 'disabled'}>${esc(t('drawPick'))}</button>
+          <button class="pill-btn small ghost" type="button" data-draw-cancel="${esc(open.id)}">${esc(t('drawCancel'))}</button></div></div>`;
+    }
+    const latest = past[0];
+    const winner = latest?.winner && !open ? `<div class="draw-card won"><div class="draw-prize">🏆 ${esc(latest.prize)}</div>
+        <p><strong>${esc(winnerLine(latest))}</strong></p><p class="qr-note">${esc(t('drawWinnerHelp'))}</p>
+        <div class="actions"><a class="pill-btn glow" href="tel:+91${esc(latest.winner.mobile)}">${esc(t('drawCall'))} · ${esc(latest.winner.mobile)}</a>
+          <button class="pill-btn small" type="button" data-draw-redraw="${esc(latest.id)}">${esc(t('drawRedraw'))}</button>
+          <button class="pill-btn small" type="button" data-draw-entries="${esc(latest.id)}">${esc(t('drawEntries', { n: latest.entry_count }))}</button></div></div>` : '';
+    return `<div class="draw-section"><div class="qr-head"><h3>${esc(t('drawTitle'))}</h3>
+        ${!open && allowed && shop.status === 'active' ? `<button class="pill-btn small glow" type="button" data-draw-new="${esc(shop.id)}">${esc(t('drawStart'))}</button>` : ''}</div>
+      <p class="qr-help">${esc(t('drawHelp'))}</p>${current}${winner}
+      ${past.length > (winner ? 1 : 0) ? `<details class="draw-past"><summary>${esc(t('drawPast'))}</summary>${past.slice(winner ? 1 : 0).map((draw) => `<p>🎁 ${esc(draw.prize)} · ${esc(fmtDate(draw.ends_at))}${draw.winner ? ` · ${esc(winnerLine(draw))}` : ''}</p>`).join('')}</details>` : ''}
     </div>`;
   }
   // Which "today" button is pressed: the owner's status if set today, else Live.
@@ -2386,6 +2412,75 @@
     });
   }
 
+  // Owner: lucky draw (start, entries with masked mobiles, random pick on the server).
+  function drawForm(shop) {
+    const config = state.config;
+    const today = new Date();
+    const week = isoDay(new Date(today.getTime() + 7 * 86_400_000));
+    const sheet = openSheet(`<form novalidate><h2>${esc(t('drawFormTitle'))} · ${esc(shop.name)}</h2>
+      <div class="field"><label for="draw-prize">${esc(t('drawPrize'))}</label><input id="draw-prize" name="prize" required minlength="3" maxlength="80" placeholder="${esc(t('drawPrizePh'))}"></div>
+      <div class="field"><label for="draw-details">${esc(t('drawDetails'))}</label><textarea id="draw-details" name="details" maxlength="300" rows="2" placeholder="${esc(t('drawDetailsPh'))}"></textarea></div>
+      <div class="field"><label for="draw-ends">${esc(t('drawEnds'))}</label><input id="draw-ends" name="ends_on" type="date" required min="${isoDay(today)}" max="${isoDay(new Date(today.getTime() + config.max_draw_days * 86_400_000))}" value="${week}">
+        <small>${esc(t('drawEndsHelp', { m: config.max_draw_days }))}</small></div>
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(t('drawCreate'))}</button></div></form>`);
+    const form = $('form', sheet);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const errorBox = $('.error', form);
+      const submit = $('button[type=submit]', form);
+      submit.disabled = true;
+      try {
+        replaceShop(await api(`/offers/owner/shops/${shop.id}/draws`, { method: 'POST', auth: true, body: {
+          prize: form.prize.value.trim(), details: form.details.value.trim(), ends_on: form.ends_on.value } }));
+        sheet.closeSheet();
+        toast(t('drawStarted'), false, 5000);
+      } catch (problem) { submit.disabled = false; errorBox.textContent = errorText(problem); errorBox.hidden = false; }
+    });
+  }
+  function replaceDraw(draw) {
+    for (const shop of state.dashboard?.shops || []) {
+      const index = (shop.draws || []).findIndex((item) => item.id === draw.id);
+      if (index >= 0) { shop.draws[index] = draw; renderBusiness(); return; }
+    }
+  }
+  async function pickWinner(drawId, redraw) {
+    if (!confirm(t(redraw ? 'drawConfirmRedraw' : 'drawConfirmPick'))) return;
+    let draw;
+    try { draw = await api(`/offers/owner/draws/${drawId}/pick${redraw ? '?redraw=true' : ''}`, { method: 'POST', auth: true }); } catch (problem) { toast(errorText(problem), true); return; }
+    replaceDraw(draw);
+    const winner = draw.winner;
+    openSheet(`<div class="winner-reveal"><div class="confetti" aria-hidden="true">${'🎉✨🎊⭐'.repeat(4).split('').map((c, i) => `<i style="--i:${i}">${c}</i>`).join('')}</div>
+      <span class="winner-trophy" aria-hidden="true">🏆</span><h2>${esc(t('drawPicked'))}</h2><p class="draw-prize">🎁 ${esc(draw.prize)}</p>
+      <div class="winner-box"><strong>${esc(winner.name || t('anonymous'))}</strong><span>${esc(t('luckyBill'))}: <b>${esc(winner.bill_no)}</b></span><span>📞 ${esc(winner.mobile)}</span></div>
+      <p class="qr-note">${esc(t('drawWinnerHelp'))}</p>
+      <div class="actions" style="justify-content:center"><a class="pill-btn glow" href="tel:+91${esc(winner.mobile)}">${esc(t('drawCall'))}</a><button class="pill-btn" type="button" data-close>${esc(t('close'))}</button></div></div>`);
+  }
+  async function openDrawEntries(drawId) {
+    const sheet = openSheet(`<h2>${esc(t('drawEntriesTitle'))}</h2><p class="nums">${esc(t('drawMasked'))}</p><div class="entries-body"><div class="skeleton" style="height:120px" aria-hidden="true"></div></div>`);
+    $('.sheet', sheet).classList.add('wide');
+    const body = $('.entries-body', sheet);
+    let page = 1;
+    let rows = [];
+    const load = async () => {
+      const data = await api(`/offers/owner/draws/${drawId}/entries?page=${page}`, { auth: true });
+      rows = rows.concat(data.results);
+      body.innerHTML = rows.length ? `<p class="draw-prize">🎁 ${esc(data.draw.prize)} · ${esc(t('drawEntries', { n: data.total }))}</p>
+        <div class="entries-table" role="table">${rows.map((entry) => `<div role="row" class="${entry.winner ? 'win' : ''}${entry.disqualified ? ' out' : ''}">
+          <span role="cell"><b>${esc(entry.bill_no)}</b></span><span role="cell">${esc(entry.mobile)}</span><span role="cell">${esc(entry.name || '—')}</span>
+          <span role="cell">${esc(shortTime(entry.created_at))}${entry.winner ? ' 🏆' : ''}${entry.disqualified ? ` · ${esc(t('drawNotValid'))}` : ''}</span></div>`).join('')}</div>
+        ${rows.length < data.total ? `<div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-entries-more>${esc(t('reviewsMore'))}</button></div>` : ''}`
+        : `<div class="oo-empty">${esc(t('drawNoEntries'))}</div>`;
+    };
+    try { await load(); } catch (problem) { body.innerHTML = `<p class="error">${esc(errorText(problem))}</p>`; return; }
+    body.addEventListener('click', async (event) => {
+      const more = event.target.closest('[data-entries-more]');
+      if (!more) return;
+      more.disabled = true; page += 1;
+      try { await load(); } catch (problem) { page -= 1; more.disabled = false; toast(errorText(problem), true); }
+    });
+  }
+
   // Owner: printable table QR card (made in the browser; the QR opens /m/<shop code>, so it never needs reprinting).
   const QR_THEMES = {
     midnight: { bg: ['#060b1d', '#13204a', '#26173f'], frame: '#e8be5c', gold: ['#fbe7a6', '#d9a842'], text: '#ffffff', sub: 'rgba(255,255,255,.8)', dark: '#0b1430', chip: 'rgba(255,255,255,.1)', chipLine: 'rgba(232,190,92,.55)', glow: 'rgba(232,190,92,.28)' },
@@ -2582,9 +2677,11 @@
       <div class="qr-hero"><span class="mc-icon" aria-hidden="true">${CATEGORY_ICONS[shop.category] || '🏪'}</span>
         <h1>${esc(shop.name)}</h1><p class="sub">📍 ${esc([shop.area, shop.district].filter(Boolean).join(', ') || shop.address)}</p>
         <p class="qr-welcome">${esc(t('qrWelcome'))}</p></div>
-      <div class="qr-choices${shop.reviews_open ? '' : ' one'}">
+      ${shop.last_winner ? `<div class="qr-winner">${esc(t('qrWinner', { p: shop.last_winner.prize, n: shop.last_winner.name || t('qrWinnerAnon'), b: shop.last_winner.bill_hint }))}</div>` : ''}
+      <div class="qr-choices n${1 + (shop.reviews_open ? 1 : 0) + (shop.draw ? 1 : 0)}">
         <button type="button" class="qr-choice" data-qr-go="menu" aria-pressed="false"><span class="qc-icon" aria-hidden="true">📖</span><strong>${esc(t('qrSeeMenu'))}</strong><small>${esc(pages ? t('qrMenuPages', { n: pages }) : t('qrNoMenuYet'))}</small></button>
-        ${shop.reviews_open ? `<button type="button" class="qr-choice gold" data-qr-go="review" aria-pressed="false"><span class="qc-icon" aria-hidden="true">⭐</span><strong>${esc(t('qrRate'))}</strong><small>${esc(t('qrRateSmall'))}</small></button>` : ''}
+        ${shop.reviews_open ? `<button type="button" class="qr-choice" data-qr-go="review" aria-pressed="false"><span class="qc-icon" aria-hidden="true">⭐</span><strong>${esc(t('qrRate'))}</strong><small>${esc(t('qrRateSmall'))}</small></button>` : ''}
+        ${shop.draw ? `<button type="button" class="qr-choice lucky" data-qr-go="draw" aria-pressed="false"><span class="qc-icon" aria-hidden="true">🎁</span><strong>${esc(t('qrDraw'))}</strong><small>${esc(t('qrDrawSmall', { p: shop.draw.prize }))}</small></button>` : ''}
       </div>
       <div id="qr-panel" class="qr-panel-body"></div>
       <div class="qr-contact actions">
@@ -2596,14 +2693,15 @@
       ${shop.offer_count ? `<div class="actions" style="justify-content:center"><button class="pill-btn glow" type="button" data-shop="${esc(shop.slug)}">${esc(t('qrOffersToday', { n: shop.offer_count }))}</button></div>` : ''}
       <a class="qr-more" href="/pages/offers.html">${esc(t('qrMoreOffers'))}</a></div>`;
     $$('[data-track]', root).forEach((link) => link.addEventListener('click', () => trackShop(shop.slug, link.dataset.track)));
-    if (panel === 'menu' || panel === 'review') showQrPanel(panel, false);
+    if (['menu', 'review', 'draw'].includes(panel)) showQrPanel(panel, false);
   }
   function showQrPanel(name, scroll = true) {
     const shop = state.qr;
     const box = $('#qr-panel');
     if (!shop || !box) return;
     $$('[data-qr-go]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.qrGo === name)));
-    if (name === 'review' && shop.reviews_open) { box.innerHTML = reviewFormHtml(); wireReviewForm(box, shop); }
+    if (name === 'review' && shop.reviews_open) { box.innerHTML = reviewFormHtml(shop); wireReviewForm(box, shop); }
+    else if (name === 'draw' && shop.draw) { box.innerHTML = drawFormHtml(shop); wireDrawForm(box, shop); }
     else box.innerHTML = qrMenuHtml(shop);
     if (scroll) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -2614,7 +2712,56 @@
         ? `<a class="qr-menu-pdf" href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener">${menuCoverHtml(shop, page)}</a>`
         : `<a href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener"><img src="${esc(safeUrl(page.url))}" alt="${esc(t('qrMenuPage', { n: i + 1 }))}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"></a>`).join('')}</div>`;
   }
-  function reviewFormHtml() {
+  // Bill + mobile + consent: on the lucky draw form, and inside the review form only when "Also enter" is ticked.
+  function luckyFieldsHtml(prefix) {
+    return `<div class="row2"><div class="field"><label for="${prefix}-bill">${esc(t('luckyBill'))}</label><input id="${prefix}-bill" name="bill_no" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="${esc(t('luckyBillPh'))}"></div>
+      <div class="field"><label for="${prefix}-mobile">${esc(t('luckyMobile'))}</label><input id="${prefix}-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="98XXXXXXXX"></div></div>
+      <label class="qr-check lucky-consent"><input type="checkbox" name="consent"> <span>${esc(t('luckyConsent'))}</span></label>`;
+  }
+  const luckyValues = (form) => ({ bill_no: form.bill_no.value.trim(), mobile: form.mobile.value.trim(), consent: form.consent.checked });
+  function luckyProblem(values) {
+    if (!values.bill_no) return t('luckyNeedBill');
+    if (!/^(\+?91|0)?[6-9]\d{9}$/.test(values.mobile.replace(/[\s-]/g, ''))) return t('luckyNeedMobile');
+    if (!values.consent) return t('luckyConsentNeeded');
+    return null;
+  }
+  function drawFormHtml(shop) {
+    const draw = shop.draw;
+    return `<form class="lucky-form" novalidate><div class="lucky-hero"><span aria-hidden="true">🎁</span><div><h2 class="qr-panel-title">${esc(draw.prize)}</h2>
+        <p>${esc(t('luckyEnds', { d: fmtDate(draw.ends_at) }))}</p></div></div>
+      ${draw.details ? `<p class="lucky-details">${esc(draw.details)}</p>` : ''}
+      ${luckyFieldsHtml('lucky')}
+      <div class="field"><label for="lucky-name">${esc(t('luckyName'))}</label><input id="lucky-name" name="name" maxlength="40" autocomplete="given-name"></div>
+      <p class="error" hidden></p>
+      <button class="pill-btn glow rate-send" type="submit">${esc(t('luckySend'))}</button></form>`;
+  }
+  async function sendDrawEntry(shop, values, name) {
+    return api(`/offers/qr/${encodeURIComponent(shop.slug)}/draw`, { method: 'POST', body: { ...values, name, consent: true, device: deviceId() } });
+  }
+  function luckyDoneHtml(shop, result, prefix = '') {
+    return `<div class="rate-done"><span class="rate-done-icon" aria-hidden="true">🎉</span><h2>${esc(prefix)}${esc(t('luckyDone', { b: result.bill_no }))}</h2>
+      <p>${esc(t('luckyDoneMore', { n: result.entries }))}</p><p class="qr-note">${esc(t('luckyEnds', { d: fmtDate(result.ends_at) }))}</p>
+      <div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-qr-go="draw">${esc(t('luckyMoreBill'))}</button>
+        ${shop.reviews_open ? `<button class="pill-btn" type="button" data-qr-go="review">${esc(t('luckyRateToo'))}</button>` : ''}
+        <button class="pill-btn" type="button" data-qr-go="menu">📖 ${esc(t('qrSeeMenu'))}</button></div></div>`;
+  }
+  function wireDrawForm(box, shop) {
+    const form = $('form', box);
+    const errorBox = $('.error', form);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const values = luckyValues(form);
+      const problem = luckyProblem(values);
+      if (problem) { errorBox.textContent = problem; errorBox.hidden = false; return; }
+      const submit = $('button[type=submit]', form);
+      submit.disabled = true; submit.textContent = t('luckySending');
+      try { box.innerHTML = luckyDoneHtml(shop, await sendDrawEntry(shop, values, form.name.value.trim())); } catch (err) {
+        submit.disabled = false; submit.textContent = t('luckySend');
+        errorBox.textContent = errorText(err); errorBox.hidden = false;
+      }
+    });
+  }
+  function reviewFormHtml(shop) {
     const labels = t('rateLabels').split('|');
     return `<form class="rate-form" novalidate><h2 class="qr-panel-title">${esc(t('rateTitle'))}</h2>
       <div class="stars-pick" role="radiogroup" aria-label="${esc(t('rateTitle'))}">${labels.map((label, i) => `<button type="button" role="radio" aria-checked="false" data-star="${i + 1}" aria-label="${i + 1} · ${esc(label)}">★</button>`).join('')}</div>
@@ -2622,6 +2769,8 @@
       <div class="rate-tags">${t('rateTags').split('|').map((tag) => `<button type="button" data-rate-tag aria-pressed="false">${esc(tag)}</button>`).join('')}</div>
       <div class="field"><label for="rate-comment">${esc(t('rateComment'))}</label><textarea id="rate-comment" name="comment" maxlength="400" rows="3"></textarea></div>
       <div class="field"><label for="rate-name">${esc(t('rateName'))}</label><input id="rate-name" name="name" maxlength="40" autocomplete="given-name"></div>
+      ${shop.draw ? `<label class="qr-check lucky-also"><input type="checkbox" data-lucky-also> <span>${esc(t('luckyAlso', { p: shop.draw.prize }))}</span></label>
+        <div class="lucky-extra" hidden>${luckyFieldsHtml('rate')}</div>` : ''}
       <p class="error" hidden></p>
       <button class="pill-btn glow rate-send" type="submit">${esc(t('rateSend'))}</button>
       <p class="nums" style="text-align:center;margin-top:10px">${esc(t('ratePrivate'))}</p></form>`;
@@ -2644,9 +2793,14 @@
         errorBox.hidden = true;
       } else if (tag) tag.setAttribute('aria-pressed', String(tag.getAttribute('aria-pressed') !== 'true'));
     });
+    const also = $('[data-lucky-also]', form);
+    also?.addEventListener('change', () => { $('.lucky-extra', form).hidden = !also.checked; });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!rating) { errorBox.textContent = t('rateChoose'); errorBox.hidden = false; return; }
+      const lucky = also?.checked ? luckyValues(form) : null;
+      const luckyError = lucky ? luckyProblem(lucky) : null;
+      if (luckyError) { errorBox.textContent = luckyError; errorBox.hidden = false; return; }
       const tags = $$('[data-rate-tag][aria-pressed="true"]', form).map((tag) => tag.textContent.trim());
       const text = form.comment.value.trim();
       const comment = [tags.join(' · '), text].filter(Boolean).join(' — ').slice(0, 500);
@@ -2654,6 +2808,16 @@
       submit.disabled = true; submit.textContent = t('rateSending');
       try {
         const result = await api(`/offers/qr/${encodeURIComponent(shop.slug)}/reviews`, { method: 'POST', body: { rating, comment, name: form.name.value.trim(), device: deviceId() } });
+        if (lucky) {
+          // The review is saved; a problem with the draw entry is shown on the draw form so the bill can be fixed.
+          try { box.innerHTML = luckyDoneHtml(shop, await sendDrawEntry(shop, lucky, form.name.value.trim()), t('luckyReviewOk')); return; } catch (err) {
+            box.innerHTML = drawFormHtml(shop); wireDrawForm(box, shop);
+            const entryForm = $('form', box);
+            entryForm.bill_no.value = lucky.bill_no; entryForm.mobile.value = lucky.mobile; entryForm.consent.checked = true; entryForm.name.value = form.name.value.trim();
+            const entryError = $('.error', entryForm); entryError.textContent = `${t('luckyReviewOk')}${errorText(err)}`; entryError.hidden = false;
+            return;
+          }
+        }
         box.innerHTML = `<div class="rate-done"><span class="rate-done-icon" aria-hidden="true">🙏</span><h2>${esc(t('rateThanks', { s: shop.name }))}</h2>
           ${result.google_review_url && safeUrl(result.google_review_url) ? `<p>${esc(t('rateGoogleHelp'))}</p><a class="pill-btn glow" href="${esc(safeUrl(result.google_review_url))}" target="_blank" rel="noopener">${esc(t('rateGoogle'))}</a>` : ''}
           <div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-qr-go="menu">📖 ${esc(t('qrSeeMenu'))}</button></div></div>`;
@@ -2729,6 +2893,11 @@
     else if (data.qrCard) qrCardSheet(ownerShop(data.qrCard));
     else if (data.reviews) openReviews(ownerShop(data.reviews));
     else if (data.qrGo) showQrPanel(data.qrGo);
+    else if (data.drawNew) drawForm(ownerShop(data.drawNew));
+    else if (data.drawEntries) openDrawEntries(data.drawEntries);
+    else if (data.drawPick) pickWinner(data.drawPick, false);
+    else if (data.drawRedraw) pickWinner(data.drawRedraw, true);
+    else if (data.drawCancel) { if (confirm(t('drawConfirmCancel'))) ownerAction(() => api(`/offers/owner/draws/${data.drawCancel}/cancel`, { method: 'POST', auth: true })); }
     else if (data.banner) { const shop = ownerShop(data.shopId); bannerForm(shop, shop.offers.find((offer) => offer.id === data.banner)); }
     else if (data.delBanner) ownerAction(() => api(`/offers/owner/banners/${data.delBanner}`, { method: 'DELETE', auth: true }));
     else if (data.newVideo) videoForm(ownerShop(data.newVideo));

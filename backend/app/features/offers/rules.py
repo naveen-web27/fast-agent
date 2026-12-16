@@ -41,6 +41,12 @@ ENDED_KEEP_DAYS = 7
 REVIEW_REPEAT_HOURS = 20
 REVIEW_KEEP_DAYS = 365
 REVIEW_PAGE_SIZE = 20
+# Lucky draw: longest draw, entries one mobile may add to a draw, and how long a picked winner is shown on the QR page.
+MAX_DRAW_DAYS = 60
+MAX_ENTRIES_PER_MOBILE = 10
+DRAW_KEEP_DAYS = 90
+WINNER_SHOW_DAYS = 7
+DRAW_ENTRY_PAGE_SIZE = 50
 TREND_WINDOW_HOURS = 72
 ENDING_SOON_DAYS = 3
 
@@ -157,6 +163,39 @@ def google_review_url(value: str | None) -> str | None:
     if value and host not in GOOGLE_REVIEW_HOSTS and not host.startswith("maps.google."):
         raise RuleError("Paste your shop's Google review link (from Google Business Profile → Ask for reviews).")
     return value
+
+
+def bill_number(value: str) -> str:
+    """A shop bill / invoice number: letters, digits, '-' and '/', compared without spaces and case."""
+    bill = re.sub(r"\s+", "", unicodedata.normalize("NFKC", value or "")).upper()
+    if not 1 <= len(bill) <= 24 or not re.fullmatch(r"[A-Z0-9][A-Z0-9/-]*", bill):
+        raise RuleError("Enter the bill number printed on your bill (letters and numbers).")
+    return bill
+
+
+def mask_mobile(mobile: str) -> str:
+    """98•••••210: owners see entries without the full number (only the winner's is shown)."""
+    return f"{mobile[:2]}•••••{mobile[-3:]}" if len(mobile) == 10 else "••••••••••"
+
+
+def bill_hint(bill: str) -> str:
+    """Last 3 characters of a bill, for the public winner announcement."""
+    return f"••{bill[-3:]}" if len(bill) > 3 else bill
+
+
+def draw_window(now: datetime, ends_on: date) -> datetime:
+    """A draw ends at the end of the chosen India day: from today up to MAX_DRAW_DAYS ahead."""
+    today = now.astimezone(IST).date()
+    if ends_on < today:
+        raise RuleError("Choose an end date from today onwards.")
+    if ends_on > today + timedelta(days=MAX_DRAW_DAYS):
+        raise RuleError(f"A lucky draw can run up to {MAX_DRAW_DAYS} days.")
+    return end_of_day(ends_on)
+
+
+def pick_winner(entry_ids: list, chooser=secrets.choice):
+    """Fair random pick among eligible entries (cryptographic randomness); None when there are no entries."""
+    return chooser(entry_ids) if entry_ids else None
 
 
 def qr_plan_start(now: datetime, current_until: datetime | None) -> datetime:

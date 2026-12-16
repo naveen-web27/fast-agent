@@ -1028,6 +1028,37 @@ CREATE TABLE offer_reviews (
 CREATE INDEX offer_reviews_shop_idx ON offer_reviews(shop_id, created_at DESC);
 CREATE INDEX offer_reviews_client_idx ON offer_reviews(shop_id, client_key, created_at DESC);
 
+-- Lucky draw on the table QR page (migration 044): one open draw per shop; entries = bill number + mobile + consent.
+CREATE TABLE offer_draws (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    prize VARCHAR(80) NOT NULL,
+    details VARCHAR(300) NOT NULL DEFAULT '',
+    status VARCHAR(10) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done', 'cancelled')),
+    starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ends_at TIMESTAMPTZ NOT NULL,
+    winner_entry_id UUID,
+    picked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at)
+);
+CREATE INDEX offer_draws_shop_idx ON offer_draws(shop_id, created_at DESC);
+CREATE UNIQUE INDEX offer_draws_one_open_idx ON offer_draws(shop_id) WHERE status = 'open';
+
+CREATE TABLE offer_draw_entries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    draw_id UUID NOT NULL REFERENCES offer_draws(id) ON DELETE CASCADE,
+    bill_no VARCHAR(24) NOT NULL,
+    mobile CHAR(10) NOT NULL CHECK (mobile ~ '^[6-9][0-9]{9}$'),
+    name VARCHAR(40) NOT NULL DEFAULT '',
+    client_key CHAR(64) NOT NULL,
+    disqualified BOOLEAN NOT NULL DEFAULT false,
+    consent_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT offer_draw_entries_bill_key UNIQUE (draw_id, bill_no)
+);
+CREATE INDEX offer_draw_entries_mobile_idx ON offer_draw_entries(draw_id, mobile);
+
 CREATE TABLE offer_members (
     auth_user_id UUID PRIMARY KEY,
     phone VARCHAR(10) CHECK (phone IS NULL OR phone ~ '^[6-9][0-9]{9}$'),
@@ -1101,10 +1132,12 @@ ALTER TABLE offer_videos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_banners ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_images ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_draws ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_draw_entries ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners, offer_images, offer_reviews FROM anon, authenticated;
+    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners, offer_images, offer_reviews TO service_role;
+    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries TO service_role;
 
 
 -- Block Supabase's public REST API (anon key) from reading tables; the backend connects as owner and bypasses RLS.

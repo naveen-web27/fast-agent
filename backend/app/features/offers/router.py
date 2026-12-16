@@ -22,7 +22,8 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          PackOrderInput, PaymentProof, Pricing, RelaunchInput, ReportInput, ShopDetail, TodayStatusInput,
                                          ShopEventInput, ShopInput, ShopPage, Tab, VoteInput, MenuImageInput, GrantPackInput,
                                          BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput,
-                                         QrShop, ReviewInput, ReviewPage, ReviewResult)
+                                         QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryInput, DrawEntryPage,
+                                         DrawEntryResult, DrawInput, DrawOut)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import bearer_scheme, get_current_auth_user_id
 
@@ -195,9 +196,9 @@ async def shop_events(slug: Slug, payload: ShopEventInput, session: AsyncSession
 
 
 @router.get("/qr/{slug}", response_model=QrShop)
-async def qr_page(slug: Slug, session: AsyncSession = Depends(get_db)) -> QrShop:
-    """The table QR page: shop contact, menu, and whether reviews are open. No login."""
-    return await _run(service.qr_shop(session, slug))
+async def qr_page(slug: Slug, session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> QrShop:
+    """The table QR page: shop contact, menu, whether reviews are open, the running lucky draw and the last winner. No login."""
+    return await _run(service.qr_shop(session, settings, slug))
 
 
 @router.post("/qr/{slug}/reviews", response_model=ReviewResult, status_code=status.HTTP_201_CREATED)
@@ -207,6 +208,15 @@ async def qr_review(slug: Slug, payload: ReviewInput, request: Request, session:
     ip = client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
                    settings.trusted_proxy_hops)
     return await _run(service.add_review(session, settings, slug, payload, ip))
+
+
+@router.post("/qr/{slug}/draw", response_model=DrawEntryResult, status_code=status.HTTP_201_CREATED)
+async def qr_draw_entry(slug: Slug, payload: DrawEntryInput, request: Request, session: AsyncSession = Depends(get_db),
+                        settings: Settings = Depends(get_settings)) -> DrawEntryResult:
+    """Lucky-draw entry: bill number (once per draw) + mobile with consent. No login."""
+    ip = client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
+                   settings.trusted_proxy_hops)
+    return await _run(service.enter_draw(session, settings, slug, payload, ip))
 
 
 # ---------- signed-in visitors ----------
@@ -368,6 +378,31 @@ async def qr_trial(shop_id: UUID, user: service.Actor = Depends(current_actor), 
 async def owner_reviews(shop_id: UUID, page: int = Query(default=1, ge=1, le=500), user: service.Actor = Depends(current_actor),
                         session: AsyncSession = Depends(get_db)) -> ReviewPage:
     return await _run(service.owner_reviews(session, user, shop_id, page))
+
+
+@router.post("/owner/shops/{shop_id}/draws", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
+async def start_draw(shop_id: UUID, payload: DrawInput, user: service.Actor = Depends(current_actor),
+                     session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    return await _run(service.create_draw(session, settings, user, shop_id, payload))
+
+
+@router.get("/owner/draws/{draw_id}/entries", response_model=DrawEntryPage)
+async def draw_entries(draw_id: UUID, page: int = Query(default=1, ge=1, le=500), user: service.Actor = Depends(current_actor),
+                       session: AsyncSession = Depends(get_db)) -> DrawEntryPage:
+    return await _run(service.draw_entries(session, user, draw_id, page))
+
+
+@router.post("/owner/draws/{draw_id}/pick", response_model=DrawOut)
+async def pick_draw(draw_id: UUID, redraw: bool = Query(default=False), user: service.Actor = Depends(current_actor),
+                    session: AsyncSession = Depends(get_db)) -> DrawOut:
+    """Picks a random winner and closes the draw; redraw=true disqualifies the current winner and picks again."""
+    return await _run(service.pick_draw_winner(session, user, draw_id, redraw))
+
+
+@router.post("/owner/draws/{draw_id}/cancel", response_model=OwnerShop)
+async def cancel_draw(draw_id: UUID, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db),
+                      settings: Settings = Depends(get_settings)) -> OwnerShop:
+    return await _run(service.cancel_draw(session, settings, user, draw_id))
 
 
 @router.delete("/owner/reviews/{review_id}", status_code=status.HTTP_204_NO_CONTENT)

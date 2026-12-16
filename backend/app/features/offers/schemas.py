@@ -210,6 +210,32 @@ class ReviewInput(Strict):
     device: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
 
 
+class DrawEntryInput(Strict):
+    """A lucky-draw entry from the table QR (no login): the bill number once per draw, a mobile and consent."""
+    bill_no: str = Field(min_length=1, max_length=40)
+    mobile: str = Field(min_length=10, max_length=20)
+    name: str = Field(default="", max_length=40)
+    consent: Literal[True]
+    device: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+
+    @field_validator("bill_no")
+    @classmethod
+    def valid_bill(cls, value: str) -> str:
+        return rules.bill_number(value)
+
+    @field_validator("mobile")
+    @classmethod
+    def valid_mobile(cls, value: str) -> str:
+        return rules.phone_number(value, mobile=True)
+
+
+class DrawInput(Strict):
+    """Owner starts a lucky draw: the prize, optional rules, and the last day (India time) entries are taken."""
+    prize: str = Field(min_length=3, max_length=80)
+    details: str = Field(default="", max_length=300)
+    ends_on: date
+
+
 class MemberInput(Strict):
     phone: str | None = Field(default=None, max_length=20)
     pincode: str | None = Field(default=None, pattern=r"^[1-9][0-9]{5}$")
@@ -347,6 +373,31 @@ class QrShop(ShopBrief):
     menu: list[MenuPageOut]
     offer_count: int
     reviews_open: bool
+    draw: PublicDraw | None
+    last_winner: DrawWinnerPublic | None
+
+
+class PublicDraw(BaseModel):
+    id: UUID
+    prize: str
+    details: str
+    ends_at: datetime
+
+
+class DrawWinnerPublic(BaseModel):
+    """Shown on the QR page for a few days after the pick: first name (if given) and the bill's last digits only."""
+    prize: str
+    name: str
+    bill_hint: str
+    picked_at: datetime
+
+
+class DrawEntryResult(BaseModel):
+    ok: bool
+    bill_no: str
+    # Bills this mobile has entered in the draw so far.
+    entries: int
+    ends_at: datetime
 
 
 class ReviewResult(BaseModel):
@@ -445,6 +496,8 @@ class OwnerShop(BaseModel):
     review_count: int
     review_avg: float | None
     reviews_new: int
+    # Lucky draws (migration 044): the open one first, then the last few finished ones.
+    draws: list[DrawOut]
     last_end_date: date | None
     packs: list[PackOut]
     offers: list[OwnerOffer]
@@ -464,6 +517,7 @@ class Pricing(BaseModel):
     qr_amount_paise: int
     qr_days: int
     qr_trial_days: int
+    max_draw_days: int
     boost_amount_paise: int
     boost_days: int
     default_days: int
@@ -474,6 +528,39 @@ class Pricing(BaseModel):
     max_menu_image_kb: int
     max_menu_images: int
     max_menu_pdf_kb: int
+
+
+class DrawEntryOut(BaseModel):
+    id: UUID
+    bill_no: str
+    # Masked (98•••••210) except for the picked winner.
+    mobile: str
+    name: str
+    created_at: datetime
+    disqualified: bool
+    winner: bool
+
+
+class DrawOut(BaseModel):
+    id: UUID
+    prize: str
+    details: str
+    status: str
+    starts_at: datetime
+    ends_at: datetime
+    # Open and still taking entries.
+    running: bool
+    entry_count: int
+    picked_at: datetime | None
+    winner: DrawEntryOut | None
+
+
+class DrawEntryPage(BaseModel):
+    draw: DrawOut
+    results: list[DrawEntryOut]
+    total: int
+    page: int
+    page_size: int
 
 
 class ReviewOut(BaseModel):

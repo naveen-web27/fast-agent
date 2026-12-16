@@ -2,7 +2,7 @@
 import uuid
 from datetime import date, datetime, time, timezone
 
-from sqlalchemy import (CHAR, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, SmallInteger, String, Time,
+from sqlalchemy import (CHAR, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, SmallInteger, String, Time,
                         UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -295,4 +295,46 @@ class OfferReview(Base):
     name: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default=text("''"))
     # sha256 of the browser's random device id (or the IP) + shop: one review per device per shop per day.
     client_key: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferDraw(Base):
+    """A shop's lucky draw on the table QR page. One open draw per shop; the server picks the winner. Migration 044."""
+    __tablename__ = "offer_draws"
+    __table_args__ = (
+        CheckConstraint("status IN ('open', 'done', 'cancelled')"),
+        CheckConstraint("ends_at > starts_at"),
+        Index("offer_draws_shop_idx", "shop_id", "created_at"),
+        Index("offer_draws_one_open_idx", "shop_id", unique=True, postgresql_where=text("status = 'open'")),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    prize: Mapped[str] = mapped_column(String(80), nullable=False)
+    details: Mapped[str] = mapped_column(String(300), nullable=False, default="", server_default=text("''"))
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="open", server_default=text("'open'"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    winner_entry_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    picked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferDrawEntry(Base):
+    """One bill entered in a lucky draw from the QR page (no login): bill number once per draw, mobile with consent."""
+    __tablename__ = "offer_draw_entries"
+    __table_args__ = (
+        CheckConstraint("mobile ~ '^[6-9][0-9]{9}$'"),
+        UniqueConstraint("draw_id", "bill_no", name="offer_draw_entries_bill_key"),
+        Index("offer_draw_entries_mobile_idx", "draw_id", "mobile"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    draw_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_draws.id", ondelete="CASCADE"), nullable=False)
+    bill_no: Mapped[str] = mapped_column(String(24), nullable=False)
+    mobile: Mapped[str] = mapped_column(CHAR(10), nullable=False)
+    name: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default=text("''"))
+    client_key: Mapped[str] = mapped_column(CHAR(64), nullable=False)
+    disqualified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
