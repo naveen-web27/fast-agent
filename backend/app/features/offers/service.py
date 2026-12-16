@@ -1,6 +1,7 @@
 """Namma Ooru Offers data access: public feed and shops, owner publishing, votes, reports, packs and admin moderation."""
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 from dataclasses import dataclass
@@ -20,11 +21,12 @@ from app.features.showcases.links import parse_video_link
 from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, BannerInput, BannerOut, GrantPackInput,
                                          ImageInput, MenuPageOut, OfferCard, OfferCreate, OfferDetail, OfferImageOut, OfferPage,
                                          OfferText, OwnerDashboard,
-                                         OwnerOffer, OwnerShop, OwnerVideo, PackOut, Pricing, PublicShop, ShopBrief, ShopDetail,
+                                         OwnerOffer, OwnerShop, OwnerVideo, PackOut, Pricing, PublicShop, QrShop, ReviewInput,
+                                         ReviewOut, ReviewPage, ReviewResult, ShopBrief, ShopDetail,
                                          ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
                                          VideoText)
-from app.models.offer import (Offer, OfferBanner, OfferImage, OfferMember, OfferMenuPage, OfferPack, OfferReport, OfferShop,
-                              OfferVideo, OfferVote)
+from app.models.offer import (Offer, OfferBanner, OfferImage, OfferMember, OfferMenuPage, OfferPack, OfferReport, OfferReview,
+                              OfferShop, OfferVideo, OfferVote)
 
 logger = logging.getLogger(__name__)
 API = "/api/v1/offers"
@@ -66,7 +68,9 @@ def pricing(settings: Settings) -> Pricing:
         and settings.razorpay_offer_pack_amount_paise >= 100,
         pack_amount_paise=settings.razorpay_offer_pack_amount_paise, pack_posters=settings.offer_pack_posters,
         pack_days=settings.offer_pack_days, pack_videos=settings.offer_pack_videos, free_publishes=settings.offer_free_publishes,
-        free_days=settings.offer_free_days, free_videos=settings.offer_free_videos, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
+        free_days=settings.offer_free_days, free_videos=settings.offer_free_videos,
+        qr_amount_paise=settings.razorpay_offer_qr_amount_paise, qr_days=settings.offer_qr_days,
+        qr_trial_days=settings.offer_qr_trial_days, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
         boost_days=settings.offer_boost_days, default_days=settings.offer_default_days, max_days=settings.offer_max_days,
         categories=list(rules.CATEGORIES), festivals=list(rules.FESTIVALS),
         max_poster_kb=rules.MAX_POSTER_BYTES // 1000, max_menu_image_kb=rules.MAX_MENU_IMAGE_BYTES // 1000,
@@ -389,7 +393,7 @@ async def count_offer_event(session: AsyncSession, kind: str, offer_ids: list[UU
 
 async def count_shop_event(session: AsyncSession, slug: str, kind: str) -> None:
     column = {"view": OfferShop.view_count, "call": OfferShop.call_count, "whatsapp": OfferShop.whatsapp_count,
-              "maps": OfferShop.maps_count, "share": OfferShop.share_count}[kind]
+              "maps": OfferShop.maps_count, "share": OfferShop.share_count, "scan": OfferShop.scan_count}[kind]
     await session.execute(update(OfferShop).where(OfferShop.slug == slug)
                           .values({column.key: column + 1}).execution_options(synchronize_session=False))
     await session.commit()
@@ -535,6 +539,14 @@ async def grant_pack(session: AsyncSession, settings: Settings, actor: Actor, sh
     _require_admin(actor)
     shop = await _owned_shop(session, actor, shop_id, lock=True)
     now = now_utc()
+    if payload.kind == "qr":
+        days = payload.days or settings.offer_qr_days
+        start = rules.qr_plan_start(now, await _qr_until(session, shop.id, now))
+        session.add(OfferPack(shop_id=shop.id, owner_auth_id=shop.owner_auth_id, kind="qr", source="admin",
+                              amount_paise=payload.amount_paise, slots=0, video_slots=0, days=days, status="paid", paid_at=now,
+                              expires_at=start + timedelta(days=days), note=payload.note or None, granted_by_auth_id=actor.auth_id))
+        await session.commit()
+        return await _owner_shop(session, shop, now_utc(), settings)
     days = payload.days or settings.offer_pack_days
     session.add(OfferPack(
         shop_id=shop.id, owner_auth_id=shop.owner_auth_id, kind="posters", source="admin", amount_paise=payload.amount_paise,
@@ -564,6 +576,11 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
                                   .where(OfferMenuPage.shop_id == shop.id)
                                   .order_by(OfferMenuPage.position, OfferMenuPage.created_at))).all()
     extras = await extra_images(session, [offer.id for offer in offers])
+    qr_until = max((p.expires_at for p in packs if p.kind == "qr" and p.expires_at and p.expires_at > now), default=None)
+    review_count, review_sum, reviews_new = (await session.execute(
+        select(func.count(), func.coalesce(func.sum(OfferReview.rating), 0),
+               func.count().filter(OfferReview.created_at > shop.reviews_seen_at) if shop.reviews_seen_at else func.count())
+        .where(OfferReview.shop_id == shop.id))).one()
     free_used, free_running = await _free_usage(session, shop, now)
     free_left, _ = rules.free_offer(free_used, free_running, settings.offer_free_publishes)
     used: dict[UUID, int] = {}
@@ -593,6 +610,10 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
         ever_paid=any(p.kind == "posters" for p in packs), free_slots=sum(p.free for p in live_packs),
         free_video_slots=sum(max(p.video_slots - used_videos.get(p.id, 0), 0) for p in live), last_end_date=last_end,
         free_used=free_used, free_left=free_left, free_running=free_running,
+        google_review_url=shop.google_review_url, scan_count=shop.scan_count, qr_until=qr_until,
+        qr_trial_available=not await _qr_trial_used(session, shop),
+        menu_allowed=any(p.kind in ("posters", "qr") for p in packs), review_count=review_count or 0,
+        review_avg=round(review_sum / review_count, 1) if review_count else None, reviews_new=reviews_new or 0,
         packs=[PackOut(id=p.id, kind=p.kind, source=p.source, video_slots=p.video_slots, note=p.note, slots=p.slots,
                        used=used.get(p.id, 0), days=p.days, amount_paise=p.amount_paise,
                        paid_at=p.paid_at, expires_at=p.expires_at, offer_id=p.offer_id) for p in packs],
@@ -668,7 +689,7 @@ async def _free_usage(session: AsyncSession, shop: OfferShop, now: datetime) -> 
         counted.append(OfferPack.owner_auth_id == shop.owner_auth_id)
     used, running = (await session.execute(
         select(func.count(), func.count().filter(OfferPack.expires_at > now))
-        .where(OfferPack.source == "free", OfferPack.status == "paid", or_(*counted)))).one()
+        .where(OfferPack.kind == "posters", OfferPack.source == "free", OfferPack.status == "paid", or_(*counted)))).one()
     return used or 0, bool(running)
 
 
@@ -845,10 +866,10 @@ async def offer_image_bytes(session: AsyncSession, image_id: UUID, thumb: bool, 
 
 async def _menu_shop(session: AsyncSession, actor: Actor, shop_id: UUID) -> OfferShop:
     shop = await _owned_shop(session, actor, shop_id, lock=True)
-    paid = await session.scalar(select(exists().where(OfferPack.shop_id == shop.id, OfferPack.kind == "posters",
+    paid = await session.scalar(select(exists().where(OfferPack.shop_id == shop.id, OfferPack.kind.in_(("posters", "qr")),
                                                       OfferPack.status == "paid")))
     if not paid:
-        raise PaymentNeededError("Menu cards are free after your first poster pack.")
+        raise PaymentNeededError("Menu cards are free after your first offer or the table QR trial.")
     return shop
 
 
@@ -887,13 +908,120 @@ async def delete_menu_page(session: AsyncSession, settings: Settings, actor: Act
     return await _owner_shop(session, row[1], now_utc(), settings)
 
 
+# ---------- table QR: menu + private reviews ----------
+
+
+async def _qr_until(session: AsyncSession, shop_id: UUID, now: datetime) -> datetime | None:
+    """End of the shop's running QR plan or trial (None when none is running)."""
+    return await session.scalar(select(func.max(OfferPack.expires_at)).where(
+        OfferPack.shop_id == shop_id, OfferPack.kind == "qr", OfferPack.status == "paid", OfferPack.expires_at > now))
+
+
+async def _qr_trial_used(session: AsyncSession, shop: OfferShop) -> bool:
+    """The 30-day trial is once per shop phone number or owner account (a new Gmail does not get another one)."""
+    counted = [OfferPack.free_phone == shop.phone, OfferPack.shop_id == shop.id]
+    if shop.owner_auth_id is not None:
+        counted.append(OfferPack.owner_auth_id == shop.owner_auth_id)
+    return bool(await session.scalar(select(exists().where(OfferPack.kind == "qr", OfferPack.source == "free", or_(*counted)))))
+
+
+async def start_qr_trial(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID) -> OwnerShop:
+    shop = await _owned_shop(session, actor, shop_id, lock=True)
+    if shop.status != "active":
+        raise ConflictError("This shop is hidden by RightConnect. Please contact support.")
+    if await _qr_trial_used(session, shop):
+        raise PaymentNeededError(f"The free {settings.offer_qr_trial_days}-day trial is already used for this shop phone. "
+                                 f"Continue for ₹{settings.razorpay_offer_qr_amount_paise // 100} for {settings.offer_qr_days} days.")
+    now = now_utc()
+    days = settings.offer_qr_trial_days
+    start = rules.qr_plan_start(now, await _qr_until(session, shop.id, now))
+    session.add(OfferPack(shop_id=shop.id, owner_auth_id=shop.owner_auth_id, kind="qr", source="free", amount_paise=0, slots=0,
+                          video_slots=0, days=days, status="paid", paid_at=now, expires_at=start + timedelta(days=days),
+                          free_phone=shop.phone, note="Table QR free trial"))
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def qr_shop(session: AsyncSession, slug: str) -> QrShop:
+    """The page a customer sees after scanning the table QR. The menu works without a plan; reviews need one."""
+    now = now_utc()
+    shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active"))
+    if shop is None:
+        raise NotFoundError("This QR code is not active.")
+    menu = (await session.scalars(select(OfferMenuPage).options(defer(OfferMenuPage.data))
+                                  .where(OfferMenuPage.shop_id == shop.id)
+                                  .order_by(OfferMenuPage.position, OfferMenuPage.created_at))).all()
+    live = await session.scalar(select(func.count()).select_from(Offer).join(OfferShop, OfferShop.id == Offer.shop_id)
+                                .where(Offer.shop_id == shop.id, live_offer(now))) or 0
+    return QrShop(**brief(shop).model_dump(), about=shop.about, phone=shop.phone, whatsapp=shop.whatsapp, address=shop.address,
+                  maps_url=shop.maps_url, order_url=shop.order_url, menu=[menu_out(page) for page in menu], offer_count=live,
+                  reviews_open=await _qr_until(session, shop.id, now) is not None)
+
+
+def review_client_key(shop_id: UUID, device: str | None, ip: str) -> str:
+    return hashlib.sha256(f"{shop_id}:{f'd:{device}' if device else f'ip:{ip}'}".encode()).hexdigest()
+
+
+async def add_review(session: AsyncSession, settings: Settings, slug: str, payload: ReviewInput, ip: str) -> ReviewResult:
+    now = now_utc()
+    shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active"))
+    if shop is None:
+        raise NotFoundError("This QR code is not active.")
+    if await _qr_until(session, shop.id, now) is None:
+        raise ConflictError("This shop is not taking reviews right now. Thank you!")
+    comment, name = payload.comment.strip(), payload.name.strip()
+    rules.check_text(settings.offer_blocked_words, comment, name)
+    key = review_client_key(shop.id, payload.device, ip)
+    recent = await session.scalar(select(exists().where(
+        OfferReview.shop_id == shop.id, OfferReview.client_key == key,
+        OfferReview.created_at > now - timedelta(hours=rules.REVIEW_REPEAT_HOURS))))
+    if recent:
+        raise ConflictError("You already shared your feedback today. Thank you!")
+    session.add(OfferReview(shop_id=shop.id, rating=payload.rating, comment=comment, name=name, client_key=key))
+    await session.commit()
+    return ReviewResult(ok=True, google_review_url=shop.google_review_url if payload.rating >= 4 else None)
+
+
+async def owner_reviews(session: AsyncSession, actor: Actor, shop_id: UUID, page: int) -> ReviewPage:
+    """The owner's private reviews, newest first. Opening the first page marks them as read."""
+    shop = await _owned_shop(session, actor, shop_id, lock=True)
+    seen = shop.reviews_seen_at
+    rows = (await session.execute(select(OfferReview.rating, func.count()).where(OfferReview.shop_id == shop.id)
+                                  .group_by(OfferReview.rating))).all()
+    counts = [0] * 5
+    for rating, count in rows:
+        counts[rating - 1] = count
+    total = sum(counts)
+    reviews = (await session.scalars(select(OfferReview).where(OfferReview.shop_id == shop.id)
+                                     .order_by(OfferReview.created_at.desc(), OfferReview.id)
+                                     .offset((page - 1) * rules.REVIEW_PAGE_SIZE).limit(rules.REVIEW_PAGE_SIZE))).all()
+    result = ReviewPage(results=[ReviewOut(id=r.id, rating=r.rating, comment=r.comment, name=r.name, created_at=r.created_at,
+                                           new=seen is None or r.created_at > seen) for r in reviews],
+                        total=total, page=page, page_size=rules.REVIEW_PAGE_SIZE,
+                        average=round(sum((i + 1) * c for i, c in enumerate(counts)) / total, 1) if total else None,
+                        counts=counts)
+    if page == 1:
+        shop.reviews_seen_at = now_utc()
+    await session.commit()
+    return result
+
+
+async def delete_review(session: AsyncSession, actor: Actor, review_id: UUID) -> None:
+    review = await session.scalar(select(OfferReview).join(OfferShop, OfferShop.id == OfferReview.shop_id)
+                                  .where(OfferReview.id == review_id, owner_clause(actor)))
+    if review is None:
+        raise NotFoundError("Review not found")
+    await session.delete(review)
+    await session.commit()
+
+
 # ---------- packs (Razorpay) ----------
 
 
 async def new_pack(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, kind: str,
                    offer_id: UUID | None) -> OfferPack:
     price = pricing(settings)
-    amount = price.pack_amount_paise if kind == "posters" else price.boost_amount_paise
+    amount = {"posters": price.pack_amount_paise, "boost": price.boost_amount_paise, "qr": price.qr_amount_paise}[kind]
     if not price.available or amount < 100:
         raise UnavailableError("Online payment is not available yet. Please try again later.")
     shop = await _owned_shop(session, actor, shop_id)
@@ -910,7 +1038,7 @@ async def new_pack(session: AsyncSession, settings: Settings, actor: Actor, shop
     pack = OfferPack(shop_id=shop_id, owner_auth_id=actor.auth_id, kind=kind, offer_id=offer_id, amount_paise=amount,
                      slots=settings.offer_pack_posters if kind == "posters" else 0,
                      video_slots=settings.offer_pack_videos if kind == "posters" else 0,
-                     days=settings.offer_pack_days if kind == "posters" else settings.offer_boost_days)
+                     days={"posters": settings.offer_pack_days, "boost": settings.offer_boost_days, "qr": settings.offer_qr_days}[kind])
     session.add(pack)
     await session.flush()
     return pack
@@ -924,7 +1052,8 @@ async def activate_pack(session: AsyncSession, pack: OfferPack, payment_id: str)
     pack.status = "paid"
     pack.razorpay_payment_id = payment_id
     pack.paid_at = now
-    pack.expires_at = now + timedelta(days=pack.days)
+    start = rules.qr_plan_start(now, await _qr_until(session, pack.shop_id, now)) if pack.kind == "qr" else now
+    pack.expires_at = start + timedelta(days=pack.days)
     if pack.kind == "boost" and pack.offer_id:
         offer = await session.get(Offer, pack.offer_id, options=NO_IMAGES, with_for_update=True)
         if offer is not None:
@@ -1176,7 +1305,7 @@ async def admin_set_shop(session: AsyncSession, shop_id: UUID, status: str, note
 
 async def purge(session: AsyncSession) -> dict[str, int]:
     """Delete posters and videos that ended more than ENDED_KEEP_DAYS ago (hidden ones after 30 days, for admin review),
-    banners that ended 30 days ago, and checkouts never paid within two days."""
+    banners that ended 30 days ago, checkouts never paid within two days and reviews older than REVIEW_KEEP_DAYS."""
     now = now_utc()
     keep, review = now - timedelta(days=rules.ENDED_KEEP_DAYS), now - timedelta(days=30)
     offers = await session.execute(delete(Offer).where(or_(and_(Offer.status == "active", Offer.ends_at < keep),
@@ -1186,6 +1315,7 @@ async def purge(session: AsyncSession) -> dict[str, int]:
     banners = await session.execute(delete(OfferBanner).where(OfferBanner.ends_at < review))
     packs = await session.execute(delete(OfferPack).where(OfferPack.status == "pending",
                                                           OfferPack.created_at < now - timedelta(days=2)))
+    reviews = await session.execute(delete(OfferReview).where(OfferReview.created_at < now - timedelta(days=rules.REVIEW_KEEP_DAYS)))
     await session.commit()
     return {"posters": offers.rowcount or 0, "videos": videos.rowcount or 0, "banners": banners.rowcount or 0,
-            "unpaid checkouts": packs.rowcount or 0}
+            "unpaid checkouts": packs.rowcount or 0, "old reviews": reviews.rowcount or 0}

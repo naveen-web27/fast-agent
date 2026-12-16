@@ -12,6 +12,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
+from app.core.protection import client_ip
 from app.db.session import get_db
 from app.features.admin.router import require_platform_admin
 from app.features.offers import payments, rules, service
@@ -20,7 +21,8 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          OfferCreate, OfferDetail, OfferPage, OfferText, OwnerDashboard, OwnerShop,
                                          PackOrderInput, PaymentProof, Pricing, RelaunchInput, ReportInput, ShopDetail, TodayStatusInput,
                                          ShopEventInput, ShopInput, ShopPage, Tab, VoteInput, MenuImageInput, GrantPackInput,
-                                         BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput)
+                                         BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput,
+                                         QrShop, ReviewInput, ReviewPage, ReviewResult)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import bearer_scheme, get_current_auth_user_id
 
@@ -192,6 +194,21 @@ async def shop_events(slug: Slug, payload: ShopEventInput, session: AsyncSession
     await service.count_shop_event(session, slug, payload.kind)
 
 
+@router.get("/qr/{slug}", response_model=QrShop)
+async def qr_page(slug: Slug, session: AsyncSession = Depends(get_db)) -> QrShop:
+    """The table QR page: shop contact, menu, and whether reviews are open. No login."""
+    return await _run(service.qr_shop(session, slug))
+
+
+@router.post("/qr/{slug}/reviews", response_model=ReviewResult, status_code=status.HTTP_201_CREATED)
+async def qr_review(slug: Slug, payload: ReviewInput, request: Request, session: AsyncSession = Depends(get_db),
+                    settings: Settings = Depends(get_settings)) -> ReviewResult:
+    """A private review for the shop owner (no login; one per device per shop per day)."""
+    ip = client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
+                   settings.trusted_proxy_hops)
+    return await _run(service.add_review(session, settings, slug, payload, ip))
+
+
 # ---------- signed-in visitors ----------
 
 
@@ -340,10 +357,28 @@ async def pause_offer(offer_id: UUID, payload: PauseInput, user: service.Actor =
     return await _run(service.set_paused(session, settings, user, offer_id, payload.paused))
 
 
+@router.post("/owner/shops/{shop_id}/qr/trial", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
+async def qr_trial(shop_id: UUID, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db),
+                   settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Starts the free table-QR trial (once per shop phone / owner account)."""
+    return await _run(service.start_qr_trial(session, settings, user, shop_id))
+
+
+@router.get("/owner/shops/{shop_id}/reviews", response_model=ReviewPage)
+async def owner_reviews(shop_id: UUID, page: int = Query(default=1, ge=1, le=500), user: service.Actor = Depends(current_actor),
+                        session: AsyncSession = Depends(get_db)) -> ReviewPage:
+    return await _run(service.owner_reviews(session, user, shop_id, page))
+
+
+@router.delete("/owner/reviews/{review_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_review(review_id: UUID, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db)) -> None:
+    await _run(service.delete_review(session, user, review_id))
+
+
 @router.post("/owner/shops/{shop_id}/packs/grant", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
 async def grant_pack(shop_id: UUID, payload: GrantPackInput, user: service.Actor = Depends(current_actor),
                      session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
-    """Admin only: give a poster pack for a fee the owner paid offline (cash/UPI); the amount can be ₹0."""
+    """Admin only: give a poster pack or table-QR plan for a fee the owner paid offline (cash/UPI); the amount can be ₹0."""
     return await _run(service.grant_pack(session, settings, user, shop_id, payload))
 
 

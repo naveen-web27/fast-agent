@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     offer_free_publishes: int = 3
     offer_free_days: int = 15
     offer_free_videos: int = 1
+    # Table QR plan: customer reviews from the QR (the menu QR always works). First offer_qr_trial_days free per shop phone.
+    razorpay_offer_qr_amount_paise: int = 9900
+    offer_qr_days: int = 90
+    offer_qr_trial_days: int = 30
     # Big banner on the offers page: paid PIN-code banners first, then a fair daily rotation of nearby offers.
     offer_spotlight_size: int = 5
     razorpay_offer_boost_amount_paise: int = 4900

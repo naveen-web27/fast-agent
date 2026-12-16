@@ -62,8 +62,8 @@
       statViews: 'Views', statLikes: 'Likes', statShares: 'Shares', statCalls: 'Calls', statWa: 'WhatsApp', statMaps: 'Directions', statClicks: 'Clicks', statShopViews: 'Shop views',
       yourOffers: 'Your offers', live: 'Live', hidden: 'Hidden', edit: 'Edit', remove: 'Delete', boost: '🚀 Boost ₹{p}',
       runAgain: 'Run again', boostedUntil: 'Featured till {d}', confirmDelete: 'Delete this offer? The poster disappears at once.',
-      menuTitle: 'Menu card / price list', menuLocked: 'Menu cards are free after your first poster pack.',
-      menuHelp: 'Up to {n} menu photos, or a PDF. Big photos and big PDFs are made smaller automatically — a large PDF becomes one photo per page.',
+      menuTitle: 'Menu card / price list', menuLocked: 'Menu cards are free after your first offer or the table QR free trial.',
+      menuHelp: 'Up to {n} menu photos, or a PDF. Big photos and big PDFs are made smaller automatically.',
       addMenuImage: '+ Menu image', addMenuPdf: '+ PDF menu',
       shopName: 'Shop name', category: 'Category', phone: 'Phone number', whatsappNo: 'WhatsApp number (optional)', address: 'Address',
       place: 'Area / PIN code', placeHelp: 'Type your town or PIN and pick it from the list.', mapsUrl: 'Google Maps link (optional)',
@@ -77,7 +77,7 @@
       boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
       payCancelled: 'Payment cancelled.', payFailed: 'Payment failed. Please try again.',
       payUnavailable: 'Online payment is not available right now.', imageTooBig: 'Could not compress this image. Please choose a smaller one.',
-      pdfTooBig: 'This PDF is too large to open on this device. Please upload photos of the menu pages.', pdfReading: '📄 Reading your PDF menu…', pdfPage: '📄 Making page {n} of {c} smaller…', pdfDone: '✓ Menu added — {n} page(s) as photos.', pdfPickTitle: '📄 Choose the menu pages to add', pdfPickHelp: 'Choose how to save it, then tick the pages you want.', pdfSaveAs: 'Save as', pdfModePhotos: '🖼️ Save as photos (best for phones)', pdfModePhotosHelp: 'Opens instantly on the shop page. You can add {l} more menu photos.', pdfModeOne: '📄 Save as one small PDF (under {k})', pdfModeOneHelp: 'All ticked pages in one PDF, up to {p} pages. Menu text becomes a picture.', pdfReplaces: 'Replaces your current PDF menu.', pdfSummaryOne: '{n} of {c} pages selected · {from} → under {k} as one PDF', pdfSaveOne: '✓ Make & save PDF ({n} pages)', pdfMaking: 'Making PDF — page {n} of {c}…', pdfSavingOne: 'Saving PDF…', pdfOneDone: '✓ Menu PDF saved — {from} → {to}.', pdfTooManyPages: 'Too many pages to fit in one small PDF. Untick some pages or save as photos.', pdfMany: 'This PDF has {c} pages — showing the first {s}.', pdfPageLabel: 'Page {n}', pdfSummary: '{n} of {c} pages selected · {from} → {to} after compressing · {l} more allowed', pdfSave: '✓ Save {n} page(s)', pdfSaving: 'Saving {n} of {c}…', pdfSavedSome: '{n} page(s) saved.', pdfFailed: 'Could not read this PDF. Please upload photos of the menu pages instead.', menuFull: 'You already have {m} menu photos. Delete one to add more.', menuPhotoMany: '📋 Adding menu photo {n} of {c}…', choosePosterFirst: 'Choose a poster first.',
+      pdfTooBig: 'This PDF is too large to open on this device. Please upload photos of the menu pages.', pdfReading: '📄 Reading your PDF menu…', pdfPage: '📄 Making page {n} of {c} smaller…', pdfDone: '✓ Menu added — {n} page(s) as photos.', pdfPickTitle: '📄 Choose the menu pages to add', pdfPickHelp: 'Choose how to save it, then tick the pages you want.', pdfSaveAs: 'Save as', pdfModePhotos: '🖼️ Save as photos (best for phones)', pdfModePhotosHelp: 'Opens instantly on the shop page. You can add {l} more menu photos.', pdfModeOne: '📄 Save as one small PDF (under {k})', pdfModeOneHelp: 'All ticked pages in one PDF, up to {p} pages. Menu text becomes a picture.', pdfReplaces: 'Replaces your current PDF menu.', pdfSummaryOne: '{n} of {c} pages selected · {from} → under {k} as one PDF', pdfSaveOne: '✓ Make & save PDF ({n} pages)', pdfMaking: 'Making PDF — page {n} of {c}…', pdfSavingOne: 'Saving PDF…', menuPdfOpen: '📖 Open full menu', qrTitle: '📱 Table QR — menu & reviews', qrHelp: 'Print this QR and keep it on every table. Customers scan it to see your menu and send you private feedback.', qrOn: '✅ Reviews on till {d}', qrOff: '⏸ Reviews off', qrTrialTag: '🎁 First {d} days free', qrStats: '📷 {s} scans', qrReviewsBtn: '⭐ Reviews ({n})', qrNew: '{n} new', qrDownload: '⬇️ Download table QR', qrOpenPage: '👁 Open QR page', qrTrialBtn: '🎁 Start {d} days free', qrBuyBtn: '💳 ₹{p} · {d} days', qrRenewBtn: '💳 Renew ₹{p} · {d} days', qrGrant: '🎁 Give QR plan', qrMenuAlways: 'Your menu QR always works. Reviews need the QR plan.', qrGoogleHint: 'Tip: add your Google review link in ✎ Edit shop details — happy customers will also be asked to review you on Google.', qrTrialStarted: '🎉 Reviews are on for {d} days. Download your table QR!', qrPaid: '🎉 QR plan active — reviews are on.', qrPerPack: 'Table QR · {d} days', qrWelcome: 'Welcome! 🙏 What would you like to do?', qrSeeMenu: 'See menu', qrMenuPages: '{n} page(s)', qrNoMenuYet: 'Menu coming soon', qrRate: 'Rate & review', qrRateSmall: 'Only the shop owner sees it', qrOffersToday: '🔥 {n} offer(s) running today', qrMoreOffers: '🔥 More offers near you · Namma Ooru Offers', qrNotActive: 'This QR code is not active.', qrMenuEmpty: 'The shop has not added its menu yet. Please ask at the counter.', qrMenuPage: 'Menu page {n}', qrTapZoom: 'Tap a page to zoom', rateTitle: '⭐ How was your experience?', rateLabels: 'Poor|Okay|Good|Very good|Excellent!', rateTags: '😋 Tasty food|⚡ Quick service|🧼 Clean place|💰 Good price|😊 Friendly staff', rateComment: 'Anything to tell the owner? (optional)', rateName: 'Your name (optional)', rateSend: 'Send feedback', rateSending: 'Sending…', rateChoose: 'Tap the stars to rate first.', ratePrivate: '🔒 Only the shop owner sees this.', rateThanks: '🙏 Thank you! Your feedback reached {s}.', rateGoogle: '⭐ Also review us on Google', rateGoogleHelp: 'It helps this shop a lot — it takes 10 seconds.', reviewsTitle: '⭐ Customer reviews', reviewsEmpty: 'No reviews yet. Keep your table QR where customers can see it.', reviewsAvg: '{a} ★ from {n} review(s)', reviewsMore: 'Show more', reviewsNewTag: 'NEW', reviewsPrivate: 'Only you can see these reviews.', confirmReview: 'Delete this review?', anonymous: 'Customer', qrCardTitle: '⬇️ Table QR card', qrCardHelp: 'Print it and keep it on each table, the counter and the door. It always opens your latest menu.', qrStyle: 'Style', qrFormat: 'Size', qrFormatTable: 'Table card (A6)', qrFormatSticker: 'Square sticker', qrHeadline: 'Headline', qrHeadlineDefault: 'Scan for Menu', qrSubDefault: '& share your feedback', qrShowPhone: 'Show shop phone number', qrDownloadPng: '⬇️ Download PNG', qrDownloadPdf: '🖨️ Download PDF (print)', qrMaking: 'Making…', qrThemeMidnight: 'Midnight gold', qrThemeFestive: 'Festive red', qrThemeClean: 'Clean white', qrChipMenu: '📖 Menu', qrChipReview: '⭐ Review', qrChipOffers: '🔥 Offers', qrFailed: 'Could not make the QR code. Please check your internet and try again.', googleReviewUrl: 'Google review link (optional)', googleReviewHelp: 'From Google Business Profile → Ask for reviews. Shown to happy customers after a 4–5 star review.', menuCoverKicker: 'Menu card', menuCoverCta: 'Tap to open menu →', pdfOneDone: '✓ Menu PDF saved — {from} → {to}.', pdfTooManyPages: 'Too many pages to fit in one small PDF. Untick some pages or save as photos.', pdfMany: 'This PDF has {c} pages — showing the first {s}.', pdfPageLabel: 'Page {n}', pdfSummary: '{n} of {c} pages selected · {from} → {to} after compressing · {l} more allowed', pdfSave: '✓ Save {n} page(s)', pdfSaving: 'Saving {n} of {c}…', pdfSavedSome: '{n} page(s) saved.', pdfFailed: 'Could not read this PDF. Please upload photos of the menu pages instead.', menuFull: 'You already have {m} menu photos. Delete one to add more.', menuPhotoMany: '📋 Adding menu photo {n} of {c}…', choosePosterFirst: 'Choose a poster first.',
       ownerMemberPhone: 'Your account', loginNeeded: 'Sign in to see your shop dashboard here.',
       cat_food: 'Restaurant', cat_bakery: 'Bakery & sweets', cat_grocery: 'Grocery', cat_textiles: 'Textiles', cat_fashion: 'Fashion & footwear', cat_jewellery: 'Jewellery',
       cat_mobile: 'Mobiles', cat_electronics: 'Electronics', cat_home: 'Home needs', cat_beauty: 'Beauty & salon', cat_health: 'Health & pharmacy',
@@ -295,7 +295,9 @@
   function showView(view, { push = true, params = {} } = {}) {
     const changed = state.view !== view;
     state.view = view;
-    ['offers', 'poster', 'videos', 'shops', 'shop', 'business'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
+    ['offers', 'poster', 'videos', 'shops', 'shop', 'business', 'qr'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
+    // The table-QR page is for diners: no site menu, sign-in or RightConnect contact button.
+    document.body.classList.toggle('qr-mode', view === 'qr');
     $$('.switcher [data-view]').forEach((button) => {
       const current = button.dataset.view === view || (view === 'shop' && button.dataset.view === 'shops');
       if (current) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
@@ -311,6 +313,7 @@
   async function route() {
     const params = new URLSearchParams(location.search);
     closeViewer(false);
+    if (params.get('qr')) { showView('qr', { push: false }); await openQrPage(params.get('qr')); return; }
     if (params.get('shop')) { showView('shop', { push: false }); await openShop(params.get('shop'), false); return; }
     const view = params.get('view');
     showView(['poster', 'videos', 'shops', 'business'].includes(view) ? view : 'offers', { push: false });
@@ -859,7 +862,7 @@
     } else if (section === 'menu') {
       target.className = 'menu-grid';
       target.innerHTML = shop.menu.length ? shop.menu.map((page, i) => page.kind === 'pdf'
-        ? `<a href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener"><div class="menu-pdf">📄</div><span>PDF · ${Math.round(page.size_bytes / 1000)} KB</span></a>`
+        ? `<a href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener">${menuCoverHtml(shop, page)}<span>${esc(t('menuPdfOpen'))}</span></a>`
         : `<a href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener"><img src="${esc(safeUrl(page.url))}" alt="${esc(t('menu'))} ${i + 1}" loading="lazy"><span>${esc(t('menu'))} ${i + 1}</span></a>`).join('')
         : `<div class="oo-empty" style="grid-column:1/-1">${esc(t('noMenu'))}</div>`;
     } else {
@@ -911,6 +914,14 @@
       <p style="margin:10px 0 0;font-size:13px">${esc(state.session.user.email || '')}</p></div>
       ${isAdmin ? '' : `<div class="panel help-panel"><div><h3>${esc(t('contactTitle'))}</h3><p>${esc(t('contactText'))}</p></div><div class="actions">${contactLinksHtml()}</div></div>`}</div>`;
     handlePendingPoster();
+  }
+  // A designed cover for PDF menus (no page preview): category icon, shop name and an "Open menu" call to action.
+  function menuCoverHtml(shop, page, small = false) {
+    return `<div class="menu-cover${small ? ' small' : ''}" aria-hidden="true">
+      <i class="mc-ring"></i><span class="mc-icon">${CATEGORY_ICONS[shop.category] || '📋'}</span>
+      <span class="mc-kicker">${esc(t('menuCoverKicker'))}</span>
+      ${small ? '' : `<strong class="mc-name">${esc(shop.name)}</strong><span class="mc-line"></span>
+      <span class="mc-cta">${esc(t('menuCoverCta'))}</span><span class="mc-meta">PDF · ${esc(sizeText(page.size_bytes))}</span>`}</div>`;
   }
   function shopPanelHtml(shop) {
     const config = state.config;
@@ -974,13 +985,43 @@
       ${shop.offers.length ? `<h3 style="margin:22px 0 0">${esc(t('yourOffers'))}</h3><div class="owner-offers">${shop.offers.map((offer) => ownerOfferHtml(shop, offer)).join('')}</div>` : ''}
       ${videoSectionHtml(shop, Boolean(until))}
       <h3 style="margin:22px 0 4px">📋 ${esc(t('menuTitle'))}</h3>
-      ${shop.ever_paid ? `<p style="margin:0;color:var(--muted);font-size:13px">${esc(t('menuHelp', { k: config.max_menu_image_kb, n: config.max_menu_images, p: config.max_menu_pdf_kb }))}</p>
-        <div class="menu-admin">${shop.menu.map((page) => `<figure>${page.kind === 'pdf' ? '<div class="menu-pdf" style="display:grid;place-items:center">📄</div>' : `<img src="${esc(safeUrl(page.url))}" alt="" loading="lazy">`}
+      ${shop.menu_allowed ? `<p style="margin:0;color:var(--muted);font-size:13px">${esc(t('menuHelp', { k: config.max_menu_image_kb, n: config.max_menu_images, p: config.max_menu_pdf_kb }))}</p>
+        <div class="menu-admin">${shop.menu.map((page) => `<figure>${page.kind === 'pdf' ? menuCoverHtml(shop, page, true) : `<img src="${esc(safeUrl(page.url))}" alt="" loading="lazy">`}
           <button type="button" data-del-menu="${esc(page.id)}" aria-label="${esc(t('remove'))}">✕</button></figure>`).join('')}</div>
         <div class="actions"><label class="pill-btn small">${esc(t('addMenuImage'))}<input type="file" accept="image/*,application/pdf" data-menu-image="${esc(shop.id)}" hidden multiple></label>
           <label class="pill-btn small">${esc(t('addMenuPdf'))}<input type="file" accept="application/pdf" data-menu-pdf="${esc(shop.id)}" hidden></label></div>`
         : `<p class="locked-note">${esc(t('menuLocked'))}</p>`}
+      ${qrSectionHtml(shop)}
     </section>`;
+  }
+  function qrSectionHtml(shop) {
+    const config = state.config;
+    const isAdmin = Boolean(state.dashboard?.is_admin);
+    const until = shop.qr_until ? new Date(shop.qr_until) : null;
+    const soon = until && until.getTime() - Date.now() < 10 * 86_400_000;
+    const price = rupees(config.qr_amount_paise);
+    let action = '';
+    if (shop.status === 'active' && !isAdmin) {
+      if (!until && shop.qr_trial_available) action = `<button class="pill-btn glow" type="button" data-qr-trial="${esc(shop.id)}">${esc(t('qrTrialBtn', { d: config.qr_trial_days }))}</button>`;
+      else if (!until || soon) action = `<button class="pill-btn glow" type="button" data-qr-buy="${esc(shop.id)}">${esc(t(until ? 'qrRenewBtn' : 'qrBuyBtn', { p: price, d: config.qr_days }))}</button>`;
+    }
+    const status = until ? `<span class="qr-status on">${esc(t('qrOn', { d: fmtDate(shop.qr_until) }))}</span>`
+      : shop.qr_trial_available ? `<span class="qr-status trial">${esc(t('qrTrialTag', { d: config.qr_trial_days }))}</span>`
+        : `<span class="qr-status off">${esc(t('qrOff'))}</span>`;
+    return `<div class="qr-panel" data-qr-panel="${esc(shop.id)}">
+      <div class="qr-head"><h3>${esc(t('qrTitle'))}</h3>${status}</div>
+      <p class="qr-help">${esc(t('qrHelp'))}</p>
+      <p class="qr-stats">${esc(t('qrStats', { s: shop.scan_count }))}${shop.review_count ? ` · ⭐ ${esc(String(shop.review_avg))} (${shop.review_count})` : ''}</p>
+      <div class="actions">
+        <button class="pill-btn ${until || !action ? 'glow' : ''}" type="button" data-qr-card="${esc(shop.id)}">${esc(t('qrDownload'))}</button>
+        <button class="pill-btn" type="button" data-reviews="${esc(shop.id)}">${esc(t('qrReviewsBtn', { n: shop.review_count }))}${shop.reviews_new ? ` <b class="new-badge">${esc(t('qrNew', { n: shop.reviews_new }))}</b>` : ''}</button>
+        <a class="pill-btn" href="/m/${esc(shop.slug)}" target="_blank" rel="noopener">${esc(t('qrOpenPage'))}</a>
+        ${action}
+        ${isAdmin ? `<button class="pill-btn small" type="button" data-grant-qr="${esc(shop.id)}">${esc(t('qrGrant'))}</button>` : ''}
+      </div>
+      ${until ? '' : `<p class="qr-note">${esc(t('qrMenuAlways'))}</p>`}
+      ${!shop.google_review_url && !isAdmin ? `<p class="qr-note">${esc(t('qrGoogleHint'))}</p>` : ''}
+    </div>`;
   }
   // Which "today" button is pressed: the owner's status if set today, else Live.
   function todayPressed(offer, value) {
@@ -1039,6 +1080,7 @@
       <div class="field"><label for="shop-place">${esc(t('place'))}</label><input id="shop-place" name="place" value="${esc(shop?.pincode || place()?.pincode || '')}" required><small>${esc(t('placeHelp'))}</small></div>
       ${field('maps_url', 'mapsUrl', shop?.maps_url, 'type="url" inputmode="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"')}
       ${field('order_url', 'orderUrl', shop?.order_url, 'type="url" inputmode="url" maxlength="500" placeholder="https://…"')}
+      <div class="field"><label for="shop-google_review_url">${esc(t('googleReviewUrl'))}</label><input id="shop-google_review_url" name="google_review_url" type="url" inputmode="url" maxlength="500" value="${esc(shop?.google_review_url || '')}" placeholder="https://g.page/r/…/review"><small>${esc(t('googleReviewHelp'))}</small></div>
       <div class="field"><label for="shop-about">${esc(t('about'))}</label><textarea id="shop-about" name="about" maxlength="300">${esc(shop?.about || '')}</textarea></div>
       ${state.dashboard?.is_admin ? `<div class="field"><label for="shop-owner_email">${esc(t('ownerEmail'))}</label><input id="shop-owner_email" name="owner_email" type="email" autocomplete="off" maxlength="254" value="${esc(shop?.owner_email || '')}" placeholder="owner@gmail.com"><small>${esc(t('ownerEmailHelp'))}</small></div>` : ''}
       <p class="error" hidden></p>
@@ -1057,6 +1099,7 @@
         name: form.name.value.trim(), category: form.category.value, phone: form.phone.value.trim(), whatsapp: form.whatsapp.value.trim() || null,
         address: form.address.value.trim(), area: picked.area || shop?.area || '', district: picked.district || shop?.district || '', pincode: picked.pincode,
         maps_url: form.maps_url.value.trim() || null, order_url: form.order_url.value.trim() || null, about: form.about.value.trim(),
+        google_review_url: form.google_review_url.value.trim() || null,
         profile_id: shop?.profile_id || null,
         owner_email: form.owner_email ? form.owner_email.value.trim() || null : null,
       };
@@ -1995,12 +2038,13 @@
   }
 
   // ---------- admin: give pack, big banner ----------
-  function grantForm(shop) {
+  function grantForm(shop, kind = 'posters') {
     const config = state.config;
-    const sheet = openSheet(`<form><h2>${esc(t('grantTitle'))} · ${esc(shop.name)}</h2><p>${esc(t('grantHelp'))}</p>
-      <div class="row2"><div class="field"><label for="grant-amount">${esc(t('grantAmount'))}</label><input id="grant-amount" name="amount" type="number" min="0" step="1" required value="${rupees(config.pack_amount_paise)}"></div>
-        <div class="field"><label for="grant-days">${esc(t('grantDays'))}</label><input id="grant-days" name="days" type="number" min="1" max="365" placeholder="${config.pack_days}"></div></div>
-      <div class="row2"><div class="field"><label for="grant-slots">${esc(t('grantSlots'))}</label><input id="grant-slots" name="slots" type="number" min="1" max="20" placeholder="${config.pack_posters}"></div>
+    const qr = kind === 'qr';
+    const sheet = openSheet(`<form><h2>${esc(qr ? t('qrGrant') : t('grantTitle'))} · ${esc(shop.name)}</h2><p>${esc(t('grantHelp'))}</p>
+      <div class="row2"><div class="field"><label for="grant-amount">${esc(t('grantAmount'))}</label><input id="grant-amount" name="amount" type="number" min="0" step="1" required value="${rupees(qr ? config.qr_amount_paise : config.pack_amount_paise)}"></div>
+        <div class="field"><label for="grant-days">${esc(t('grantDays'))}</label><input id="grant-days" name="days" type="number" min="1" max="365" placeholder="${qr ? config.qr_days : config.pack_days}"></div></div>
+      <div class="row2" ${qr ? 'hidden' : ''}><div class="field"><label for="grant-slots">${esc(t('grantSlots'))}</label><input id="grant-slots" name="slots" type="number" min="1" max="20" placeholder="${config.pack_posters}"></div>
         <div class="field"><label for="grant-videos">${esc(t('grantVideos'))}</label><input id="grant-videos" name="video_slots" type="number" min="0" max="20" placeholder="${config.pack_videos}"></div></div>
       <div class="field"><label for="grant-note">${esc(t('grantNote'))}</label><input id="grant-note" name="note" maxlength="200"></div>
       <p class="error" hidden></p>
@@ -2011,8 +2055,8 @@
       const number = (input) => (input.value === '' ? null : Number(input.value));
       try {
         replaceShop(await api(`/offers/owner/shops/${shop.id}/packs/grant`, { method: 'POST', auth: true, body: {
-          amount_paise: Math.round(Number(form.amount.value || 0) * 100), note: form.note.value.trim(),
-          slots: number(form.slots), video_slots: number(form.video_slots), days: number(form.days) } }));
+          kind, amount_paise: Math.round(Number(form.amount.value || 0) * 100), note: form.note.value.trim(),
+          slots: qr ? null : number(form.slots), video_slots: qr ? null : number(form.video_slots), days: number(form.days) } }));
         sheet.closeSheet();
         toast(t('packGiven'));
       } catch (problem) { const box = $('.error', form); box.textContent = errorText(problem); box.hidden = false; }
@@ -2233,7 +2277,8 @@
       const shop = ownerShop(shopId);
       const checkout = new window.Razorpay({
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect · Namma Ooru Offers',
-        description: kind === 'boost' ? t('boost', { p: rupees(order.amount) }) : `${shop?.name || ''} · ${t('perPack', { n: order.slots, d: order.days })}`,
+        description: kind === 'boost' ? t('boost', { p: rupees(order.amount) })
+          : `${shop?.name || ''} · ${kind === 'qr' ? t('qrPerPack', { d: order.days }) : t('perPack', { n: order.slots, d: order.days })}`,
         theme: { color: '#ff4d8d' }, prefill: state.session.user?.email ? { email: state.session.user.email } : {},
         handler: (response) => confirmPayment(response, kind, opts),
         modal: { ondismiss: () => { toast(t('payCancelled')); opts.onDismiss?.(); } },
@@ -2251,13 +2296,372 @@
         replaceShop(result.shop);
         state.offers = [];
         if (opts.onPaid) { await opts.onPaid(result.shop); return; }
-        toast(kind === 'boost' ? t('boostPaid') : t('paid'));
+        toast(kind === 'boost' ? t('boostPaid') : kind === 'qr' ? t('qrPaid') : t('paid'));
         const shop = ownerShop(result.shop.id);
         if (kind === 'posters' && shop && shop.free_slots > 0) offerForm(shop);
       } else if (opts.onPending) opts.onPending(); else toast(t('payPending'));
     } catch (_) {
       if (opts.onPending) opts.onPending(); else toast(t('payPending'), true);
     }
+  }
+
+  // ---------- table QR: menu + private reviews ----------
+  const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+  const DEVICE_KEY = 'oor-device';
+  const qrLink = (shop) => `${location.origin}/m/${shop.slug}`;
+  const shortTime = (value) => new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const starsText = (rating) => '★'.repeat(rating) + '☆'.repeat(5 - rating);
+  // A random id kept in this browser so one person cannot send many reviews by refreshing (no login needed).
+  function deviceId() {
+    try {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!id || !/^[A-Za-z0-9_-]{8,64}$/.test(id)) {
+        id = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        localStorage.setItem(DEVICE_KEY, id);
+      }
+      return id;
+    } catch (_) { return null; }
+  }
+  async function startQrTrial(shopId, button) {
+    button.disabled = true;
+    try {
+      replaceShop(await api(`/offers/owner/shops/${shopId}/qr/trial`, { method: 'POST', auth: true }));
+      toast(t('qrTrialStarted', { d: state.config.qr_trial_days }), false, 5000);
+    } catch (problem) { button.disabled = false; toast(errorText(problem), true); }
+  }
+
+  // Owner: private reviews with a star summary.
+  function reviewHtml(review) {
+    return `<article class="review${review.new ? ' new' : ''}"><div class="review-top"><span class="review-stars" aria-label="${review.rating} / 5">${starsText(review.rating)}</span>
+      ${review.new ? `<b class="new-badge">${esc(t('reviewsNewTag'))}</b>` : ''}<time>${esc(shortTime(review.created_at))}</time>
+      <button type="button" class="review-del" data-del-review="${esc(review.id)}" aria-label="${esc(t('remove'))}">✕</button></div>
+      ${review.comment ? `<p>${esc(review.comment)}</p>` : ''}<small>— ${esc(review.name || t('anonymous'))}</small></article>`;
+  }
+  async function openReviews(shop) {
+    const sheet = openSheet(`<h2>${esc(t('reviewsTitle'))} · ${esc(shop.name)}</h2><p class="nums">${esc(t('reviewsPrivate'))}</p>
+      <div class="reviews-body"><div class="skeleton" style="height:140px" aria-hidden="true"></div></div>`, { onClose: () => renderBusiness() });
+    $('.sheet', sheet).classList.add('wide');
+    const body = $('.reviews-body', sheet);
+    let page = 1;
+    let shown = [];
+    let data = null;
+    const render = () => {
+      if (!data.total) { body.innerHTML = `<div class="oo-empty">${esc(t('reviewsEmpty'))}</div>`; return; }
+      const max = Math.max(...data.counts, 1);
+      const rounded = Math.round(data.average);
+      body.innerHTML = `<div class="review-summary"><div class="review-avg"><strong>${esc(String(data.average))}</strong><span>${starsText(rounded)}</span>
+          <small>${esc(t('reviewsAvg', { a: data.average, n: data.total }))}</small></div>
+        <div class="review-bars">${[5, 4, 3, 2, 1].map((star) => `<div><span>${star}★</span><i><b style="width:${Math.round((data.counts[star - 1] / max) * 100)}%"></b></i><span>${data.counts[star - 1]}</span></div>`).join('')}</div></div>
+        <div class="review-list">${shown.map(reviewHtml).join('')}</div>
+        ${shown.length < data.total ? `<div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-reviews-more>${esc(t('reviewsMore'))}</button></div>` : ''}`;
+    };
+    const load = async () => {
+      const next = await api(`/offers/owner/shops/${shop.id}/reviews?page=${page}`, { auth: true });
+      shown = shown.concat(next.results);
+      data = next;
+      render();
+    };
+    try { await load(); } catch (problem) { body.innerHTML = `<p class="error">${esc(errorText(problem))}</p>`; return; }
+    const owned = ownerShop(shop.id);
+    if (owned) owned.reviews_new = 0;
+    body.addEventListener('click', async (event) => {
+      const more = event.target.closest('[data-reviews-more]');
+      const del = event.target.closest('[data-del-review]');
+      if (more) {
+        more.disabled = true;
+        page += 1;
+        try { await load(); } catch (problem) { page -= 1; more.disabled = false; toast(errorText(problem), true); }
+      } else if (del && confirm(t('confirmReview'))) {
+        try {
+          await api(`/offers/owner/reviews/${del.dataset.delReview}`, { method: 'DELETE', auth: true });
+          const removed = shown.find((review) => review.id === del.dataset.delReview);
+          shown = shown.filter((review) => review !== removed);
+          if (removed) data.counts[removed.rating - 1] -= 1;
+          data.total = data.counts.reduce((sum, count) => sum + count, 0);
+          data.average = data.total ? Math.round((data.counts.reduce((sum, count, i) => sum + (i + 1) * count, 0) / data.total) * 10) / 10 : null;
+          if (owned) { owned.review_count = data.total; owned.review_avg = data.average; }
+          render();
+        } catch (problem) { toast(errorText(problem), true); }
+      }
+    });
+  }
+
+  // Owner: printable table QR card (made in the browser; the QR opens /m/<shop code>, so it never needs reprinting).
+  const QR_THEMES = {
+    midnight: { bg: ['#060b1d', '#13204a', '#26173f'], frame: '#e8be5c', gold: ['#fbe7a6', '#d9a842'], text: '#ffffff', sub: 'rgba(255,255,255,.8)', dark: '#0b1430', chip: 'rgba(255,255,255,.1)', chipLine: 'rgba(232,190,92,.55)', glow: 'rgba(232,190,92,.28)' },
+    festive: { bg: ['#33000b', '#7d001d', '#b3122e'], frame: '#ffd36b', gold: ['#fff0b8', '#f1b42c'], text: '#ffffff', sub: 'rgba(255,240,225,.88)', dark: '#5c0016', chip: 'rgba(255,255,255,.12)', chipLine: 'rgba(255,211,107,.6)', glow: 'rgba(255,200,90,.3)' },
+    clean: { bg: ['#ffffff', '#fbf8f0', '#f3ecdc'], frame: '#c9952f', gold: ['#24366e', '#0b1430'], text: '#0b1430', sub: '#55607a', dark: '#0b1430', chip: '#f3ecdb', chipLine: 'rgba(201,149,47,.6)', glow: 'rgba(201,149,47,.18)' },
+  };
+  let qrLibLoading = null;
+  function loadQrLib() {
+    qrLibLoading ||= loadScript(QR_LIB).then(() => {
+      if (typeof window.qrcode !== 'function') { $(`script[src="${QR_LIB}"]`)?.remove(); throw new Error(t('qrFailed')); }
+      return window.qrcode;
+    }).catch(() => { qrLibLoading = null; throw new Error(t('qrFailed')); });
+    return qrLibLoading;
+  }
+  // QR modules with rounded finder eyes, on a white tile; a small category badge sits in the middle (level H tolerates it).
+  function drawQr(ctx, qr, x, y, size, theme, icon) {
+    const count = qr.getModuleCount();
+    const cell = size / count;
+    ctx.fillStyle = theme.dark;
+    const eye = (row, col) => (row < 7 && col < 7) || (row < 7 && col >= count - 7) || (row >= count - 7 && col < 7);
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (!eye(row, col) && qr.isDark(row, col)) ctx.fillRect(Math.floor(x + col * cell), Math.floor(y + row * cell), Math.ceil(cell) + 1, Math.ceil(cell) + 1);
+      }
+    }
+    for (const [row, col] of [[0, 0], [0, count - 7], [count - 7, 0]]) {
+      const ex = x + col * cell; const ey = y + row * cell;
+      ctx.fillStyle = theme.dark; roundRect(ctx, ex, ey, cell * 7, cell * 7, cell * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; roundRect(ctx, ex + cell, ey + cell, cell * 5, cell * 5, cell * 1.4); ctx.fill();
+      ctx.fillStyle = theme.dark; roundRect(ctx, ex + cell * 2, ey + cell * 2, cell * 3, cell * 3, cell); ctx.fill();
+    }
+    const radius = size * 0.105;
+    const cx = x + size / 2; const cy = y + size / 2;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, cy, radius + cell * 0.8, 0, Math.PI * 2); ctx.fill();
+    const ring = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+    ring.addColorStop(0, theme.frame); ring.addColorStop(1, theme.dark);
+    ctx.lineWidth = cell * 0.9; ctx.strokeStyle = ring; ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
+    ctx.font = `${Math.round(radius * 1.15)}px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(icon, cx, cy + radius * 0.06);
+  }
+  // A white margin of 3 QR squares on each side so printed cards scan reliably.
+  const quietZone = (box, qr) => Math.round((box / (qr.getModuleCount() + 6)) * 3);
+  function goldFill(ctx, theme, x0, x1) {
+    const gradient = ctx.createLinearGradient(x0, 0, x1, 0);
+    gradient.addColorStop(0, theme.gold[0]); gradient.addColorStop(0.5, theme.gold[1]); gradient.addColorStop(1, theme.gold[0]);
+    return gradient;
+  }
+  function drawQrCard(canvas, shop, qr, options) {
+    const theme = QR_THEMES[options.theme] || QR_THEMES.midnight;
+    const sticker = options.format === 'sticker';
+    const W = sticker ? 1200 : 1240; const H = sticker ? 1200 : 1748;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, W * 0.6, H);
+    bg.addColorStop(0, theme.bg[0]); bg.addColorStop(0.55, theme.bg[1]); bg.addColorStop(1, theme.bg[2]);
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const glow = ctx.createRadialGradient(W / 2, H * 0.08, 10, W / 2, H * 0.08, W * 0.75);
+    glow.addColorStop(0, theme.glow); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    const inset = sticker ? 30 : 44;
+    ctx.lineWidth = 6; ctx.strokeStyle = theme.frame; roundRect(ctx, inset, inset, W - inset * 2, H - inset * 2, 46); ctx.stroke();
+    ctx.globalAlpha = 0.5; ctx.lineWidth = 2; roundRect(ctx, inset + 18, inset + 18, W - (inset + 18) * 2, H - (inset + 18) * 2, 34); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const icon = CATEGORY_ICONS[shop.category] || '🏪';
+    const headline = (options.headline || t('qrHeadlineDefault')).trim();
+    if (sticker) {
+      ctx.fillStyle = theme.text; fitFont(ctx, shop.name, W - 180, 76, 40); ctx.fillText(shop.name, W / 2, 140);
+      ctx.fillStyle = goldFill(ctx, theme, 200, W - 200); fitFont(ctx, headline, W - 220, 64, 36); ctx.fillText(headline, W / 2, 222);
+      const box = 800; const bx = (W - box) / 2; const by = 262;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 40; ctx.fillStyle = '#ffffff'; roundRect(ctx, bx, by, box, box, 40); ctx.fill(); ctx.restore();
+      const pad = quietZone(box, qr);
+      drawQr(ctx, qr, bx + pad, by + pad, box - pad * 2, theme, icon);
+      ctx.fillStyle = theme.sub; ctx.font = '700 36px Outfit, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(`${t('qrChipMenu')}  ·  ${t('qrChipReview')}`, W / 2, 1128);
+      return canvas;
+    }
+    ctx.save(); ctx.fillStyle = theme.chip; ctx.beginPath(); ctx.arc(W / 2, 214, 82, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 5; ctx.strokeStyle = theme.frame; ctx.stroke(); ctx.restore();
+    ctx.font = `88px ${EMOJI_FONT}`; ctx.textBaseline = 'middle'; ctx.fillText(icon, W / 2, 220); ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = theme.text;
+    const nameSize = fitFont(ctx, shop.name, W - 240, 96, 56);
+    if (ctx.measureText(shop.name).width > W - 240) {
+      ctx.font = `900 60px Outfit, system-ui, sans-serif`;
+      wrapText(ctx, shop.name, W - 240, 2).forEach((line, i) => ctx.fillText(line, W / 2, 372 + i * 66));
+    } else ctx.fillText(shop.name, W / 2, 380 + (96 - nameSize) / 3);
+    const place = [shop.area, shop.district].filter(Boolean).join(', ');
+    if (place) { ctx.fillStyle = theme.sub; ctx.font = '600 34px Outfit, system-ui, sans-serif'; ctx.fillText(`📍 ${place}`, W / 2, 470); }
+    ctx.fillStyle = goldFill(ctx, theme, W / 2 - 90, W / 2 + 90); roundRect(ctx, W / 2 - 90, 500, 180, 6, 3); ctx.fill();
+    ctx.fillStyle = goldFill(ctx, theme, 140, W - 140); fitFont(ctx, headline.toUpperCase(), W - 220, 108, 60); ctx.fillText(headline.toUpperCase(), W / 2, 620);
+    ctx.fillStyle = theme.sub; ctx.font = '600 44px Outfit, system-ui, sans-serif'; ctx.fillText(t('qrSubDefault'), W / 2, 684);
+    const box = 728; const bx = (W - box) / 2; const by = 728;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 16; ctx.fillStyle = '#ffffff'; roundRect(ctx, bx, by, box, box, 40); ctx.fill(); ctx.restore();
+    ctx.lineWidth = 4; ctx.strokeStyle = theme.frame; roundRect(ctx, bx - 12, by - 12, box + 24, box + 24, 50); ctx.stroke();
+    const pad = quietZone(box, qr);
+    drawQr(ctx, qr, bx + pad, by + pad, box - pad * 2, theme, icon);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const chips = [t('qrChipMenu'), t('qrChipReview'), ...(shop.offer_count || shop.offers?.length ? [t('qrChipOffers')] : [])];
+    ctx.font = '800 34px Outfit, system-ui, sans-serif';
+    const widths = chips.map((chip) => ctx.measureText(chip).width + 64);
+    let cx = (W - (widths.reduce((a, b) => a + b, 0) + (chips.length - 1) * 22)) / 2;
+    chips.forEach((chip, i) => {
+      ctx.fillStyle = theme.chip; roundRect(ctx, cx, 1500, widths[i], 72, 36); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = theme.chipLine; ctx.stroke();
+      ctx.fillStyle = theme.text; ctx.fillText(chip, cx + widths[i] / 2, 1537);
+      cx += widths[i] + 22;
+    });
+    if (options.phone && shop.phone) { ctx.fillStyle = theme.text; ctx.font = '800 40px Outfit, system-ui, sans-serif'; ctx.fillText(`📞 ${shop.phone.replace(/^(\d{5})(\d{5})$/, '$1 $2')}`, W / 2, 1622); }
+    ctx.fillStyle = theme.sub; ctx.font = '600 24px Outfit, system-ui, sans-serif'; ctx.fillText('Namma Ooru Offers · RightConnect', W / 2, 1672);
+    return canvas;
+  }
+  function saveBlob(blob, name) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  }
+  async function qrCardSheet(shop) {
+    const keys = Object.keys(QR_THEMES);
+    const sheet = openSheet(`<h2>${esc(t('qrCardTitle'))} · ${esc(shop.name)}</h2><p>${esc(t('qrCardHelp'))}</p>
+      <div class="qr-maker"><div class="qr-preview"><canvas aria-label="${esc(t('qrCardTitle'))}"></canvas></div>
+        <div class="qr-controls">
+          <div class="field"><span>${esc(t('qrStyle'))}</span><div class="chip-row" data-qr-themes>${keys.map((key, i) => `<button type="button" data-theme-key="${key}" aria-pressed="${i === 0}"><i class="swatch sw-${key}"></i>${esc(t(`qrTheme${key[0].toUpperCase()}${key.slice(1)}`))}</button>`).join('')}</div></div>
+          <div class="field"><span>${esc(t('qrFormat'))}</span><div class="chip-row" data-qr-formats><button type="button" data-format="table" aria-pressed="true">${esc(t('qrFormatTable'))}</button><button type="button" data-format="sticker" aria-pressed="false">${esc(t('qrFormatSticker'))}</button></div></div>
+          <div class="field"><label for="qr-headline">${esc(t('qrHeadline'))}</label><input id="qr-headline" maxlength="24" value="${esc(t('qrHeadlineDefault'))}"></div>
+          <label class="qr-check"><input type="checkbox" data-qr-phone checked> ${esc(t('qrShowPhone'))}</label>
+          <p class="error" hidden></p>
+          <div class="actions"><button class="pill-btn glow" type="button" data-qr-png disabled>${esc(t('qrDownloadPng'))}</button><button class="pill-btn" type="button" data-qr-pdf disabled>${esc(t('qrDownloadPdf'))}</button></div>
+          <p class="qr-link nums">🔗 ${esc(qrLink(shop))}</p>
+        </div></div>`);
+    $('.sheet', sheet).classList.add('wide');
+    const canvas = $('canvas', sheet);
+    const errorBox = $('.error', sheet);
+    const options = { theme: keys[0], format: 'table', headline: t('qrHeadlineDefault'), phone: true };
+    let qr = null;
+    const draw = () => { if (qr) drawQrCard(canvas, shop, qr, options); };
+    try {
+      const make = await loadQrLib();
+      qr = make(0, 'H');
+      qr.addData(qrLink(shop));
+      qr.make();
+      draw();
+      $$('[data-qr-png], [data-qr-pdf]', sheet).forEach((button) => { button.disabled = false; });
+    } catch (problem) { errorBox.textContent = errorText(problem); errorBox.hidden = false; return; }
+    const pick = (group, attr, key) => { $$(`[${attr}]`, $(group, sheet)).forEach((button) => button.setAttribute('aria-pressed', String(button.getAttribute(attr) === key))); };
+    $('[data-qr-themes]', sheet).addEventListener('click', (event) => { const b = event.target.closest('[data-theme-key]'); if (!b) return; options.theme = b.dataset.themeKey; pick('[data-qr-themes]', 'data-theme-key', options.theme); draw(); });
+    $('[data-qr-formats]', sheet).addEventListener('click', (event) => { const b = event.target.closest('[data-format]'); if (!b) return; options.format = b.dataset.format; pick('[data-qr-formats]', 'data-format', options.format); draw(); });
+    $('#qr-headline', sheet).addEventListener('input', (event) => { options.headline = event.target.value; draw(); });
+    $('[data-qr-phone]', sheet).addEventListener('change', (event) => { options.phone = event.target.checked; draw(); });
+    const fileName = (ext) => `${shop.slug}-table-qr${options.format === 'sticker' ? '-sticker' : ''}.${ext}`;
+    $('[data-qr-png]', sheet).addEventListener('click', async (event) => {
+      const button = event.currentTarget; const label = button.textContent;
+      button.disabled = true; button.textContent = t('qrMaking');
+      const png = await toBlob(canvas, 'image/png');
+      button.disabled = false; button.textContent = label;
+      if (png) saveBlob(png, fileName('png')); else toast(t('qrFailed'), true);
+    });
+    $('[data-qr-pdf]', sheet).addEventListener('click', async (event) => {
+      const button = event.currentTarget; const label = button.textContent;
+      button.disabled = true; button.textContent = t('qrMaking');
+      try {
+        const { PDFDocument } = await loadPdfLib();
+        const doc = await PDFDocument.create();
+        const image = await doc.embedPng(new Uint8Array(await (await toBlob(canvas, 'image/png')).arrayBuffer()));
+        // A6 table card (105 × 148 mm) or a 100 mm square sticker, in PDF points.
+        const [w, h] = options.format === 'sticker' ? [283.46, 283.46] : [297.64, 419.53];
+        doc.addPage([w, h]).drawImage(image, { x: 0, y: 0, width: w, height: h });
+        saveBlob(new Blob([await doc.save()], { type: 'application/pdf' }), fileName('pdf'));
+      } catch (_) { toast(t('qrFailed'), true); }
+      button.disabled = false; button.textContent = label;
+    });
+  }
+
+  // Customer: the page the table QR opens (no login). Menu always; review when the shop's QR plan is on.
+  async function openQrPage(slug) {
+    const root = $('#view-qr');
+    root.innerHTML = '<div class="qr-page"><div class="skeleton" style="height:320px;margin-top:18px" aria-hidden="true"></div></div>';
+    try { state.qr = await api(`/offers/qr/${encodeURIComponent(slug)}`); } catch (problem) {
+      root.innerHTML = `<div class="qr-page"><div class="oo-empty"><strong>${esc(t('qrNotActive'))}</strong></div><a class="qr-more" href="/pages/offers.html">${esc(t('qrMoreOffers'))}</a></div>`;
+      return;
+    }
+    const key = `oor-scan-${slug}`;
+    let counted = false;
+    try { counted = Boolean(sessionStorage.getItem(key)); sessionStorage.setItem(key, '1'); } catch (_) { /* Count it anyway. */ }
+    if (!counted) trackShop(slug, 'scan');
+    renderQrPage(new URLSearchParams(location.search).get('go'));
+  }
+  function renderQrPage(panel) {
+    const shop = state.qr;
+    const root = $('#view-qr');
+    const wa = shop.whatsapp || shop.phone;
+    const pages = shop.menu.length;
+    root.innerHTML = `<div class="qr-page">
+      <div class="qr-hero"><span class="mc-icon" aria-hidden="true">${CATEGORY_ICONS[shop.category] || '🏪'}</span>
+        <h1>${esc(shop.name)}</h1><p class="sub">📍 ${esc([shop.area, shop.district].filter(Boolean).join(', ') || shop.address)}</p>
+        <p class="qr-welcome">${esc(t('qrWelcome'))}</p></div>
+      <div class="qr-choices${shop.reviews_open ? '' : ' one'}">
+        <button type="button" class="qr-choice" data-qr-go="menu" aria-pressed="false"><span class="qc-icon" aria-hidden="true">📖</span><strong>${esc(t('qrSeeMenu'))}</strong><small>${esc(pages ? t('qrMenuPages', { n: pages }) : t('qrNoMenuYet'))}</small></button>
+        ${shop.reviews_open ? `<button type="button" class="qr-choice gold" data-qr-go="review" aria-pressed="false"><span class="qc-icon" aria-hidden="true">⭐</span><strong>${esc(t('qrRate'))}</strong><small>${esc(t('qrRateSmall'))}</small></button>` : ''}
+      </div>
+      <div id="qr-panel" class="qr-panel-body"></div>
+      <div class="qr-contact actions">
+        <a class="pill-btn" href="tel:+91${esc(shop.phone)}" data-track="call">📞 ${esc(t('call'))}</a>
+        <a class="pill-btn" href="https://wa.me/91${esc(wa)}" target="_blank" rel="noopener" data-track="whatsapp">💬 ${esc(t('whatsapp'))}</a>
+        ${safeUrl(shop.maps_url) ? `<a class="pill-btn" href="${esc(safeUrl(shop.maps_url))}" target="_blank" rel="noopener" data-track="maps">🧭 ${esc(t('maps'))}</a>` : ''}
+        ${safeUrl(shop.order_url) ? `<a class="pill-btn" href="${esc(safeUrl(shop.order_url))}" target="_blank" rel="noopener nofollow">🛒 ${esc(t('orderOnline'))}</a>` : ''}
+      </div>
+      ${shop.offer_count ? `<div class="actions" style="justify-content:center"><button class="pill-btn glow" type="button" data-shop="${esc(shop.slug)}">${esc(t('qrOffersToday', { n: shop.offer_count }))}</button></div>` : ''}
+      <a class="qr-more" href="/pages/offers.html">${esc(t('qrMoreOffers'))}</a></div>`;
+    $$('[data-track]', root).forEach((link) => link.addEventListener('click', () => trackShop(shop.slug, link.dataset.track)));
+    if (panel === 'menu' || panel === 'review') showQrPanel(panel, false);
+  }
+  function showQrPanel(name, scroll = true) {
+    const shop = state.qr;
+    const box = $('#qr-panel');
+    if (!shop || !box) return;
+    $$('[data-qr-go]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.qrGo === name)));
+    if (name === 'review' && shop.reviews_open) { box.innerHTML = reviewFormHtml(); wireReviewForm(box, shop); }
+    else box.innerHTML = qrMenuHtml(shop);
+    if (scroll) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function qrMenuHtml(shop) {
+    if (!shop.menu.length) return `<div class="oo-empty">${esc(t('qrMenuEmpty'))}</div>`;
+    return `<h2 class="qr-panel-title">📖 ${esc(t('menu'))}</h2>${shop.menu.some((page) => page.kind === 'image') ? `<p class="nums">${esc(t('qrTapZoom'))}</p>` : ''}
+      <div class="qr-menu">${shop.menu.map((page, i) => page.kind === 'pdf'
+        ? `<a class="qr-menu-pdf" href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener">${menuCoverHtml(shop, page)}</a>`
+        : `<a href="${esc(safeUrl(page.url))}" target="_blank" rel="noopener"><img src="${esc(safeUrl(page.url))}" alt="${esc(t('qrMenuPage', { n: i + 1 }))}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async"></a>`).join('')}</div>`;
+  }
+  function reviewFormHtml() {
+    const labels = t('rateLabels').split('|');
+    return `<form class="rate-form" novalidate><h2 class="qr-panel-title">${esc(t('rateTitle'))}</h2>
+      <div class="stars-pick" role="radiogroup" aria-label="${esc(t('rateTitle'))}">${labels.map((label, i) => `<button type="button" role="radio" aria-checked="false" data-star="${i + 1}" aria-label="${i + 1} · ${esc(label)}">★</button>`).join('')}</div>
+      <p class="star-label" aria-live="polite">&nbsp;</p>
+      <div class="rate-tags">${t('rateTags').split('|').map((tag) => `<button type="button" data-rate-tag aria-pressed="false">${esc(tag)}</button>`).join('')}</div>
+      <div class="field"><label for="rate-comment">${esc(t('rateComment'))}</label><textarea id="rate-comment" name="comment" maxlength="400" rows="3"></textarea></div>
+      <div class="field"><label for="rate-name">${esc(t('rateName'))}</label><input id="rate-name" name="name" maxlength="40" autocomplete="given-name"></div>
+      <p class="error" hidden></p>
+      <button class="pill-btn glow rate-send" type="submit">${esc(t('rateSend'))}</button>
+      <p class="nums" style="text-align:center;margin-top:10px">${esc(t('ratePrivate'))}</p></form>`;
+  }
+  function wireReviewForm(box, shop) {
+    const form = $('form', box);
+    const labels = t('rateLabels').split('|');
+    const errorBox = $('.error', form);
+    let rating = 0;
+    form.addEventListener('click', (event) => {
+      const star = event.target.closest('[data-star]');
+      const tag = event.target.closest('[data-rate-tag]');
+      if (star) {
+        rating = Number(star.dataset.star);
+        $$('[data-star]', form).forEach((button) => {
+          button.classList.toggle('on', Number(button.dataset.star) <= rating);
+          button.setAttribute('aria-checked', String(Number(button.dataset.star) === rating));
+        });
+        $('.star-label', form).textContent = labels[rating - 1];
+        errorBox.hidden = true;
+      } else if (tag) tag.setAttribute('aria-pressed', String(tag.getAttribute('aria-pressed') !== 'true'));
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!rating) { errorBox.textContent = t('rateChoose'); errorBox.hidden = false; return; }
+      const tags = $$('[data-rate-tag][aria-pressed="true"]', form).map((tag) => tag.textContent.trim());
+      const text = form.comment.value.trim();
+      const comment = [tags.join(' · '), text].filter(Boolean).join(' — ').slice(0, 500);
+      const submit = $('button[type=submit]', form);
+      submit.disabled = true; submit.textContent = t('rateSending');
+      try {
+        const result = await api(`/offers/qr/${encodeURIComponent(shop.slug)}/reviews`, { method: 'POST', body: { rating, comment, name: form.name.value.trim(), device: deviceId() } });
+        box.innerHTML = `<div class="rate-done"><span class="rate-done-icon" aria-hidden="true">🙏</span><h2>${esc(t('rateThanks', { s: shop.name }))}</h2>
+          ${result.google_review_url && safeUrl(result.google_review_url) ? `<p>${esc(t('rateGoogleHelp'))}</p><a class="pill-btn glow" href="${esc(safeUrl(result.google_review_url))}" target="_blank" rel="noopener">${esc(t('rateGoogle'))}</a>` : ''}
+          <div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-qr-go="menu">📖 ${esc(t('qrSeeMenu'))}</button></div></div>`;
+      } catch (problem) {
+        submit.disabled = false; submit.textContent = t('rateSend');
+        errorBox.textContent = errorText(problem); errorBox.hidden = false;
+      }
+    });
   }
 
   // ---------- events ----------
@@ -2319,6 +2723,12 @@
     else if (data.draftResume) resumeDraft(ownerShop(data.draftResume));
     else if ('draftDiscard' in data) { if (confirm(t('confirmDiscard'))) { clearDraft(); renderBusiness(); } }
     else if (data.grant) grantForm(ownerShop(data.grant));
+    else if (data.grantQr) grantForm(ownerShop(data.grantQr), 'qr');
+    else if (data.qrTrial) startQrTrial(data.qrTrial, target);
+    else if (data.qrBuy) buy(data.qrBuy, 'qr');
+    else if (data.qrCard) qrCardSheet(ownerShop(data.qrCard));
+    else if (data.reviews) openReviews(ownerShop(data.reviews));
+    else if (data.qrGo) showQrPanel(data.qrGo);
     else if (data.banner) { const shop = ownerShop(data.shopId); bannerForm(shop, shop.offers.find((offer) => offer.id === data.banner)); }
     else if (data.delBanner) ownerAction(() => api(`/offers/owner/banners/${data.delBanner}`, { method: 'DELETE', auth: true }));
     else if (data.newVideo) videoForm(ownerShop(data.newVideo));

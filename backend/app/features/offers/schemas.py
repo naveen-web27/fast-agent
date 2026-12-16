@@ -32,6 +32,8 @@ class ShopInput(Strict):
     pincode: str = Field(pattern=r"^[1-9][0-9]{5}$")
     maps_url: str | None = Field(default=None, max_length=500)
     order_url: str | None = Field(default=None, max_length=500)
+    # Shown to happy customers after a 4-5 star review on the table QR page (migration 043).
+    google_review_url: str | None = Field(default=None, max_length=500)
     profile_id: UUID | None = None
     # Admins only: the owner's Google email. The shop moves to that owner when they sign in with it.
     owner_email: str | None = Field(default=None, max_length=254)
@@ -60,6 +62,11 @@ class ShopInput(Strict):
     @classmethod
     def valid_order(cls, value: str | None) -> str | None:
         return rules.https_url(value)
+
+    @field_validator("google_review_url")
+    @classmethod
+    def valid_google_review(cls, value: str | None) -> str | None:
+        return rules.google_review_url(value)
 
 
 class OfferText(Strict):
@@ -110,7 +117,8 @@ class TodayStatusInput(Strict):
 
 
 class GrantPackInput(Strict):
-    """Admin gives a poster pack (fee collected offline). Empty values use the normal pack settings."""
+    """Admin gives a poster pack or a QR plan (fee collected offline). Empty values use the normal pack settings."""
+    kind: Literal["posters", "qr"] = "posters"
     amount_paise: int = Field(ge=0, le=10_000_000)
     note: str = Field(default="", max_length=200)
     slots: int | None = Field(default=None, ge=1, le=20)
@@ -163,7 +171,7 @@ class MenuImageInput(Strict):
 
 class PackOrderInput(Strict):
     shop_id: UUID
-    kind: Literal["posters", "boost"] = "posters"
+    kind: Literal["posters", "boost", "qr"] = "posters"
     offer_id: UUID | None = None
 
 
@@ -191,7 +199,15 @@ class EventInput(Strict):
 
 
 class ShopEventInput(Strict):
-    kind: Literal["view", "call", "whatsapp", "maps", "share"]
+    kind: Literal["view", "call", "whatsapp", "maps", "share", "scan"]
+
+
+class ReviewInput(Strict):
+    """A customer's review from the table QR. No login; `device` is a random id the browser keeps."""
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=500)
+    name: str = Field(default="", max_length=40)
+    device: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
 
 
 class MemberInput(Strict):
@@ -320,6 +336,25 @@ class OfferDetail(OfferCard):
     shop_detail: PublicShop
 
 
+class QrShop(ShopBrief):
+    """What the table QR page needs: contact, menu and whether reviews are open (QR plan or trial running)."""
+    about: str
+    phone: str
+    whatsapp: str | None
+    address: str
+    maps_url: str | None
+    order_url: str | None
+    menu: list[MenuPageOut]
+    offer_count: int
+    reviews_open: bool
+
+
+class ReviewResult(BaseModel):
+    ok: bool
+    # Only after a 4-5 star review, when the shop added its Google review link.
+    google_review_url: str | None
+
+
 # ---------- owner output ----------
 
 
@@ -400,6 +435,16 @@ class OwnerShop(BaseModel):
     free_used: int
     free_left: int
     free_running: bool
+    # Table QR (migration 043): the plan end (None = no plan), whether the 30-day trial is still available,
+    # whether menus can be added (any poster pack or QR plan ever), scans and private review summary.
+    google_review_url: str | None
+    scan_count: int
+    qr_until: datetime | None
+    qr_trial_available: bool
+    menu_allowed: bool
+    review_count: int
+    review_avg: float | None
+    reviews_new: int
     last_end_date: date | None
     packs: list[PackOut]
     offers: list[OwnerOffer]
@@ -416,6 +461,9 @@ class Pricing(BaseModel):
     free_publishes: int
     free_days: int
     free_videos: int
+    qr_amount_paise: int
+    qr_days: int
+    qr_trial_days: int
     boost_amount_paise: int
     boost_days: int
     default_days: int
@@ -426,6 +474,26 @@ class Pricing(BaseModel):
     max_menu_image_kb: int
     max_menu_images: int
     max_menu_pdf_kb: int
+
+
+class ReviewOut(BaseModel):
+    id: UUID
+    rating: int
+    comment: str
+    name: str
+    created_at: datetime
+    # Arrived after the owner last opened their reviews.
+    new: bool
+
+
+class ReviewPage(BaseModel):
+    results: list[ReviewOut]
+    total: int
+    page: int
+    page_size: int
+    average: float | None
+    # Number of 1..5 star reviews.
+    counts: list[int]
 
 
 class OwnerDashboard(BaseModel):

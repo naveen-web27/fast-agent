@@ -254,6 +254,22 @@ class FreeOfferTests(unittest.TestCase):
         self.assertEqual(rules.free_offer(0, False, 0), (0, "used"))
 
 
+class TableQrTests(unittest.TestCase):
+    def test_google_review_link_must_be_google(self):
+        self.assertEqual(rules.google_review_url("g.page/r/CbXyz/review"), "https://g.page/r/CbXyz/review")
+        self.assertEqual(rules.google_review_url("https://search.google.com/local/writereview?placeid=abc"),
+                         "https://search.google.com/local/writereview?placeid=abc")
+        self.assertIsNone(rules.google_review_url("  "))
+        for bad in ["https://evil.example/review", "http://g.page/r/x", "https://g.page.evil.com/x"]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.google_review_url(bad)
+
+    def test_renewing_the_qr_plan_early_keeps_the_remaining_days(self):
+        self.assertEqual(rules.qr_plan_start(NOW, None), NOW)
+        self.assertEqual(rules.qr_plan_start(NOW, NOW + timedelta(days=12)), NOW + timedelta(days=12))
+        self.assertEqual(rules.qr_plan_start(NOW, NOW - timedelta(days=1)), NOW)
+
+
 class WiringTests(unittest.TestCase):
     def test_offer_endpoints_are_rate_limited(self):
         sys.path.insert(0, str(ROOT))
@@ -265,6 +281,9 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-events", names("POST", "/offers/shops/abc123xyz/events"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/offers"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/menu/pdf"))
+        self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/qr/trial"))
+        self.assertIn("offer-review", names("POST", "/offers/qr/abc123xyz/reviews"))
+        self.assertIn("offer-events", names("POST", "/offers/shops/abc123xyz/events"))
         self.assertIn("offer-payments", names("POST", "/offers/owner/packs/order"))
         self.assertIn("offer-events", names("POST", "/offers/videos/7c1f/play"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/videos"))
@@ -287,6 +306,7 @@ class WiringTests(unittest.TestCase):
         admin_tables = (ROOT.parent / "db/migrations/040_offer_admin_videos_banners.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/041_offer_images_pause.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/042_offer_free_publishes.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/043_offer_qr_reviews.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)

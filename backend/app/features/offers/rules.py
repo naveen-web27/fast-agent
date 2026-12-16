@@ -37,6 +37,10 @@ MAX_MENU_PDF_BYTES = 2_000_000
 MAX_MENU_IMAGES = 6
 # Ended posters stay on the owner's dashboard this long (for stats and "run again"), then are deleted.
 ENDED_KEEP_DAYS = 7
+# Table QR reviews: one per device per shop within this many hours; kept this many days.
+REVIEW_REPEAT_HOURS = 20
+REVIEW_KEEP_DAYS = 365
+REVIEW_PAGE_SIZE = 20
 TREND_WINDOW_HOURS = 72
 ENDING_SOON_DAYS = 3
 
@@ -140,6 +144,24 @@ def https_url(value: str | None, *, maps: bool = False) -> str | None:
         if not (short or long):
             raise RuleError("Paste a Google Maps share link for the shop location.")
     return value
+
+
+GOOGLE_REVIEW_HOSTS = ("g.page", "maps.app.goo.gl", "goo.gl", "g.co", "search.google.com", "www.google.com", "google.com",
+                       "maps.google.com")
+
+
+def google_review_url(value: str | None) -> str | None:
+    """The shop's Google review / Google Business link (shown after a 4-5 star review)."""
+    value = https_url(value)
+    host = (urlsplit(value).hostname or "").lower() if value else ""
+    if value and host not in GOOGLE_REVIEW_HOSTS and not host.startswith("maps.google."):
+        raise RuleError("Paste your shop's Google review link (from Google Business Profile → Ask for reviews).")
+    return value
+
+
+def qr_plan_start(now: datetime, current_until: datetime | None) -> datetime:
+    """A new QR plan starts after the running one ends, so renewing early never loses days."""
+    return max(now, current_until) if current_until else now
 
 
 def coupon(value: str | None) -> str | None:

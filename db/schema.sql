@@ -890,6 +890,10 @@ CREATE TABLE offer_shops (
     whatsapp_count INTEGER NOT NULL DEFAULT 0,
     maps_count INTEGER NOT NULL DEFAULT 0,
     share_count INTEGER NOT NULL DEFAULT 0,
+    -- Table QR (migration 043): scans, optional Google review link, last time the owner read reviews.
+    scan_count INTEGER NOT NULL DEFAULT 0,
+    google_review_url VARCHAR(500),
+    reviews_seen_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT offer_shops_owner_check CHECK (owner_auth_id IS NOT NULL OR owner_email IS NOT NULL)
@@ -904,12 +908,13 @@ CREATE TABLE offer_packs (
     owner_auth_id UUID,
     -- 'admin' = given by an admin who collected the fee offline (amount may be 0); migration 040.
     -- 'free' = one of the first free offers; free_phone is the shop phone it was counted against (migration 042).
+    -- With kind 'qr' (migration 043), 'free' is the 30-day QR trial.
     source VARCHAR(8) NOT NULL DEFAULT 'razorpay',
     free_phone VARCHAR(10),
     note VARCHAR(200),
     granted_by_auth_id UUID,
     video_slots INTEGER NOT NULL DEFAULT 3,
-    kind VARCHAR(8) NOT NULL DEFAULT 'posters' CHECK (kind IN ('posters', 'boost')),
+    kind VARCHAR(8) NOT NULL DEFAULT 'posters',
     offer_id UUID,
     amount_paise INTEGER NOT NULL,
     slots INTEGER NOT NULL DEFAULT 0,
@@ -923,11 +928,13 @@ CREATE TABLE offer_packs (
     CHECK (slots >= 0 AND days > 0),
     CONSTRAINT offer_packs_amount_check CHECK (amount_paise >= 0 AND (amount_paise >= 100 OR source IN ('admin', 'free'))),
     CONSTRAINT offer_packs_source_check CHECK (source IN ('razorpay', 'admin', 'free')),
+    CONSTRAINT offer_packs_kind_check CHECK (kind IN ('posters', 'boost', 'qr')),
     CONSTRAINT offer_packs_video_slots_check CHECK (video_slots >= 0)
 );
 CREATE INDEX offer_packs_shop_idx ON offer_packs(shop_id, status, expires_at);
 CREATE INDEX offer_packs_free_phone_idx ON offer_packs(free_phone) WHERE source = 'free';
 CREATE INDEX offer_packs_free_owner_idx ON offer_packs(owner_auth_id) WHERE source = 'free';
+CREATE INDEX offer_packs_free_qr_idx ON offer_packs(free_phone) WHERE source = 'free' AND kind = 'qr';
 
 CREATE TABLE offers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1008,6 +1015,19 @@ CREATE TABLE offer_menu_pages (
 );
 CREATE INDEX offer_menu_pages_shop_idx ON offer_menu_pages(shop_id, position);
 
+-- Private customer reviews from the table QR (migration 043). Only the shop owner reads them.
+CREATE TABLE offer_reviews (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment VARCHAR(500) NOT NULL DEFAULT '',
+    name VARCHAR(40) NOT NULL DEFAULT '',
+    client_key CHAR(64) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_reviews_shop_idx ON offer_reviews(shop_id, created_at DESC);
+CREATE INDEX offer_reviews_client_idx ON offer_reviews(shop_id, client_key, created_at DESC);
+
 CREATE TABLE offer_members (
     auth_user_id UUID PRIMARY KEY,
     phone VARCHAR(10) CHECK (phone IS NULL OR phone ~ '^[6-9][0-9]{9}$'),
@@ -1080,10 +1100,11 @@ ALTER TABLE offer_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_videos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_banners ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_images ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_reviews ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners, offer_images FROM anon, authenticated;
+    offer_banners, offer_images, offer_reviews FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners, offer_images TO service_role;
+    offer_banners, offer_images, offer_reviews TO service_role;
 
 
 -- Block Supabase's public REST API (anon key) from reading tables; the backend connects as owner and bypasses RLS.

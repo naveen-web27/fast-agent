@@ -50,15 +50,20 @@ class OfferShop(Base):
     whatsapp_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     maps_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     share_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    # Table QR (migration 043).
+    scan_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    google_review_url: Mapped[str | None] = mapped_column(String(500))
+    reviews_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
 
 
 class OfferPack(Base):
-    """A Razorpay purchase: 'posters' gives poster slots for some days; 'boost' lifts one offer to the top for some days."""
+    """A purchase: 'posters' gives poster slots for some days; 'boost' lifts one offer to the top for some days;
+    'qr' turns on table-QR reviews for some days (migration 043; source 'free' = the 30-day trial)."""
     __tablename__ = "offer_packs"
     __table_args__ = (
-        CheckConstraint("kind IN ('posters', 'boost')"),
+        CheckConstraint("kind IN ('posters', 'boost', 'qr')", name="offer_packs_kind_check"),
         CheckConstraint("status IN ('pending', 'paid')"),
         CheckConstraint("amount_paise >= 0 AND (amount_paise >= 100 OR source IN ('admin', 'free'))", name="offer_packs_amount_check"),
         CheckConstraint("source IN ('razorpay', 'admin', 'free')", name="offer_packs_source_check"),
@@ -176,7 +181,7 @@ class OfferReport(Base):
 
 
 class OfferMenuPage(Base):
-    """Menu card / price list: images (≤300 KB each) or one PDF (≤1 MB). Free after the shop's first paid pack."""
+    """Menu card / price list: images (≤300 KB each) or one PDF (≤2 MB). Free after the shop's first paid pack."""
     __tablename__ = "offer_menu_pages"
     __table_args__ = (
         CheckConstraint("kind IN ('image', 'pdf')"),
@@ -271,4 +276,23 @@ class OfferImage(Base):
     image: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     image_type: Mapped[str] = mapped_column(String(12), nullable=False)
     thumb: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferReview(Base):
+    """A customer's private review sent from the shop's table QR (no login). Only the shop owner sees it. Migration 043."""
+    __tablename__ = "offer_reviews"
+    __table_args__ = (
+        CheckConstraint("rating BETWEEN 1 AND 5"),
+        Index("offer_reviews_shop_idx", "shop_id", "created_at"),
+        Index("offer_reviews_client_idx", "shop_id", "client_key", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    rating: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    comment: Mapped[str] = mapped_column(String(500), nullable=False, default="", server_default=text("''"))
+    name: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default=text("''"))
+    # sha256 of the browser's random device id (or the IP) + shop: one review per device per shop per day.
+    client_key: Mapped[str] = mapped_column(CHAR(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())

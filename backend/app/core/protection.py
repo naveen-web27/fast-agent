@@ -57,7 +57,8 @@ PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
      (Rule("offer-events", 60, 60, "ip"),)),
     ("PUT", re.compile(r"^/offers/[^/]+/vote$"), (Rule("offer-vote", 60, 600, "user"), Rule("offer-vote-ip", 120, 600, "ip"))),
     ("POST", re.compile(r"^/offers/[^/]+/report$"), (Rule("offer-report", 10, 3600, "user"),)),
-    ("POST", re.compile(r"^/offers/owner/shops(/[^/]+/(offers|menu|menu/pdf|videos|packs/grant))?$|^/offers/owner/offers/[^/]+/(banners|images)$"),
+    ("POST", re.compile(r"^/offers/qr/[^/]+/reviews$"), (Rule("offer-review", 20, 3600, "ip"),)),
+    ("POST", re.compile(r"^/offers/owner/shops(/[^/]+/(offers|menu|menu/pdf|videos|packs/grant|qr/trial))?$|^/offers/owner/offers/[^/]+/(banners|images)$"),
      (Rule("offer-upload", 30, 3600, "user"),)),
     ("POST", re.compile(r"^/offers/owner/packs/(order|verify)$"), (Rule("offer-payments", 20, 600, "user"),)),
 )

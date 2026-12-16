@@ -1,4 +1,4 @@
-"""Razorpay Standard Checkout for Namma Ooru Offers packs (₹99 poster pack, ₹49 boost). The webhook is the fallback."""
+"""Razorpay Standard Checkout for Namma Ooru Offers packs (₹99 poster pack, ₹49 boost, ₹99 table QR plan). The webhook is the fallback."""
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -12,7 +12,7 @@ from app.features.payments.router import razorpay_api
 from app.features.payments.verification import matching_payment, valid_payment_signature
 from app.models.offer import OfferPack, OfferShop
 
-PRODUCT = {"posters": "offer_posters", "boost": "offer_boost"}
+PRODUCT = {"posters": "offer_posters", "boost": "offer_boost", "qr": "offer_qr"}
 
 
 async def create_order(session: AsyncSession, settings: Settings, actor: service.Actor, payload: PackOrderInput) -> dict:

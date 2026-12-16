@@ -53,7 +53,7 @@ flowchart LR
   - A free pack is 1 offer, `OFFER_FREE_VIDEOS` (1) video and `OFFER_FREE_DAYS` (15) days, stored as `offer_packs.source = 'free'`, amount 0, with `free_phone`. It unlocks the menu card and the shops list like a paid pack.
   - The **Check your offer** step shows **🎁 Publish free (offer n of 3)** instead of Pay. If the server says no free offer is left (402), the same screen switches to **💳 Pay ₹99 & publish**.
   - The shop shows "Your first 3 offers are free — n left" or "Your free offer is running…".
-- **Big menu files:** menu photos of any size are shrunk in the browser (up to 1600 px wide, under 300 KB each, smaller widths tried if needed so text stays readable). A PDF up to 2 MB is stored as is (the API's normal 1 MB body cap is raised only for `POST /owner/shops/{id}/menu/pdf`). A bigger PDF (for example a 17 MB print file) is opened in the browser with Mozilla PDF.js (`pdfjs-dist@4.10.38` from jsdelivr, loaded only then) and each page is compressed into a menu photo. Nothing is uploaded yet: a **Choose the menu pages to add** preview shows every page (first 30) with its compressed size, the total before → after (e.g. 2.2 MB → 811 KB), and tick boxes limited to the free menu-photo slots (6 in total). **Save** uploads only the ticked pages. The owner chooses **🖼️ Save as photos** (default, best for phones) or **📄 Save as one small PDF** (up to 12 ticked pages; each page is re-drawn as a JPEG sized to its share of the 2 MB limit and joined into one PDF with `pdf-lib@1.17.1` from jsdelivr, loaded only then; it replaces the shop's current PDF menu, and menu text becomes a picture). If the shop already has 6 menu photos, only the PDF choice is offered. **+ Menu image** also accepts a PDF. Server limits: 300 KB per menu photo, 2 MB per PDF.
+- **Big menu files:** menu photos of any size are shrunk in the browser (up to 1600 px wide, under 300 KB each, smaller widths tried if needed so text stays readable). A PDF up to 2 MB is stored as is (the API's normal 1 MB body cap is raised only for `POST /owner/shops/{id}/menu/pdf`). A bigger PDF (for example a 17 MB print file) is opened in the browser with Mozilla PDF.js (`pdfjs-dist@4.10.38` from jsdelivr, loaded only then) and each page is compressed into a menu photo. Nothing is uploaded yet: a **Choose the menu pages to add** preview shows every page (first 30) with its compressed size, the total before → after (e.g. 2.2 MB → 811 KB), and tick boxes limited to the free menu-photo slots (6 in total). **Save** uploads only the ticked pages. The owner chooses **🖼️ Save as photos** (default, best for phones) or **📄 Save as one small PDF** (up to 12 ticked pages; each page is re-drawn as a JPEG sized to its share of the 2 MB limit and joined into one PDF with `pdf-lib@1.17.1` from jsdelivr, loaded only then; it replaces the shop's current PDF menu, and menu text becomes a picture). If the shop already has 6 menu photos, only the PDF choice is offered. A PDF menu is shown as a designed navy-and-gold **Menu card** cover (shop category icon, shop name, "Tap to open menu"), not a page preview. **+ Menu image** also accepts a PDF. Server limits: 300 KB per menu photo, 2 MB per PDF.
 - **Results card (owners only):** after a free offer, the shop shows **📊 Your results so far** — views, calls + WhatsApp, likes and shares — with **💳 Continue for ₹99** (always goes to payment) and **🎁 Post your next free offer** when one is available. It hides once the shop has a paid plan. Visitors still see only likes; views, shares and calls are shown only to the owner.
 - **Contact us:** 63825 95243 (call and WhatsApp) in the page footer, a floating WhatsApp button, a **🙋 Need help?** panel on the shop owners tab, and the payment step.
 - **Swipe images (migration 041):** each offer card holds up to 3 images. Visitors swipe them on the card (dots on top) and in the viewer. The first image is the poster.
@@ -90,6 +90,17 @@ flowchart LR
   - `OFFER_REPORT_HIDE_THRESHOLD` (3) distinct reports hide an offer until an admin restores it. Restoring clears its reports.
 - **Images:** posters are fitted (not cropped) to 1080×1350 WebP (≤450 KB) over a blurred copy of themselves, with a 540×675 JPEG thumbnail (≤90 KB) for cards and WhatsApp previews. The server checks the real file type from its signature.
 
+## Table QR: menu & private reviews (migration 043)
+
+- **One QR per shop** opens `/m/<shop code>` → `/pages/offers.html?qr=<code>`. It always shows the latest menu, so a printed QR never needs reprinting. The diner page hides the site menu, sign-in and the RightConnect contact button.
+- **Customer page (no login):** shop name and area, then two big buttons: **📖 See menu** (photos full width, PDF as the designed Menu card cover) and **⭐ Rate & review** (only while the shop's QR plan or trial runs). Also call, WhatsApp, directions, order online and "🔥 N offers running today".
+- **Review form:** 1–5 stars, quick tags (Tasty food, Quick service, Clean place, Good price, Friendly staff), comment ≤400 letters, optional name. Reviews are **private** — only the owner sees them. One review per device per shop per 20 hours (random browser id, else IP, stored as a hash), 20 per hour per IP, abuse-word filter. After 4–5 stars, the shop's **Google review link** (optional, in Edit shop details) is offered.
+- **Owner (Shop owners tab → 📱 Table QR):** scan count, average rating, **⭐ Reviews** (summary bars, newest first, NEW badge since last visit, delete), **⬇️ Download table QR**, **👁 Open QR page**.
+- **Printable card (made in the browser, `qrcode-generator@1.4.4`, MIT, from jsdelivr):** Midnight gold / Festive red / Clean white; A6 table card or square sticker; editable headline; optional phone. Level-H QR with rounded eyes, a category badge in the middle and a 3-square white margin. Download PNG or a print-size PDF (A6 105×148 mm or 100 mm square, via pdf-lib).
+- **QR plan:** `kind = 'qr'` in `offer_packs`. ₹99 (`RAZORPAY_OFFER_QR_AMOUNT_PAISE`) for 90 days (`OFFER_QR_DAYS`); a **30-day free trial** (`OFFER_QR_TRIAL_DAYS`, `source = 'free'`) once per shop phone, owner account or shop. Renewing early adds the days after the current end. Admins can **🎁 Give QR plan**. The menu QR works without a plan; only reviews pause. A QR plan also unlocks the menu card.
+- Reviews older than 365 days are deleted by the hourly cleanup.
+- **Lucky draw (bill number + mobile) is the next phase** — not built yet.
+
 ## API (`/api/v1/offers`)
 
 | Method & path | Auth | Purpose |
@@ -107,10 +118,12 @@ flowchart LR
 | `GET /spotlight` · `GET /videos` · `GET /video-covers/{id}` · `POST /videos/{id}/play` | – | Big banner · live offer videos · cover · play counter |
 | `POST /owner/shops/{id}/videos` · `PUT/DELETE /owner/videos/{id}` | Google | Offer videos (3 per pack) |
 | `POST /owner/offers/{id}/images` · `DELETE /owner/offers/{id}/images/{cover\|image id}` · `PUT /owner/offers/{id}/pause` · `GET /offer-images/{id}` | Google | Swipe images (max 3) · turn off/on · image file |
-| `POST /owner/shops/{id}/packs/grant` · `POST /owner/offers/{id}/banners` · `DELETE /owner/banners/{id}` | Platform admin | Give pack (offline payment) · paid PIN-code banner |
+| `GET /qr/{code}` · `POST /qr/{code}/reviews` · `GET /m/{code}` (site root) | – | Table QR page · private review · printed QR link |
+| `POST /owner/shops/{id}/qr/trial` · `GET /owner/shops/{id}/reviews?page=` · `DELETE /owner/reviews/{id}` | Google | QR trial · owner's reviews · delete review. Buy the plan with `POST /owner/packs/order` `kind: "qr"` |
+| `POST /owner/shops/{id}/packs/grant` (`kind: posters\|qr`) · `POST /owner/offers/{id}/banners` · `DELETE /owner/banners/{id}` | Platform admin | Give pack or QR plan (offline payment) · paid PIN-code banner |
 | `/api/v1/admin/offers` (`GET`, `GET /summary`, `GET /{id}/poster`, `GET /{id}/reports`, `POST /{id}/status`, `POST /shops/{id}/status`) | Platform admin | Moderation |
 
-Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 min per user, reports 10/hour, uploads 30/hour, checkout 20 per 10 min.
+Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 min per user, reports 10/hour, reviews 20/hour per IP, uploads 30/hour, checkout 20 per 10 min.
 
 ## Code
 
@@ -119,9 +132,9 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 
   - `service.py`: database work.
   - `payments.py`: Razorpay.
   - `moderation.py`: optional poster check.
-  - `share.py`: `/o/`, `/s/` preview pages.
+  - `share.py`: `/o/`, `/s/`, `/m/` (table QR) preview pages.
   - `maintenance.py`: hourly cleanup.
-- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql), [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) [`040_offer_admin_videos_banners.sql`](../../db/migrations/040_offer_admin_videos_banners.sql) [`041_offer_images_pause.sql`](../../db/migrations/041_offer_images_pause.sql) and [`042_offer_free_publishes.sql`](../../db/migrations/042_offer_free_publishes.sql) (all in `db/schema.sql`).
+- Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql), [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) [`040_offer_admin_videos_banners.sql`](../../db/migrations/040_offer_admin_videos_banners.sql) [`041_offer_images_pause.sql`](../../db/migrations/041_offer_images_pause.sql) [`042_offer_free_publishes.sql`](../../db/migrations/042_offer_free_publishes.sql) and [`043_offer_qr_reviews.sql`](../../db/migrations/043_offer_qr_reviews.sql) (all in `db/schema.sql`).
 - Frontend: [`frontend/pages/offers.html`](../../frontend/pages/offers.html) and [`frontend/assets/offers.js`](../../frontend/assets/offers.js). Admin: [`backend/admin/offers.html`](../../backend/admin/offers.html).
 - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_offers.py' -v`. These are standard-library only and cover the rules, the rate limits, and migration/schema/ORM agreement.
 
@@ -130,4 +143,5 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 
 - No end-to-end test with FastAPI + PostgreSQL + Razorpay yet. Run the release checks in [DEPLOYMENT.md](../DEPLOYMENT.md#5-check-after-go-live).
 - Festival offers use a fixed festival list. A dated "festival season" banner is still to be built.
 - Optional mobile numbers are stored but no offer alerts are sent yet (needs WhatsApp/SMS provider).
+- Lucky draw on the table QR (bill number + mobile, consent, random winner) — planned next phase.
 - Counters live on the offer and shop rows, with no per-day history. Add a daily stats table if owners need charts.

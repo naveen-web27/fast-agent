@@ -1,4 +1,5 @@
-"""Short share links (/o/<code> for an offer, /s/<code> for a shop) with WhatsApp/Facebook preview tags.
+"""Short share links (/o/<code> for an offer, /s/<code> for a shop, /m/<code> for the table QR) with WhatsApp/Facebook
+preview tags.
 
 The static page cannot set per-offer Open Graph tags, so these tiny HTML pages carry them and forward to the page.
 """
@@ -80,3 +81,15 @@ async def shop_link(slug: Slug, session: AsyncSession = Depends(get_db),
     place = ", ".join(part for part in (shop.area, shop.district) if part)
     return preview_page(base, f"{PAGE}?shop={shop.slug}", f"{shop.name} — offers & menu",
                         f"{place} · Namma Ooru Offers" if place else "Namma Ooru Offers", image)
+
+
+@router.get("/m/{slug}", include_in_schema=False)
+async def table_qr_link(slug: Slug, session: AsyncSession = Depends(get_db),
+                        settings: Settings = Depends(get_settings)) -> HTMLResponse:
+    """The printed table QR: opens the shop's menu & review page."""
+    base = settings.app_base_url.rstrip("/")
+    shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active"))
+    if shop is None:
+        return preview_page(base, PAGE, "Namma Ooru Offers", "See today's offers from shops near you.", None)
+    return preview_page(base, f"{PAGE}?qr={shop.slug}", f"{shop.name} — menu & feedback",
+                        "Scan · See the menu · Share your feedback", None)

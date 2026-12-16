@@ -70,6 +70,7 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 | `RAZORPAY_PORUTHAM_PACK_AMOUNT_PAISE` / `PORUTHAM_PACK_REPORTS` / `PORUTHAM_PACK_DAYS` | optional porutham/jathagam pack; defaults `29900` (₹299), `20` reports, `90` days |
 | `RAZORPAY_OFFER_PACK_AMOUNT_PAISE` / `OFFER_PACK_POSTERS` / `OFFER_PACK_DAYS` | optional Namma Ooru Offers pack; defaults `9900` (₹99), `1` offer card (up to 3 images each), `30` days |
 | `RAZORPAY_OFFER_BOOST_AMOUNT_PAISE` / `OFFER_BOOST_DAYS` | optional offer boost; defaults `4900` (₹49), `3` days |
+| `RAZORPAY_OFFER_QR_AMOUNT_PAISE` / `OFFER_QR_DAYS` / `OFFER_QR_TRIAL_DAYS` | optional Namma Ooru Offers table-QR plan (private reviews); defaults `9900` (₹99), `90` days, `30` free trial days once per shop phone / owner account |
 | `OFFER_FREE_PUBLISHES` / `OFFER_FREE_DAYS` / `OFFER_FREE_VIDEOS` | optional Namma Ooru Offers free offers; defaults `3` free offers per shop phone or owner account (one at a time), `15` days, `1` video. `0` turns free offers off |
 | `OFFER_PACK_VIDEOS` / `OFFER_SPOTLIGHT_SIZE` | optional; defaults `3` live videos per pack, `5` big-banner slides |
 | `OFFER_DEFAULT_DAYS` / `OFFER_MAX_DAYS` / `OFFER_REPORT_HIDE_THRESHOLD` | optional; defaults `15`, `30`, `3` reports |
@@ -138,6 +139,11 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
   2. Check the **Check your offer** preview, then **Pay ₹99 & publish** and pay.
   3. Check the offer goes live with both images, without filling anything again.
   4. Close the Razorpay window once and check **Pay** works again.
+- **Namma Ooru Offers table QR & reviews:** apply `043_offer_qr_reviews.sql` after 042 (allows pack kind `qr`, adds `offer_shops.scan_count`, `google_review_url`, `reviews_seen_at` and the `offer_reviews` table) before deploying; every offers endpoint fails until it runs. Test:
+  1. **Shop owners → 📱 Table QR → 🎁 Start 30 days free**, then **⬇️ Download table QR**; print or show it on screen and scan it with a phone camera — it opens `/m/<code>` and the shop's menu.
+  2. On the phone (not signed in), tap **⭐ Rate & review**, send 4 stars; check a second review from the same phone is refused, and the owner sees it under **⭐ Reviews** with a NEW badge.
+  3. Add a Google review link in Edit shop details and check a 4–5 star review offers "Also review us on Google".
+  4. Buy the plan with Razorpay test keys (`₹99 · 90 days`) and check the end date extends.
 - **Namma Ooru Offers first 3 offers free:** apply `042_offer_free_publishes.sql` after 041 (adds `offer_packs.free_phone`, allows `source = 'free'` at ₹0) before deploying; every offers endpoint fails until it runs. Test:
   1. With a new shop, publish an offer: the button says **🎁 Publish free (offer 1 of 3)** and no payment opens.
   2. Try a second offer while the first is running: it asks for ₹99. Check **📊 Your results so far** shows views and calls with **Continue for ₹99**.
