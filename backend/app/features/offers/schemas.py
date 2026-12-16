@@ -359,21 +359,6 @@ class OfferDetail(OfferCard):
     shop_detail: PublicShop
 
 
-class QrShop(ShopBrief):
-    """What the table QR page needs: contact, menu and whether reviews are open (QR plan or trial running)."""
-    about: str
-    phone: str
-    whatsapp: str | None
-    address: str
-    maps_url: str | None
-    order_url: str | None
-    menu: list[MenuPageOut]
-    offer_count: int
-    reviews_open: bool
-    draw: PublicDraw | None
-    last_winner: DrawWinnerPublic | None
-
-
 class PublicDraw(BaseModel):
     id: UUID
     prize: str
@@ -387,6 +372,21 @@ class DrawWinnerPublic(BaseModel):
     name: str
     bill_hint: str
     picked_at: datetime
+
+
+class QrShop(ShopBrief):
+    """What the table QR page needs: contact, menu and whether reviews are open (QR plan or trial running)."""
+    about: str
+    phone: str
+    whatsapp: str | None
+    address: str
+    maps_url: str | None
+    order_url: str | None
+    menu: list[MenuPageOut]
+    offer_count: int
+    reviews_open: bool
+    draw: PublicDraw | None
+    last_winner: DrawWinnerPublic | None
 
 
 class ReviewResult(BaseModel):
@@ -448,6 +448,39 @@ class OwnerOffer(OfferCard):
     pack_id: UUID
     banners: list[BannerOut]
     paused: bool
+
+
+class DrawEntryOut(BaseModel):
+    id: UUID
+    bill_no: str
+    # Masked (98•••••210) except for the picked winner.
+    mobile: str
+    name: str
+    created_at: datetime
+    disqualified: bool
+    winner: bool
+
+
+class DrawOut(BaseModel):
+    id: UUID
+    prize: str
+    details: str
+    status: str
+    starts_at: datetime
+    ends_at: datetime
+    # Open and still taking entries.
+    running: bool
+    entry_count: int
+    picked_at: datetime | None
+    winner: DrawEntryOut | None
+
+
+class DrawEntryPage(BaseModel):
+    draw: DrawOut
+    results: list[DrawEntryOut]
+    total: int
+    page: int
+    page_size: int
 
 
 class OwnerShop(BaseModel):
@@ -525,39 +558,6 @@ class Pricing(BaseModel):
     max_menu_image_kb: int
     max_menu_images: int
     max_menu_pdf_kb: int
-
-
-class DrawEntryOut(BaseModel):
-    id: UUID
-    bill_no: str
-    # Masked (98•••••210) except for the picked winner.
-    mobile: str
-    name: str
-    created_at: datetime
-    disqualified: bool
-    winner: bool
-
-
-class DrawOut(BaseModel):
-    id: UUID
-    prize: str
-    details: str
-    status: str
-    starts_at: datetime
-    ends_at: datetime
-    # Open and still taking entries.
-    running: bool
-    entry_count: int
-    picked_at: datetime | None
-    winner: DrawEntryOut | None
-
-
-class DrawEntryPage(BaseModel):
-    draw: DrawOut
-    results: list[DrawEntryOut]
-    total: int
-    page: int
-    page_size: int
 
 
 class ContactOut(BaseModel):
