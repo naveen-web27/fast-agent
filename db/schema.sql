@@ -901,7 +901,7 @@ GRANT ALL ON matrimony_profiles, matrimony_photos, matrimony_proposals, matrimon
 
 -- ==================== 50_offers.sql ====================
 -- RightConnect schema · Namma Ooru Offers
--- Shops, packs, offers, votes, reports, menus, members, videos, banners, swipe images, table-QR reviews and lucky draws.
+-- Shops, packs, offers, votes, reports, menus, members, videos, banners, swipe images, table-QR reviews, lucky draws and the shop customer list.
 -- Edit this file together with every migration that changes these tables, then run
 --   python3 db/scripts/build_schema.py
 -- to rebuild db/schema.sql (the single file used for a fresh database).
@@ -1097,10 +1097,27 @@ CREATE TABLE offer_draw_entries (
     client_key CHAR(64) NOT NULL,
     disqualified BOOLEAN NOT NULL DEFAULT false,
     consent_at TIMESTAMPTZ NOT NULL,
+    -- The review the entry was sent with (migration 045): rating + review + bill + mobile are all needed.
+    review_id UUID REFERENCES offer_reviews(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT offer_draw_entries_bill_key UNIQUE (draw_id, bill_no)
 );
-CREATE INDEX offer_draw_entries_mobile_idx ON offer_draw_entries(draw_id, mobile);
+-- One entry per mobile per draw (migration 045).
+CREATE UNIQUE INDEX offer_draw_entries_mobile_key ON offer_draw_entries(draw_id, mobile);
+
+-- The shop's customer list (migration 045): mobiles left on the table-QR review form with consent for offers.
+CREATE TABLE offer_shop_contacts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    mobile CHAR(10) NOT NULL CHECK (mobile ~ '^[6-9][0-9]{9}$'),
+    name VARCHAR(40) NOT NULL DEFAULT '',
+    visits INTEGER NOT NULL DEFAULT 1,
+    consent_at TIMESTAMPTZ NOT NULL,
+    last_seen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT offer_shop_contacts_mobile_key UNIQUE (shop_id, mobile)
+);
+CREATE INDEX offer_shop_contacts_shop_idx ON offer_shop_contacts(shop_id, last_seen_at DESC);
 
 CREATE TABLE offer_members (
     auth_user_id UUID PRIMARY KEY,
@@ -1177,10 +1194,11 @@ ALTER TABLE offer_images ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_draws ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_draw_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_shop_contacts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries FROM anon, authenticated;
+    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries TO service_role;
+    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts TO service_role;
 
 -- ==================== 90_security_storage.sql ====================
 -- RightConnect schema · Security & storage (run last)

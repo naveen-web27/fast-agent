@@ -203,30 +203,27 @@ class ShopEventInput(Strict):
 
 
 class ReviewInput(Strict):
-    """A customer's review from the table QR. No login; `device` is a random id the browser keeps."""
+    """A customer's review from the table QR (no login; `device` is a random id the browser keeps).
+
+    Mobile is optional; with `consent` it joins the shop's customer list. While the shop runs a lucky draw, rating +
+    review + bill number + mobile together enter it (one entry per mobile and per bill)."""
     rating: int = Field(ge=1, le=5)
     comment: str = Field(default="", max_length=500)
     name: str = Field(default="", max_length=40)
     device: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
-
-
-class DrawEntryInput(Strict):
-    """A lucky-draw entry from the table QR (no login): the bill number once per draw, a mobile and consent."""
-    bill_no: str = Field(min_length=1, max_length=40)
-    mobile: str = Field(min_length=10, max_length=20)
-    name: str = Field(default="", max_length=40)
-    consent: Literal[True]
-    device: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$")
+    bill_no: str | None = Field(default=None, max_length=40)
+    mobile: str | None = Field(default=None, max_length=20)
+    consent: bool = False
 
     @field_validator("bill_no")
     @classmethod
-    def valid_bill(cls, value: str) -> str:
-        return rules.bill_number(value)
+    def valid_bill(cls, value: str | None) -> str | None:
+        return rules.bill_number(value) if value and value.strip() else None
 
     @field_validator("mobile")
     @classmethod
-    def valid_mobile(cls, value: str) -> str:
-        return rules.phone_number(value, mobile=True)
+    def valid_mobile(cls, value: str | None) -> str | None:
+        return rules.phone_number(value, mobile=True, required=False)
 
 
 class DrawInput(Strict):
@@ -392,18 +389,16 @@ class DrawWinnerPublic(BaseModel):
     picked_at: datetime
 
 
-class DrawEntryResult(BaseModel):
-    ok: bool
-    bill_no: str
-    # Bills this mobile has entered in the draw so far.
-    entries: int
-    ends_at: datetime
-
-
 class ReviewResult(BaseModel):
     ok: bool
     # Only after a 4-5 star review, when the shop added its Google review link.
     google_review_url: str | None
+    # Entered in the running lucky draw with this bill (all four fields were given).
+    draw_entered: bool = False
+    bill_no: str | None = None
+    draw_ends_at: datetime | None = None
+    # The mobile was saved to the shop's customer list (with consent).
+    contact_saved: bool = False
 
 
 # ---------- owner output ----------
@@ -498,6 +493,8 @@ class OwnerShop(BaseModel):
     reviews_new: int
     # Lucky draws (migration 044): the open one first, then the last few finished ones.
     draws: list[DrawOut]
+    # Customers who left their mobile for offers (migration 045).
+    contact_count: int
     last_end_date: date | None
     packs: list[PackOut]
     offers: list[OwnerOffer]
@@ -558,6 +555,22 @@ class DrawOut(BaseModel):
 class DrawEntryPage(BaseModel):
     draw: DrawOut
     results: list[DrawEntryOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class ContactOut(BaseModel):
+    id: UUID
+    mobile: str
+    name: str
+    visits: int
+    created_at: datetime
+    last_seen_at: datetime
+
+
+class ContactPage(BaseModel):
+    results: list[ContactOut]
     total: int
     page: int
     page_size: int

@@ -139,11 +139,16 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
   2. Check the **Check your offer** preview, then **Pay ₹99 & publish** and pay.
   3. Check the offer goes live with both images, without filling anything again.
   4. Close the Razorpay window once and check **Pay** works again.
+- **Namma Ooru Offers review → lucky draw + customer list:** apply `045_offer_review_draw_contacts.sql` after 044 (links entries to reviews, one entry per mobile per draw, adds `offer_shop_contacts`) before deploying. Test:
+  1. With a draw running, open the table QR. Check there is a Lucky draw banner and only Menu + Rate & review buttons.
+  2. Rate, write a review, add a bill and mobile, tick consent, and send. Check "You are in the lucky draw".
+  3. Try the same mobile with another bill and check it is refused.
+  4. With no draw running, leave only a mobile.
+  5. Owner: **📲 Customers** lists both numbers; **Download CSV** works.
 - **Namma Ooru Offers lucky draw:** apply `044_offer_lucky_draw.sql` after 043 (adds `offer_draws` and `offer_draw_entries`) before deploying; every offers endpoint fails until it runs. Test:
   1. **📱 Table QR → 🎁 Start a lucky draw** with a prize and an end date.
-  2. Scan the table QR on a phone, tap **🎁 Lucky draw**, enter a bill number + mobile + tick consent. Enter the same bill again and check it is refused.
-  3. Send a review with **Also enter the lucky draw** ticked and a new bill.
-  4. Owner: **👥 Entries** shows masked mobiles; **🏆 Pick winner** shows one winner with the full number; the QR page shows the winner line.
+  2. Scan the table QR on a phone, open **⭐ Rate & review**, give stars and a review, enter a bill number + mobile + tick consent. Check the same bill is refused.
+  3. Owner: **👥 Entries** shows masked mobiles; **🏆 Pick winner** shows one winner with the full number; the QR page shows the winner line.
 - **Namma Ooru Offers table QR & reviews:** apply `043_offer_qr_reviews.sql` after 042 (allows pack kind `qr`, adds `offer_shops.scan_count`, `google_review_url`, `reviews_seen_at` and the `offer_reviews` table) before deploying; every offers endpoint fails until it runs. Test:
   1. **Shop owners → 📱 Table QR → 🎁 Start 30 days free**, then **⬇️ Download table QR**; print or show it on screen and scan it with a phone camera — it opens `/m/<code>` and the shop's menu.
   2. On the phone (not signed in), tap **⭐ Rate & review**, send 4 stars; check a second review from the same phone is refused, and the owner sees it under **⭐ Reviews** with a NEW badge.

@@ -310,7 +310,6 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/menu/pdf"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/qr/trial"))
         self.assertIn("offer-review", names("POST", "/offers/qr/abc123xyz/reviews"))
-        self.assertIn("offer-draw", names("POST", "/offers/qr/abc123xyz/draw"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/draws"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/draws/7c1f/pick"))
         self.assertIn("offer-events", names("POST", "/offers/shops/abc123xyz/events"))
@@ -338,6 +337,7 @@ class WiringTests(unittest.TestCase):
         admin_tables += (ROOT.parent / "db/migrations/042_offer_free_publishes.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/043_offer_qr_reviews.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/044_offer_lucky_draw.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/045_offer_review_draw_contacts.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)

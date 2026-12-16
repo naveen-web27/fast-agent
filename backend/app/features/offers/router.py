@@ -22,8 +22,8 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          PackOrderInput, PaymentProof, Pricing, RelaunchInput, ReportInput, ShopDetail, TodayStatusInput,
                                          ShopEventInput, ShopInput, ShopPage, Tab, VoteInput, MenuImageInput, GrantPackInput,
                                          BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput,
-                                         QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryInput, DrawEntryPage,
-                                         DrawEntryResult, DrawInput, DrawOut)
+                                         QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryPage, DrawInput, DrawOut,
+                                         ContactPage)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import bearer_scheme, get_current_auth_user_id
 
@@ -204,19 +204,11 @@ async def qr_page(slug: Slug, session: AsyncSession = Depends(get_db), settings:
 @router.post("/qr/{slug}/reviews", response_model=ReviewResult, status_code=status.HTTP_201_CREATED)
 async def qr_review(slug: Slug, payload: ReviewInput, request: Request, session: AsyncSession = Depends(get_db),
                     settings: Settings = Depends(get_settings)) -> ReviewResult:
-    """A private review for the shop owner (no login; one per device per shop per day)."""
+    """A private review for the shop owner (no login; one per device per shop per day). With bill number + mobile +
+    consent while a lucky draw runs, it also enters the draw; a mobile with consent joins the shop's customer list."""
     ip = client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
                    settings.trusted_proxy_hops)
     return await _run(service.add_review(session, settings, slug, payload, ip))
-
-
-@router.post("/qr/{slug}/draw", response_model=DrawEntryResult, status_code=status.HTTP_201_CREATED)
-async def qr_draw_entry(slug: Slug, payload: DrawEntryInput, request: Request, session: AsyncSession = Depends(get_db),
-                        settings: Settings = Depends(get_settings)) -> DrawEntryResult:
-    """Lucky-draw entry: bill number (once per draw) + mobile with consent. No login."""
-    ip = client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
-                   settings.trusted_proxy_hops)
-    return await _run(service.enter_draw(session, settings, slug, payload, ip))
 
 
 # ---------- signed-in visitors ----------
@@ -403,6 +395,18 @@ async def pick_draw(draw_id: UUID, redraw: bool = Query(default=False), user: se
 async def cancel_draw(draw_id: UUID, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db),
                       settings: Settings = Depends(get_settings)) -> OwnerShop:
     return await _run(service.cancel_draw(session, settings, user, draw_id))
+
+
+@router.get("/owner/shops/{shop_id}/contacts", response_model=ContactPage)
+async def owner_contacts(shop_id: UUID, page: int = Query(default=1, ge=1, le=500), export: bool = Query(default=False),
+                         user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db)) -> ContactPage:
+    """Customers who left their mobile for offers (full numbers: they agreed to be contacted). export=true for the CSV."""
+    return await _run(service.owner_contacts(session, user, shop_id, page, export))
+
+
+@router.delete("/owner/contacts/{contact_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_contact(contact_id: UUID, user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db)) -> None:
+    await _run(service.delete_contact(session, user, contact_id))
 
 
 @router.delete("/owner/reviews/{review_id}", status_code=status.HTTP_204_NO_CONTENT)

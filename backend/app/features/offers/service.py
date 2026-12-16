@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import Select, and_, case, delete, exists, extract, func, literal, or_, select, true, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
@@ -22,12 +23,12 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, 
                                          ImageInput, MenuPageOut, OfferCard, OfferCreate, OfferDetail, OfferImageOut, OfferPage,
                                          OfferText, OwnerDashboard,
                                          OwnerOffer, OwnerShop, OwnerVideo, PackOut, Pricing, PublicShop, QrShop, ReviewInput,
-                                         ReviewOut, ReviewPage, ReviewResult, ShopBrief, ShopDetail, DrawEntryInput, DrawEntryOut,
-                                         DrawEntryPage, DrawEntryResult, DrawInput, DrawOut, DrawWinnerPublic, PublicDraw,
+                                         ReviewOut, ReviewPage, ReviewResult, ShopBrief, ShopDetail, ContactOut, ContactPage,
+                                         DrawEntryOut, DrawEntryPage, DrawInput, DrawOut, DrawWinnerPublic, PublicDraw,
                                          ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
                                          VideoText)
 from app.models.offer import (Offer, OfferBanner, OfferDraw, OfferDrawEntry, OfferImage, OfferMember, OfferMenuPage, OfferPack,
-                              OfferReport, OfferReview, OfferShop, OfferVideo, OfferVote)
+                              OfferReport, OfferReview, OfferShop, OfferShopContact, OfferVideo, OfferVote)
 
 logger = logging.getLogger(__name__)
 API = "/api/v1/offers"
@@ -616,6 +617,8 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
         menu_allowed=any(p.kind in ("posters", "qr") for p in packs), review_count=review_count or 0,
         review_avg=round(review_sum / review_count, 1) if review_count else None, reviews_new=reviews_new or 0,
         draws=await _shop_draws(session, shop.id, now),
+        contact_count=await session.scalar(select(func.count()).select_from(OfferShopContact)
+                                           .where(OfferShopContact.shop_id == shop.id)) or 0,
         packs=[PackOut(id=p.id, kind=p.kind, source=p.source, video_slots=p.video_slots, note=p.note, slots=p.slots,
                        used=used.get(p.id, 0), days=p.days, amount_paise=p.amount_paise,
                        paid_at=p.paid_at, expires_at=p.expires_at, offer_id=p.offer_id) for p in packs],
@@ -1008,9 +1011,66 @@ async def add_review(session: AsyncSession, settings: Settings, slug: str, paylo
         OfferReview.created_at > now - timedelta(hours=rules.REVIEW_REPEAT_HOURS))))
     if recent:
         raise ConflictError("You already shared your feedback today. Thank you!")
-    session.add(OfferReview(shop_id=shop.id, rating=payload.rating, comment=comment, name=name, client_key=key))
+    mobile = payload.mobile
+    if mobile and not payload.consent:
+        raise rules.RuleError("Please tick the box to agree, or clear the mobile number.")
+    # Lucky draw: only while one runs, and only with all four of rating, review, bill number and mobile.
+    draw = await _running_draw(session, shop.id, now) if payload.bill_no else None
+    if draw is not None:
+        if not mobile:
+            raise rules.RuleError("Add your mobile number to join the lucky draw.")
+        if len(comment) < rules.DRAW_REVIEW_MIN_CHARS:
+            raise rules.RuleError(f"Write a short review (at least {rules.DRAW_REVIEW_MIN_CHARS} letters) to join the lucky draw.")
+        taken = (await session.execute(select(OfferDrawEntry.mobile == mobile, OfferDrawEntry.bill_no == payload.bill_no)
+                                       .where(OfferDrawEntry.draw_id == draw.id,
+                                              or_(OfferDrawEntry.mobile == mobile, OfferDrawEntry.bill_no == payload.bill_no))
+                                       .limit(1))).first()
+        if taken:
+            raise ConflictError("This mobile number is already in the lucky draw. One entry per mobile — thank you!" if taken[0]
+                                else "This bill number is already entered in the lucky draw.")
+    review = OfferReview(shop_id=shop.id, rating=payload.rating, comment=comment, name=name, client_key=key)
+    session.add(review)
+    await session.flush()
+    if draw is not None:
+        session.add(OfferDrawEntry(draw_id=draw.id, bill_no=payload.bill_no, mobile=mobile, name=name, client_key=key,
+                                   consent_at=now, review_id=review.id))
+    if mobile:
+        await session.execute(pg_insert(OfferShopContact).values(
+            shop_id=shop.id, mobile=mobile, name=name, visits=1, consent_at=now, last_seen_at=now, created_at=now,
+        ).on_conflict_do_update(constraint="offer_shop_contacts_mobile_key", set_={
+            "visits": OfferShopContact.visits + 1, "last_seen_at": now, "consent_at": now,
+            "name": func.coalesce(func.nullif(name, ""), OfferShopContact.name)}))
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ConflictError("This mobile number or bill number is already in the lucky draw.") from exc
+    return ReviewResult(ok=True, google_review_url=shop.google_review_url if payload.rating >= 4 else None,
+                        draw_entered=draw is not None, bill_no=payload.bill_no if draw is not None else None,
+                        draw_ends_at=draw.ends_at if draw is not None else None, contact_saved=bool(mobile))
+
+
+async def owner_contacts(session: AsyncSession, actor: Actor, shop_id: UUID, page: int, export: bool = False) -> ContactPage:
+    """The shop's customer list (mobiles left with consent for offers), most recent visit first. export=True returns
+    up to CONTACT_EXPORT_MAX rows for the CSV download."""
+    shop = await _owned_shop(session, actor, shop_id)
+    size = rules.CONTACT_EXPORT_MAX if export else rules.CONTACT_PAGE_SIZE
+    page = 1 if export else page
+    total = await session.scalar(select(func.count()).select_from(OfferShopContact).where(OfferShopContact.shop_id == shop.id)) or 0
+    rows = (await session.scalars(select(OfferShopContact).where(OfferShopContact.shop_id == shop.id)
+                                  .order_by(OfferShopContact.last_seen_at.desc(), OfferShopContact.id)
+                                  .offset((page - 1) * size).limit(size))).all()
+    return ContactPage(results=[ContactOut(id=c.id, mobile=c.mobile, name=c.name, visits=c.visits, created_at=c.created_at,
+                                           last_seen_at=c.last_seen_at) for c in rows], total=total, page=page, page_size=size)
+
+
+async def delete_contact(session: AsyncSession, actor: Actor, contact_id: UUID) -> None:
+    contact = await session.scalar(select(OfferShopContact).join(OfferShop, OfferShop.id == OfferShopContact.shop_id)
+                                   .where(OfferShopContact.id == contact_id, owner_clause(actor)))
+    if contact is None:
+        raise NotFoundError("Customer not found")
+    await session.delete(contact)
     await session.commit()
-    return ReviewResult(ok=True, google_review_url=shop.google_review_url if payload.rating >= 4 else None)
 
 
 async def owner_reviews(session: AsyncSession, actor: Actor, shop_id: UUID, page: int) -> ReviewPage:
@@ -1095,33 +1155,6 @@ async def create_draw(session: AsyncSession, settings: Settings, actor: Actor, s
         await session.rollback()
         raise ConflictError("A lucky draw is already open. Pick its winner or cancel it first.") from exc
     return await _owner_shop(session, shop, now_utc(), settings)
-
-
-async def enter_draw(session: AsyncSession, settings: Settings, slug: str, payload: DrawEntryInput, ip: str) -> DrawEntryResult:
-    """A diner enters the shop's running draw with a bill number (once per draw) and their mobile (with consent)."""
-    now = now_utc()
-    shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active").with_for_update())
-    if shop is None:
-        raise NotFoundError("This QR code is not active.")
-    draw = await _running_draw(session, shop.id, now)
-    if draw is None or not await _qr_open(session, settings, shop, now, start_trial=True):
-        raise ConflictError("There is no lucky draw running right now. Thank you!")
-    name = payload.name.strip()
-    rules.check_text(settings.offer_blocked_words, name)
-    entries = await session.scalar(select(func.count()).select_from(OfferDrawEntry).where(
-        OfferDrawEntry.draw_id == draw.id, OfferDrawEntry.mobile == payload.mobile)) or 0
-    if entries >= rules.MAX_ENTRIES_PER_MOBILE:
-        raise ConflictError(f"One mobile number can enter up to {rules.MAX_ENTRIES_PER_MOBILE} bills in this draw.")
-    if await session.scalar(select(exists().where(OfferDrawEntry.draw_id == draw.id, OfferDrawEntry.bill_no == payload.bill_no))):
-        raise ConflictError("This bill number is already entered in the draw.")
-    session.add(OfferDrawEntry(draw_id=draw.id, bill_no=payload.bill_no, mobile=payload.mobile, name=name,
-                               client_key=review_client_key(shop.id, payload.device, ip), consent_at=now))
-    try:
-        await session.commit()
-    except IntegrityError as exc:
-        await session.rollback()
-        raise ConflictError("This bill number is already entered in the draw.") from exc
-    return DrawEntryResult(ok=True, bill_no=payload.bill_no, entries=entries + 1, ends_at=draw.ends_at)
 
 
 async def _owned_draw(session: AsyncSession, actor: Actor, draw_id: UUID, lock: bool = False) -> tuple[OfferDraw, OfferShop]:
@@ -1468,7 +1501,8 @@ async def admin_set_shop(session: AsyncSession, shop_id: UUID, status: str, note
 async def purge(session: AsyncSession) -> dict[str, int]:
     """Delete posters and videos that ended more than ENDED_KEEP_DAYS ago (hidden ones after 30 days, for admin review),
     banners that ended 30 days ago, checkouts never paid within two days, reviews older than REVIEW_KEEP_DAYS and lucky
-    draws (with their mobile numbers) DRAW_KEEP_DAYS after they ended."""
+    draws (with their mobile numbers) DRAW_KEEP_DAYS after they ended, and customer contacts CONTACT_KEEP_DAYS after their
+    last visit."""
     now = now_utc()
     keep, review = now - timedelta(days=rules.ENDED_KEEP_DAYS), now - timedelta(days=30)
     offers = await session.execute(delete(Offer).where(or_(and_(Offer.status == "active", Offer.ends_at < keep),
@@ -1480,6 +1514,9 @@ async def purge(session: AsyncSession) -> dict[str, int]:
                                                           OfferPack.created_at < now - timedelta(days=2)))
     reviews = await session.execute(delete(OfferReview).where(OfferReview.created_at < now - timedelta(days=rules.REVIEW_KEEP_DAYS)))
     draws = await session.execute(delete(OfferDraw).where(OfferDraw.ends_at < now - timedelta(days=rules.DRAW_KEEP_DAYS)))
+    contacts = await session.execute(delete(OfferShopContact).where(
+        OfferShopContact.last_seen_at < now - timedelta(days=rules.CONTACT_KEEP_DAYS)))
     await session.commit()
     return {"posters": offers.rowcount or 0, "videos": videos.rowcount or 0, "banners": banners.rowcount or 0,
-            "unpaid checkouts": packs.rowcount or 0, "old reviews": reviews.rowcount or 0, "old lucky draws": draws.rowcount or 0}
+            "unpaid checkouts": packs.rowcount or 0, "old reviews": reviews.rowcount or 0, "old lucky draws": draws.rowcount or 0,
+            "old customer contacts": contacts.rowcount or 0}

@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js"></script>
-  <script defer src="/assets/offers.js?v=20261216c"></script>
+  <script defer src="/assets/offers.js?v=20261216d"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -595,8 +595,19 @@
     .lucky-hero > span { font-size:44px; } .lucky-hero h2 { color:#fff; margin:0; } .lucky-hero p { margin:2px 0 0; color:rgba(255,255,255,.88); font-weight:700; font-size:13px; }
     .lucky-details { margin:0 0 10px; color:var(--muted); font-size:14px; }
     .lucky-consent { align-items:flex-start; font-weight:600; font-size:13px; color:var(--muted); } .lucky-consent input { margin-top:2px; flex:none; }
-    .lucky-also { margin:12px 0 6px; padding:12px; border-radius:14px; border:1.5px dashed #c2185b; background:rgba(194,24,91,.06); color:var(--text); }
-    .lucky-extra { padding:0 2px 6px; }
+    .qr-draw-banner { display:flex; align-items:center; gap:12px; width:100%; margin-top:14px; padding:14px 16px; border:0; border-radius:20px; cursor:pointer; text-align:left; color:#fff;
+      background:radial-gradient(120% 90% at 0% 0%, rgba(255,214,102,.45), transparent 60%), linear-gradient(120deg,#7d001d,#c2185b 60%,#ff7a1a); box-shadow:0 14px 30px rgba(194,24,91,.35); }
+    .qr-draw-banner strong { display:block; font-size:17px; } .qr-draw-banner small { display:block; margin-top:2px; color:rgba(255,255,255,.9); font-weight:700; font-size:12.5px; }
+    .qdb-gift { font-size:40px; animation:giftBob 2.4s ease-in-out infinite; }
+    .rate-extra { margin:14px 0 6px; padding:14px; border-radius:16px; border:1.5px dashed var(--line-strong); background:var(--surface-2); }
+    .rate-extra.lucky { border-color:#c2185b; background:linear-gradient(160deg,rgba(194,24,91,.08),transparent 70%), var(--surface); }
+    .rate-extra-head { display:flex; gap:10px; align-items:flex-start; margin-bottom:8px; }
+    .rate-extra-head > span { font-size:28px; line-height:1; } .rate-extra-head strong { display:block; } .rate-extra-head small { display:block; margin-top:2px; color:var(--muted); font-size:12.5px; }
+    .rate-entered { display:grid; gap:4px; padding:12px 16px; border-radius:16px; color:#4a3000; background:linear-gradient(100deg,#fff4cc,#ffe08a,#fff4cc); border:1px solid #f1cd74; }
+    .rate-entered small { color:#6b4b00; }
+    .contacts-list { display:grid; gap:8px; margin-top:10px; }
+    .contact-row { display:flex; gap:10px; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:14px; background:var(--surface-2); }
+    .contact-row small { display:block; color:var(--muted); font-size:12.5px; }
     .qr-choice { display:grid; justify-items:center; gap:4px; padding:18px 12px; border-radius:22px; border:2px solid var(--line); background:var(--surface); color:var(--text); cursor:pointer; box-shadow:var(--card-shadow); transition:transform .15s, border-color .2s; }
     .qr-choice:active { transform:scale(.97); }
     .qr-choice .qc-icon { font-size:38px; line-height:1; } .qr-choice strong { font-size:18px; } .qr-choice small { color:var(--muted); font-size:12px; font-weight:700; }

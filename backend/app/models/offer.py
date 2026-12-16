@@ -321,12 +321,12 @@ class OfferDraw(Base):
 
 
 class OfferDrawEntry(Base):
-    """One bill entered in a lucky draw from the QR page (no login): bill number once per draw, mobile with consent."""
+    """One lucky-draw entry sent with a table-QR review (no login): one per bill number and one per mobile in a draw."""
     __tablename__ = "offer_draw_entries"
     __table_args__ = (
         CheckConstraint("mobile ~ '^[6-9][0-9]{9}$'"),
         UniqueConstraint("draw_id", "bill_no", name="offer_draw_entries_bill_key"),
-        Index("offer_draw_entries_mobile_idx", "draw_id", "mobile"),
+        Index("offer_draw_entries_mobile_key", "draw_id", "mobile", unique=True),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -337,4 +337,25 @@ class OfferDrawEntry(Base):
     client_key: Mapped[str] = mapped_column(CHAR(64), nullable=False)
     disqualified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # The review it came with (migration 045): entries need rating + review + bill + mobile.
+    review_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_reviews.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferShopContact(Base):
+    """A customer who left their mobile on the shop's table-QR review form, agreeing to get offers. Migration 045."""
+    __tablename__ = "offer_shop_contacts"
+    __table_args__ = (
+        CheckConstraint("mobile ~ '^[6-9][0-9]{9}$'"),
+        UniqueConstraint("shop_id", "mobile", name="offer_shop_contacts_mobile_key"),
+        Index("offer_shop_contacts_shop_idx", "shop_id", "last_seen_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    mobile: Mapped[str] = mapped_column(CHAR(10), nullable=False)
+    name: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default=text("''"))
+    visits: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default=text("1"))
+    consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())

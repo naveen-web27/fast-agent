@@ -41,9 +41,14 @@ ENDED_KEEP_DAYS = 7
 REVIEW_REPEAT_HOURS = 20
 REVIEW_KEEP_DAYS = 365
 REVIEW_PAGE_SIZE = 20
-# Lucky draw: longest draw, entries one mobile may add to a draw, and how long a picked winner is shown on the QR page.
+# Lucky draw: longest draw, the shortest review that can enter it, and how long a picked winner is shown on the QR page.
+# Entries come only from the review form (rating + review + bill + mobile), one per mobile and one per bill in a draw.
 MAX_DRAW_DAYS = 60
-MAX_ENTRIES_PER_MOBILE = 10
+DRAW_REVIEW_MIN_CHARS = 10
+# Customer list (mobiles left with consent on the review form): page size, CSV export cap, kept 2 years after the last visit.
+CONTACT_PAGE_SIZE = 100
+CONTACT_EXPORT_MAX = 5000
+CONTACT_KEEP_DAYS = 730
 DRAW_KEEP_DAYS = 90
 WINNER_SHOW_DAYS = 7
 DRAW_ENTRY_PAGE_SIZE = 50
