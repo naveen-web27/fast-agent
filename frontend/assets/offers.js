@@ -1001,9 +1001,10 @@
     const soon = until && until.getTime() - Date.now() < 10 * 86_400_000;
     const price = rupees(config.qr_amount_paise);
     let action = '';
-    if (shop.status === 'active' && !isAdmin) {
-      if (!until && shop.qr_trial_available) action = `<button class="pill-btn glow" type="button" data-qr-trial="${esc(shop.id)}">${esc(t('qrTrialBtn', { d: config.qr_trial_days }))}</button>`;
-      else if (!until || soon) action = `<button class="pill-btn glow" type="button" data-qr-buy="${esc(shop.id)}">${esc(t(until ? 'qrRenewBtn' : 'qrBuyBtn', { p: price, d: config.qr_days }))}</button>`;
+    // Admins can start a shop's free trial for the owner; paying is only for the owner.
+    if (shop.status === 'active' && !until && shop.qr_trial_available) action = `<button class="pill-btn glow" type="button" data-qr-trial="${esc(shop.id)}">${esc(t('qrTrialBtn', { d: config.qr_trial_days }))}</button>`;
+    else if (shop.status === 'active' && !isAdmin) {
+      if (!until || soon) action = `<button class="pill-btn glow" type="button" data-qr-buy="${esc(shop.id)}">${esc(t(until ? 'qrRenewBtn' : 'qrBuyBtn', { p: price, d: config.qr_days }))}</button>`;
     }
     const status = until ? `<span class="qr-status on">${esc(t('qrOn', { d: fmtDate(shop.qr_until) }))}</span>`
       : shop.qr_trial_available ? `<span class="qr-status trial">${esc(t('qrTrialAuto', { d: config.qr_trial_days }))}</span>`

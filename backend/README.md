@@ -16,7 +16,7 @@ For setting up a new dev or production environment on Render + Supabase (regions
 1. Use Python 3.12.8 (pinned in the repository's `.python-version`).
 2. Create `backend/.env` from `backend/.env.example` and add the real Supabase database URL.
 3. Install dependencies: `python3 -m pip install -r backend/requirements.txt`.
-4. Run `db/schema.sql` against your database (or `db/migrations/002_subscription_tier.sql` if the schema already existed), then optionally `db/seed.sql` for sample marketplace profiles.
+4. Run `db/schema.sql` against your database (or `db/migrations/002_subscription_tier.sql` if the schema already existed). It is built from `db/schema/*.sql` by `python3 db/scripts/build_schema.py`; every migration must also change the matching area file there. Then optionally run `db/seed.sql` for sample marketplace profiles.
 5. Start the API: `python3 -m uvicorn app.main:app --app-dir backend --reload`.
 6. Open `http://127.0.0.1:8000/docs` (set `API_DOCS_ENABLED=true` in `backend/.env` first; the docs are off by default so production doesn't list every endpoint).
 

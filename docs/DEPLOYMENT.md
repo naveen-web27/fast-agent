@@ -1,4 +1,4 @@
-# Deploying RightConnect (dev and production)
+git # Deploying RightConnect (dev and production)
 
 Two separate environments, each with its own Render service and Supabase project:
 
@@ -27,7 +27,7 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 1. **New project** → Region **Southeast Asia (Singapore) – ap-southeast-1**. Save the database password in a password manager.
    - Plan: Free works, but free projects **pause after 7 days without traffic** and have no daily backups. Use **Pro** for production.
 2. **Create the schema** (SQL Editor → New query):
-   1. Paste and run all of `db/schema.sql`. It contains the current schema through migration 032 (including the PIN code directory and locations, the workforce hub, company claims, video showcases, RLS, image storage, and Razorpay order IDs), so no migration files are needed on a new database.
+   1. Paste and run all of `db/schema.sql`. It contains the current schema through the latest migration (044), including RLS and image storage, so no migration files are needed on a new database. It is generated from the area files in `db/schema/` (see **Database changes** below).
    2. Do **not** run `db/seed.sql` (demo profiles and fake reviews).
 3. **Connection string** (Project Settings → Database → Connection string → **Session pooler**):
    - Use the **session pooler, port `5432`**: `postgresql://postgres.<ref>:<password>@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`
@@ -174,7 +174,20 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
 ## 6. Day-to-day workflow
 
 - Branches: `main` → dev service (auto-deploy). `production` → prod service (auto-deploy). Release with `git checkout production && git merge main && git push`.
-- **Database changes**: add a numbered file in `db/migrations/`, update `db/schema.sql` to match, run the migration on **dev first**, then on **prod before** merging to `production`. New ORM columns cause errors on every endpoint until their migration has run.
+- **Database changes**:
+  1. Add a numbered file in `db/migrations/` (safe to run twice: `IF NOT EXISTS`, `DROP CONSTRAINT IF EXISTS` before `ADD CONSTRAINT`).
+  2. Make the same change in the area file in `db/schema/`:
+     - `00_common.sql`: users, profiles, requests, payments, showcases, claims, PIN codes
+     - `10_ai_reports.sql`: AI reports, Porutham
+     - `20_workforce.sql`: the workforce hub
+     - `30_leads_marketing.sql`: leads and RightConnect Marketing
+     - `40_thirumanam.sql`: Thirumanam
+     - `50_offers.sql`: Namma Ooru Offers
+     - `90_security_storage.sql`: RLS and storage
+     - For a new area, add a numbered file before `90_`.
+  3. Run `python3 db/scripts/build_schema.py` to rebuild `db/schema.sql`. Never edit `db/schema.sql` by hand.
+  4. Check with `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_schema_files.py'`. It fails if `schema.sql` is out of date or a migration's table or column is missing from `db/schema/`.
+  5. Run the migration on **dev first**, then on **prod before** merging to `production`. New ORM columns cause errors on every endpoint until their migration has run.
 - Keep dev and prod secrets separate (different Supabase projects, Razorpay test vs live keys, different admin passwords).
 
 ## Other performance and reliability settings

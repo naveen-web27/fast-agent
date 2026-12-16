@@ -28,4 +28,4 @@ Legend: ✅ Done · 🟡 Partial · ❌ Not started
 
 - Each doc has: **Workflow** (mermaid diagram of the intended end-to-end flow), **Completed** (concrete evidence — endpoints, models, files), **Not Done / To Do** (concrete gaps with suggested endpoints), and **Status**.
 - When a gap is closed, move the item from "To Do" to "Completed" in the same edit and update the status table above.
-- Source of truth for evidence: `backend/app/features/*`, `backend/app/models/*`, `db/schema.sql`, `db/migrations/*`, `frontend/pages/*`.
+- Source of truth for evidence: `backend/app/features/*`, `backend/app/models/*`, `db/schema/*.sql` (built into `db/schema.sql`), `db/migrations/*`, `frontend/pages/*`.

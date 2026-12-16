@@ -1,0 +1,281 @@
+-- RightConnect schema · Namma Ooru Offers
+-- Shops, packs, offers, votes, reports, menus, members, videos, banners, swipe images, table-QR reviews and lucky draws.
+-- Edit this file together with every migration that changes these tables, then run
+--   python3 db/scripts/build_schema.py
+-- to rebuild db/schema.sql (the single file used for a fresh database).
+
+-- Namma Ooru Offers (migration 038): local shop offer posters by PIN code, paid poster packs and boosts, likes/dislikes
+-- (dislikes admin-only), reports and menu cards. Images and PDFs are stored compressed in the database.
+CREATE TABLE offer_shops (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    -- NULL until an admin-added shop is claimed by signing in with owner_email (migration 040).
+    owner_auth_id UUID,
+    owner_email VARCHAR(254),
+    slug VARCHAR(16) NOT NULL UNIQUE,
+    name VARCHAR(80) NOT NULL,
+    category VARCHAR(24) NOT NULL,
+    about VARCHAR(300) NOT NULL DEFAULT '',
+    phone VARCHAR(10) NOT NULL,
+    whatsapp VARCHAR(10),
+    address VARCHAR(200) NOT NULL,
+    area VARCHAR(100) NOT NULL DEFAULT '',
+    district VARCHAR(100) NOT NULL DEFAULT '',
+    pincode CHAR(6) NOT NULL CHECK (pincode ~ '^[1-9][0-9]{5}$'),
+    maps_url VARCHAR(500),
+    order_url VARCHAR(500),
+    profile_id UUID REFERENCES profiles(id) ON DELETE SET NULL,
+    status VARCHAR(8) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'hidden')),
+    admin_note VARCHAR(300),
+    view_count INTEGER NOT NULL DEFAULT 0,
+    call_count INTEGER NOT NULL DEFAULT 0,
+    whatsapp_count INTEGER NOT NULL DEFAULT 0,
+    maps_count INTEGER NOT NULL DEFAULT 0,
+    share_count INTEGER NOT NULL DEFAULT 0,
+    -- Table QR (migration 043): scans, optional Google review link, last time the owner read reviews.
+    scan_count INTEGER NOT NULL DEFAULT 0,
+    google_review_url VARCHAR(500),
+    reviews_seen_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT offer_shops_owner_check CHECK (owner_auth_id IS NOT NULL OR owner_email IS NOT NULL)
+);
+CREATE INDEX offer_shops_owner_idx ON offer_shops(owner_auth_id);
+CREATE INDEX offer_shops_unclaimed_idx ON offer_shops (lower(owner_email)) WHERE owner_auth_id IS NULL;
+CREATE INDEX offer_shops_pincode_idx ON offer_shops(pincode);
+
+CREATE TABLE offer_packs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    owner_auth_id UUID,
+    -- 'admin' = given by an admin who collected the fee offline (amount may be 0); migration 040.
+    -- 'free' = one of the first free offers; free_phone is the shop phone it was counted against (migration 042).
+    -- With kind 'qr' (migration 043), 'free' is the 30-day QR trial.
+    source VARCHAR(8) NOT NULL DEFAULT 'razorpay',
+    free_phone VARCHAR(10),
+    note VARCHAR(200),
+    granted_by_auth_id UUID,
+    video_slots INTEGER NOT NULL DEFAULT 3,
+    kind VARCHAR(8) NOT NULL DEFAULT 'posters',
+    offer_id UUID,
+    amount_paise INTEGER NOT NULL,
+    slots INTEGER NOT NULL DEFAULT 0,
+    days INTEGER NOT NULL,
+    status VARCHAR(8) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid')),
+    razorpay_order_id VARCHAR(64) UNIQUE,
+    razorpay_payment_id VARCHAR(64) UNIQUE,
+    paid_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (slots >= 0 AND days > 0),
+    CONSTRAINT offer_packs_amount_check CHECK (amount_paise >= 0 AND (amount_paise >= 100 OR source IN ('admin', 'free'))),
+    CONSTRAINT offer_packs_source_check CHECK (source IN ('razorpay', 'admin', 'free')),
+    CONSTRAINT offer_packs_kind_check CHECK (kind IN ('posters', 'boost', 'qr')),
+    CONSTRAINT offer_packs_video_slots_check CHECK (video_slots >= 0)
+);
+CREATE INDEX offer_packs_shop_idx ON offer_packs(shop_id, status, expires_at);
+CREATE INDEX offer_packs_free_phone_idx ON offer_packs(free_phone) WHERE source = 'free';
+CREATE INDEX offer_packs_free_owner_idx ON offer_packs(owner_auth_id) WHERE source = 'free';
+CREATE INDEX offer_packs_free_qr_idx ON offer_packs(free_phone) WHERE source = 'free' AND kind = 'qr';
+
+CREATE TABLE offers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    slug VARCHAR(16) NOT NULL UNIQUE,
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    pack_id UUID NOT NULL REFERENCES offer_packs(id) ON DELETE CASCADE,
+    title VARCHAR(80) NOT NULL,
+    details VARCHAR(400) NOT NULL DEFAULT '',
+    discount_label VARCHAR(24) NOT NULL DEFAULT '',
+    coupon_code VARCHAR(24),
+    order_url VARCHAR(500),
+    video_url VARCHAR(500),
+    festival VARCHAR(20),
+    poster BYTEA NOT NULL,
+    poster_type VARCHAR(12) NOT NULL,
+    thumb BYTEA NOT NULL,
+    starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ends_at TIMESTAMPTZ NOT NULL,
+    boosted_until TIMESTAMPTZ,
+    -- Daily hours in India time (migration 039); both NULL = live all day.
+    open_time TIME,
+    close_time TIME,
+    -- Owner's status for one India date; ignored on other days, so it resets by itself.
+    today_status VARCHAR(12),
+    today_status_date DATE,
+    today_starts_at TIME,
+    -- Set while the offer is turned off (migration 041): hidden from visitors, end date keeps running.
+    paused_at TIMESTAMPTZ,
+    status VARCHAR(8) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'hidden')),
+    hidden_reason VARCHAR(200),
+    auto_check VARCHAR(8) NOT NULL DEFAULT 'skipped' CHECK (auto_check IN ('clean', 'skipped', 'error')),
+    like_count INTEGER NOT NULL DEFAULT 0,
+    dislike_count INTEGER NOT NULL DEFAULT 0,
+    report_count INTEGER NOT NULL DEFAULT 0,
+    view_count INTEGER NOT NULL DEFAULT 0,
+    share_count INTEGER NOT NULL DEFAULT 0,
+    click_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at),
+    CONSTRAINT offers_daily_hours_check
+        CHECK ((open_time IS NULL AND close_time IS NULL) OR (open_time IS NOT NULL AND close_time IS NOT NULL AND close_time > open_time)),
+    CONSTRAINT offers_today_status_check
+        CHECK (today_status IS NULL OR today_status IN ('out_of_stock', 'crowded', 'ending_soon', 'starts_at'))
+);
+CREATE INDEX offers_live_idx ON offers(status, ends_at);
+CREATE INDEX offers_shop_idx ON offers(shop_id, ends_at);
+CREATE INDEX offers_pack_idx ON offers(pack_id);
+
+CREATE TABLE offer_votes (
+    offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+    auth_user_id UUID NOT NULL,
+    value SMALLINT NOT NULL CHECK (value IN (-1, 1)),
+    voted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (offer_id, auth_user_id)
+);
+CREATE INDEX offer_votes_recent_idx ON offer_votes(offer_id, voted_at);
+
+CREATE TABLE offer_reports (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+    auth_user_id UUID NOT NULL,
+    reason VARCHAR(12) NOT NULL CHECK (reason IN ('adult', 'abusive', 'fake', 'wrong_info', 'other')),
+    note VARCHAR(300) NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (offer_id, auth_user_id)
+);
+
+CREATE TABLE offer_menu_pages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    kind VARCHAR(8) NOT NULL CHECK (kind IN ('image', 'pdf')),
+    content_type VARCHAR(32) NOT NULL,
+    data BYTEA NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    position SMALLINT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_menu_pages_shop_idx ON offer_menu_pages(shop_id, position);
+
+-- Private customer reviews from the table QR (migration 043). Only the shop owner reads them.
+CREATE TABLE offer_reviews (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment VARCHAR(500) NOT NULL DEFAULT '',
+    name VARCHAR(40) NOT NULL DEFAULT '',
+    client_key CHAR(64) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_reviews_shop_idx ON offer_reviews(shop_id, created_at DESC);
+CREATE INDEX offer_reviews_client_idx ON offer_reviews(shop_id, client_key, created_at DESC);
+
+-- Lucky draw on the table QR page (migration 044): one open draw per shop; entries = bill number + mobile + consent.
+CREATE TABLE offer_draws (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    prize VARCHAR(80) NOT NULL,
+    details VARCHAR(300) NOT NULL DEFAULT '',
+    status VARCHAR(10) NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'done', 'cancelled')),
+    starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ends_at TIMESTAMPTZ NOT NULL,
+    winner_entry_id UUID,
+    picked_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at)
+);
+CREATE INDEX offer_draws_shop_idx ON offer_draws(shop_id, created_at DESC);
+CREATE UNIQUE INDEX offer_draws_one_open_idx ON offer_draws(shop_id) WHERE status = 'open';
+
+CREATE TABLE offer_draw_entries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    draw_id UUID NOT NULL REFERENCES offer_draws(id) ON DELETE CASCADE,
+    bill_no VARCHAR(24) NOT NULL,
+    mobile CHAR(10) NOT NULL CHECK (mobile ~ '^[6-9][0-9]{9}$'),
+    name VARCHAR(40) NOT NULL DEFAULT '',
+    client_key CHAR(64) NOT NULL,
+    disqualified BOOLEAN NOT NULL DEFAULT false,
+    consent_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT offer_draw_entries_bill_key UNIQUE (draw_id, bill_no)
+);
+CREATE INDEX offer_draw_entries_mobile_idx ON offer_draw_entries(draw_id, mobile);
+
+CREATE TABLE offer_members (
+    auth_user_id UUID PRIMARY KEY,
+    phone VARCHAR(10) CHECK (phone IS NULL OR phone ~ '^[6-9][0-9]{9}$'),
+    pincode CHAR(6),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Owner-uploaded offer videos (migration 040) (YouTube Shorts / Instagram Reels links; only the cover image is stored).
+CREATE TABLE offer_videos (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    pack_id UUID NOT NULL REFERENCES offer_packs(id) ON DELETE CASCADE,
+    source_url VARCHAR(500) NOT NULL,
+    platform VARCHAR(10) NOT NULL CHECK (platform IN ('youtube', 'instagram')),
+    title VARCHAR(80) NOT NULL,
+    description VARCHAR(300) NOT NULL DEFAULT '',
+    cover BYTEA,
+    cover_url VARCHAR(300),
+    starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ends_at TIMESTAMPTZ NOT NULL,
+    status VARCHAR(8) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'hidden')),
+    hidden_reason VARCHAR(200),
+    play_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at),
+    CHECK (cover IS NOT NULL OR cover_url IS NOT NULL)
+);
+CREATE INDEX offer_videos_live_idx ON offer_videos(status, ends_at);
+CREATE INDEX offer_videos_shop_idx ON offer_videos(shop_id, ends_at);
+CREATE INDEX offer_videos_pack_idx ON offer_videos(pack_id);
+
+-- Paid big-banner (migration 040) (spotlight) placements for one PIN code, set by an admin who collects the fee offline.
+CREATE TABLE offer_banners (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+    pincode CHAR(6) NOT NULL CHECK (pincode ~ '^[1-9][0-9]{5}$'),
+    starts_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ends_at TIMESTAMPTZ NOT NULL,
+    position SMALLINT NOT NULL DEFAULT 0,
+    amount_paise INTEGER NOT NULL DEFAULT 0 CHECK (amount_paise >= 0),
+    note VARCHAR(200) NOT NULL DEFAULT '',
+    created_by_auth_id UUID,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CHECK (ends_at > starts_at)
+);
+CREATE INDEX offer_banners_area_idx ON offer_banners(pincode, ends_at);
+CREATE INDEX offer_banners_offer_idx ON offer_banners(offer_id);
+
+-- 2nd and 3rd swipe images of an offer (migration 041); the 1st stays in offers.poster/thumb.
+CREATE TABLE offer_images (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+    position SMALLINT NOT NULL DEFAULT 1,
+    image BYTEA NOT NULL,
+    image_type VARCHAR(12) NOT NULL,
+    thumb BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_images_offer_idx ON offer_images(offer_id, position);
+
+ALTER TABLE offer_shops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_packs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_votes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_menu_pages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_members ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_videos ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_banners ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_images ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_draws ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_draw_entries ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
+    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries FROM anon, authenticated;
+GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
+    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries TO service_role;
