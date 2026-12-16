@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js"></script>
-  <script defer src="/assets/offers.js?v=20261216d"></script>
+  <script defer src="/assets/offers.js?v=20261216e"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -688,7 +688,52 @@
     .member-banner input { flex:1; min-width:160px; min-height:38px; padding:0 12px; border-radius:10px; border:1px solid var(--line); background:var(--input-bg); }
     .to-top { position:fixed; right:18px; bottom:24px; z-index:45; width:46px; height:46px; border-radius:50%; border:0; color:var(--accent-ink); background:var(--accent-grad); box-shadow:0 10px 26px var(--glow); font-size:20px; cursor:pointer; opacity:0; transform:translateY(20px); pointer-events:none; transition:opacity .3s, transform .3s; }
     .to-top.show { opacity:1; transform:none; pointer-events:auto; }
-    footer { max-width:1240px; margin:0 auto; padding:30px 16px 50px; color:var(--muted); font-size:13px; display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between; border-top:1px solid var(--line); }
+    footer { max-width:1240px; margin:0 auto; padding:30px 16px 50px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); }
+    .foot-grid { display:grid; grid-template-columns:1.6fr repeat(4,1fr); gap:24px; }
+    .foot-brand p { margin:10px 0 0; max-width:320px; line-height:1.5; }
+    .site-foot .brand span, .site-foot .brand b { display:inline !important; }
+    .foot-brand .foot-contact { display:flex; flex-direction:column; gap:6px; }
+    .site-foot h4 { margin:4px 0 10px; color:var(--text); font-size:13px; letter-spacing:.06em; text-transform:uppercase; }
+    .site-foot nav a { display:block; padding:4px 0; color:var(--muted); text-decoration:none; font-weight:600; }
+    .site-foot nav a:hover, .foot-contact a:hover { color:var(--text); text-decoration:underline; }
+    .foot-contact a { color:var(--text); text-decoration:none; }
+    .foot-bottom { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; margin-top:24px; padding-top:16px; border-top:1px solid var(--line); }
+    .foot-bottom a { color:inherit; }
+    @media (max-width:900px) { .foot-grid { grid-template-columns:1fr 1fr; } .foot-brand { grid-column:1 / -1; } }
+    .top-links { display:flex; gap:4px; margin-left:18px; }
+    .top-links a { padding:8px 10px; border-radius:10px; color:var(--muted); font-weight:800; font-size:14px; text-decoration:none; }
+    .top-links a:hover { color:var(--text); background:var(--surface-2); }
+    @media (max-width:900px) { .top-links { display:none; } }
+    .qr-mode .top-links { display:none; }
+    /* About / Contact */
+    .info-page { max-width:960px; margin:0 auto; }
+    .info-hero { margin-top:18px; padding:clamp(24px,5vw,46px); border-radius:28px; color:#fff; background:radial-gradient(120% 80% at 0% 0%, rgba(232,190,92,.28), transparent 55%), linear-gradient(150deg,#070d22,#16244f 60%,#2a1a3f); box-shadow:0 24px 50px rgba(11,20,48,.3); }
+    .info-hero h1 { margin:0; font-size:clamp(30px,5.5vw,52px); line-height:1.1; }
+    .info-hero p { margin:12px 0 0; max-width:640px; color:rgba(255,255,255,.85); font-size:17px; }
+    .info-hero .actions { margin-top:18px; }
+    .info-hero .pill-btn:not(.glow) { color:#fff; background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.35); }
+    .info-sec { margin-top:22px; padding:22px; border-radius:22px; border:1px solid var(--line); background:var(--surface); box-shadow:var(--card-shadow); scroll-margin-top:90px; }
+    .info-sec h2 { margin:0 0 12px; font-size:24px; }
+    .info-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+    .info-card { padding:16px; border-radius:18px; background:var(--surface-2); }
+    .info-card strong { display:block; font-size:16px; margin:6px 0 4px; } .info-card p { margin:0; color:var(--muted); font-size:14px; line-height:1.5; }
+    .info-card .ic { font-size:30px; }
+    .steps-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; counter-reset:step; }
+    .steps-row div { position:relative; padding:16px 16px 16px 52px; border-radius:16px; background:var(--surface-2); font-weight:700; font-size:14px; line-height:1.45; }
+    .steps-row div::before { counter-increment:step; content:counter(step); position:absolute; left:14px; top:14px; width:28px; height:28px; display:grid; place-items:center; border-radius:50%; color:#1a1300; background:var(--gold-grad); font-weight:900; }
+    .price-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+    .price-card { position:relative; padding:20px; border-radius:20px; border:1.5px solid var(--line); background:var(--surface); }
+    .price-card.best { border-color:#e0a92b; box-shadow:0 14px 30px rgba(224,169,43,.2); }
+    .price-card .tag { position:absolute; top:-11px; left:16px; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:900; color:#1a1300; background:var(--gold-grad); }
+    .price-card h3 { margin:0; font-size:17px; } .price-card .amt { margin:8px 0 2px; font-size:34px; font-weight:900; } .price-card .per { color:var(--muted); font-size:13px; font-weight:700; }
+    .price-card ul { margin:12px 0 0; padding-left:18px; color:var(--muted); font-size:14px; line-height:1.6; }
+    .faq details { padding:14px 4px; border-bottom:1px solid var(--line); } .faq details:last-child { border-bottom:0; }
+    .faq summary { cursor:pointer; font-weight:800; font-size:16px; } .faq p { margin:8px 0 0; color:var(--muted); line-height:1.6; }
+    .contact-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+    .contact-card { display:grid; gap:6px; padding:18px; border-radius:18px; background:var(--surface-2); text-decoration:none; color:var(--text); border:1.5px solid transparent; transition:border-color .2s, transform .15s; }
+    a.contact-card:hover { border-color:#1b2a5c; transform:translateY(-2px); }
+    .contact-card .ic { font-size:30px; } .contact-card strong { font-size:16px; } .contact-card span { color:var(--muted); font-size:14px; }
+    .topic-row { display:flex; flex-wrap:wrap; gap:8px; }
 
     @media (max-width:860px) {
       .spotlight { height:540px; min-height:0; }
@@ -751,6 +796,7 @@
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="/pages/offers.html"><img src="/assets/rightconnect-mark.svg" alt=""><span><b data-t="brand">Namma Ooru Offers</b></span></a>
+      <nav class="top-links" aria-label="Help"><a href="/pages/offers.html?view=about" data-goto="about">About</a><a href="/pages/offers.html?view=about#pricing" data-goto="about">Pricing</a><a href="/pages/offers.html?view=contact" data-goto="contact">Contact</a></nav>
       <div class="top-actions">
         <div class="loc-slot" id="loc-slot"></div>
         <button class="theme-btn" id="theme" type="button" aria-pressed="false" aria-label="Night mode" title="Night mode">🌙</button>
@@ -804,14 +850,39 @@
     <section id="view-shop" hidden aria-live="polite"></section>
     <section id="view-business" hidden aria-live="polite"></section>
     <section id="view-qr" hidden aria-live="polite"></section>
+    <section id="view-about" hidden aria-label="About Namma Ooru Offers"></section>
+    <section id="view-contact" hidden aria-label="Contact us"></section>
     <noscript><p class="oo-empty">This page needs JavaScript.</p></noscript>
   </main>
   <button class="to-top" id="to-top" type="button" aria-label="Back to top">↑</button>
   <a class="wa-float" href="https://wa.me/916382595243?text=Hi%2C%20I%20need%20help%20with%20Namma%20Ooru%20Offers" target="_blank" rel="noopener" aria-label="Contact us on WhatsApp 63825 95243">💬<span>Contact us</span></a>
-  <footer>
-    <span>© RightConnect · <span data-t="brand">Namma Ooru Offers</span></span>
-    <span class="foot-contact"><span data-t="contactUs">Contact us</span>: <a href="tel:+916382595243">📞 63825 95243</a> · <a href="https://wa.me/916382595243" target="_blank" rel="noopener">💬 WhatsApp</a></span>
-    <span><a href="/">RightConnect</a> · <a href="/pages/marketplace.html" data-t="marketplace">Marketplace</a> · <a href="/pages/privacy.html" data-t="privacy">Privacy</a></span>
+  <footer class="site-foot">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="brand" href="/pages/offers.html"><img src="/assets/rightconnect-mark.svg" alt=""><span><b>Namma Ooru Offers</b></span></a>
+        <p>Today's offers, menu cards, table QR feedback and lucky draws from shops in your town.</p>
+        <p class="foot-contact"><a href="tel:+916382595243">📞 63825 95243</a><a href="https://wa.me/916382595243?text=Hi%2C%20I%20need%20help%20with%20Namma%20Ooru%20Offers" target="_blank" rel="noopener">💬 WhatsApp</a><a href="mailto:rightconnect.co@gmail.com">✉️ rightconnect.co@gmail.com</a></p>
+      </div>
+      <nav aria-label="For customers"><h4>For customers</h4>
+        <a href="/pages/offers.html" data-goto="offers">🔥 Today's offers</a>
+        <a href="/pages/offers.html?view=videos" data-goto="videos">▶️ Offer videos</a>
+        <a href="/pages/offers.html?view=shops" data-goto="shops">🏪 Shops &amp; menu cards</a>
+        <a href="/pages/offers.html?view=about#how" data-goto="about">📱 How the table QR works</a></nav>
+      <nav aria-label="For shop owners"><h4>For shop owners</h4>
+        <a href="/pages/offers.html?view=business" data-goto="business">🏪 Add your shop — free</a>
+        <a href="/pages/offers.html?view=poster" data-goto="poster">🎨 Free poster maker</a>
+        <a href="/pages/offers.html?view=about#pricing" data-goto="about">💰 Pricing</a>
+        <a href="/pages/offers.html?view=business" data-goto="business">🔑 Owner sign-in</a></nav>
+      <nav aria-label="Help"><h4>Help</h4>
+        <a href="/pages/offers.html?view=about" data-goto="about">ℹ️ About us</a>
+        <a href="/pages/offers.html?view=about#faq" data-goto="about">❓ FAQ</a>
+        <a href="/pages/offers.html?view=contact" data-goto="contact">💬 Contact us</a></nav>
+      <nav aria-label="Policies"><h4>Policies</h4>
+        <a href="/pages/terms.html">Terms &amp; conditions</a>
+        <a href="/pages/refunds.html">Refunds &amp; cancellations</a>
+        <a href="/pages/privacy.html">Privacy policy</a></nav>
+    </div>
+    <div class="foot-bottom"><span>© <span id="foot-year">2026</span> Namma Ooru Offers · a <a href="/">RightConnect</a> service</span><span>Made in Tamil Nadu 🇮🇳 · <a href="/pages/marketplace.html">RightConnect marketplace</a></span></div>
   </footer>
   <script src="../assets/mobile-install.js" defer></script>
 </body>

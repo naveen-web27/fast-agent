@@ -295,7 +295,7 @@
   function showView(view, { push = true, params = {} } = {}) {
     const changed = state.view !== view;
     state.view = view;
-    ['offers', 'poster', 'videos', 'shops', 'shop', 'business', 'qr'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
+    ['offers', 'poster', 'videos', 'shops', 'shop', 'business', 'qr', 'about', 'contact'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
     // The table-QR page is for diners: no site menu, sign-in or RightConnect contact button.
     document.body.classList.toggle('qr-mode', view === 'qr');
     $$('.switcher [data-view]').forEach((button) => {
@@ -308,15 +308,20 @@
     else if (view === 'shops') { if (!state.shops.length) loadShops(true); }
     else if (view === 'business') renderBusiness();
     else if (view === 'poster') renderPosterTab();
+    else if (view === 'about') renderAbout();
+    else if (view === 'contact') renderContact();
     if (changed) window.scrollTo(0, 0);
   }
+  const PAGE_VIEWS = ['poster', 'videos', 'shops', 'business', 'about', 'contact'];
+  { const year = document.getElementById('foot-year'); if (year) year.textContent = String(new Date().getFullYear()); }
   async function route() {
     const params = new URLSearchParams(location.search);
     closeViewer(false);
     if (params.get('qr')) { showView('qr', { push: false }); await openQrPage(params.get('qr')); return; }
     if (params.get('shop')) { showView('shop', { push: false }); await openShop(params.get('shop'), false); return; }
     const view = params.get('view');
-    showView(['poster', 'videos', 'shops', 'business'].includes(view) ? view : 'offers', { push: false });
+    showView(PAGE_VIEWS.includes(view) ? view : 'offers', { push: false });
+    if (location.hash && ['about', 'contact'].includes(view)) requestAnimationFrame(() => $(location.hash)?.scrollIntoView({ block: 'start' }));
     if (params.get('o')) openOfferBySlug(params.get('o'));
   }
   // ---------- feed ----------
@@ -753,7 +758,7 @@
     const { list, offer } = state.viewer;
     const index = list.findIndex((item) => item.id === offer.id);
     state.viewer.offer = list[(index + step + list.length) % list.length];
-    setUrl({ o: state.viewer.offer.slug, view: ['poster', 'videos', 'shops', 'business'].includes(state.view) ? state.view : null, shop: state.view === 'shop' ? state.shop?.slug : null }, true);
+    setUrl({ o: state.viewer.offer.slug, view: PAGE_VIEWS.includes(state.view) ? state.view : null, shop: state.view === 'shop' ? state.shop?.slug : null }, true);
     track('click', [state.viewer.offer.id]);
     renderViewer();
   }
@@ -1917,6 +1922,78 @@
   }
 
   const POSTER_DRAFT_KEY = 'oor-offers-poster-maker';
+  // ---------- about / pricing / FAQ and contact ----------
+  const CONTACT = { phone: '+916382595243', show: '63825 95243', wa: '916382595243', email: 'rightconnect.co@gmail.com' };
+  const waLink = (text) => `https://wa.me/${CONTACT.wa}?text=${encodeURIComponent(text)}`;
+  async function renderAbout() {
+    const root = $('#view-about');
+    let config = state.config;
+    if (!config) { try { config = await loadConfig(); } catch (_) { config = null; } }
+    const p = (paise, fallback) => (config ? rupees(paise) : fallback);
+    const card = (ic, title, text) => `<div class="info-card"><span class="ic" aria-hidden="true">${ic}</span><strong>${esc(title)}</strong><p>${esc(text)}</p></div>`;
+    const faq = [
+      ['Is it free for customers?', 'Yes. Anyone can see offers, menus and shop details without signing in. Sign in with Google only to like or report an offer.'],
+      ['How do I find offers near me?', 'Set your PIN code or area at the top. Offers from your area come first, then nearby towns. Use the tabs for Trending, Live now, New, Ending soon and Festival offers.'],
+      ['How do I redeem an offer?', 'Visit the shop, show the offer on your phone, and use the coupon code if there is one. Each shop decides the terms; call or WhatsApp the shop from its page if you have a question.'],
+      ['How does a shop join?', `Open Shop owners, sign in with Google and add your shop — it is free. Your first ${config?.free_publishes ?? 3} offers are free, then ₹${p(config?.pack_amount_paise, 99)} per offer for ${config?.pack_days ?? 30} days. No monthly fee and no auto-renewal.`],
+      ['What is the table QR?', 'A QR card the shop prints for its tables and counter. Customers scan it to see the menu, send private feedback and enter the shop\'s lucky draw with their bill number and mobile.'],
+      ['How does the lucky draw work?', 'The shop sets the prize and the last date. Customers enter by giving a rating, a short review, their bill number and mobile number — one entry per mobile. The shop picks one winner at random and calls them.'],
+      ['Is my mobile number shared?', 'Only with the shop you gave it to, and only if you tick the consent box. The shop may contact you about its own offers and lucky draws. Ask the shop or us to remove it any time.'],
+      ['I don\'t have a poster. What can I do?', 'Use the free poster maker, or copy our ready prompt into ChatGPT or Gemini. You can also WhatsApp us and we will help you set up your offer.'],
+      ['How do refunds work?', 'Plans are one-time purchases for fixed days. If you are charged but the plan does not start, or charged twice, we refund it. See the Refunds & cancellations page for details.'],
+    ];
+    root.innerHTML = `<div class="info-page">
+      <div class="info-hero"><h1>Your town's offers, in one place</h1>
+        <p>Namma Ooru Offers helps people find today's offers, menu cards and lucky draws from shops near them — and helps local shops get more customers without big ad budgets.</p>
+        <div class="actions"><button class="pill-btn glow" type="button" data-goto="offers">🔥 See today's offers</button><button class="pill-btn" type="button" data-goto="business">🏪 Add your shop — free</button></div></div>
+      <section class="info-sec" id="customers"><h2>For customers</h2><div class="info-cards">
+        ${card('📍', 'Offers near you', 'Set your PIN code and see shops from your own area first.')}
+        ${card('🟢', 'Live right now', 'See which offers are on now, crowded, ending soon or out of stock today.')}
+        ${card('📋', 'Menus & contact', 'Menu cards, call, WhatsApp, directions and online order — all on the shop page.')}
+        ${card('🎁', 'Lucky draws', 'Scan a shop\'s table QR, share feedback with your bill and win prizes.')}</div></section>
+      <section class="info-sec" id="owners"><h2>For shop owners</h2><div class="info-cards">
+        ${card('🎁', `First ${config?.free_publishes ?? 3} offers free`, 'See real views and calls before you pay anything.')}
+        ${card('🎨', 'Free poster maker', 'Make a bright offer poster in a minute, or use our ChatGPT / Gemini prompt.')}
+        ${card('📱', 'Table QR card', 'Printable QR for menu, private feedback, lucky draws and a customer list.')}
+        ${card('📊', 'Results you can see', 'Views, likes, calls, WhatsApp clicks and directions for every offer.')}</div></section>
+      <section class="info-sec" id="how"><h2>How the table QR works</h2><div class="steps-row">
+        <div>The shop prints its table QR card from the Shop owners tab.</div>
+        <div>Customers scan it: the menu opens, no app or login needed.</div>
+        <div>They rate &amp; review — add bill number and mobile to join the lucky draw.</div>
+        <div>The owner reads feedback, picks a random winner and shares new offers.</div></div></section>
+      <section class="info-sec" id="pricing"><h2>Simple pricing — no monthly fee</h2><div class="price-grid">
+        <div class="price-card best"><span class="tag">Start here</span><h3>🎁 Free start</h3><div class="amt">₹0</div><div class="per">first ${config?.free_publishes ?? 3} offers · ${config?.free_days ?? 15} days each</div>
+          <ul><li>Shop page with call, WhatsApp, directions</li><li>Free menu card</li><li>Free poster maker</li><li>Results card with views &amp; calls</li></ul></div>
+        <div class="price-card"><h3>🖼️ Offer pack</h3><div class="amt">₹${p(config?.pack_amount_paise, 99)}</div><div class="per">${config?.pack_days ?? 30} days · one-time</div>
+          <ul><li>1 offer card with up to 3 swipe images</li><li>${config?.pack_videos ?? 3} offer videos</li><li>Share links with WhatsApp preview</li><li>Daily hours &amp; today's status</li></ul></div>
+        <div class="price-card"><h3>📱 Table QR plan</h3><div class="amt">₹${p(config?.qr_amount_paise, 99)}</div><div class="per">${config?.qr_days ?? 90} days · first ${config?.qr_trial_days ?? 30} days free</div>
+          <ul><li>Private customer feedback</li><li>Lucky draws with random winner</li><li>Customer list + CSV download</li><li>Menu QR works forever</li></ul></div>
+        <div class="price-card"><h3>🚀 Boost</h3><div class="amt">₹${p(config?.boost_amount_paise, 49)}</div><div class="per">${config?.boost_days ?? 3} days · one-time</div>
+          <ul><li>Your offer at the top of your area</li><li>Big banner placements on request</li></ul></div></div>
+        <p class="nums" style="margin-top:12px">Prices include taxes where applicable. Plans never renew automatically. <a href="/pages/refunds.html">Refunds &amp; cancellations</a></p></section>
+      <section class="info-sec faq" id="faq"><h2>Frequently asked questions</h2>${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</section>
+      <section class="info-sec"><h2>Need help?</h2><p style="margin:0 0 12px;color:var(--muted)">We can make your poster and set up your shop for you.</p>
+        <div class="actions"><a class="pill-btn glow" href="${waLink('Hi, I need help with Namma Ooru Offers')}" target="_blank" rel="noopener">💬 WhatsApp us</a><button class="pill-btn" type="button" data-goto="contact">All contact options</button></div></section>
+    </div>`;
+  }
+  function renderContact() {
+    const topics = [['🏪', 'Add my shop', 'Hi, I want to add my shop to Namma Ooru Offers.'], ['🎨', 'Make my poster', 'Hi, please help me make an offer poster.'],
+      ['💳', 'Payment / refund', 'Hi, I need help with a payment on Namma Ooru Offers.'], ['📱', 'Table QR / lucky draw', 'Hi, I need help with the table QR or lucky draw.'],
+      ['🚩', 'Report an offer', 'Hi, I want to report an offer on Namma Ooru Offers.'], ['📣', 'Big banner / advertise', 'Hi, I want a big banner for my shop.']];
+    $('#view-contact').innerHTML = `<div class="info-page">
+      <div class="info-hero"><h1>Contact us</h1><p>Shop owners and customers — call or WhatsApp us. We help with shop setup, posters, payments, table QR and anything else.</p></div>
+      <section class="info-sec"><h2>Reach us</h2><div class="contact-grid">
+        <a class="contact-card" href="tel:${CONTACT.phone}"><span class="ic" aria-hidden="true">📞</span><strong>Call</strong><span>+91 ${CONTACT.show}</span></a>
+        <a class="contact-card" href="${waLink('Hi, I need help with Namma Ooru Offers')}" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">💬</span><strong>WhatsApp</strong><span>+91 ${CONTACT.show} · fastest reply</span></a>
+        <a class="contact-card" href="mailto:${CONTACT.email}?subject=${encodeURIComponent('Namma Ooru Offers')}"><span class="ic" aria-hidden="true">✉️</span><strong>Email</strong><span>${CONTACT.email}</span></a>
+        <div class="contact-card"><span class="ic" aria-hidden="true">📍</span><strong>Business</strong><span>Namma Ooru Offers — a RightConnect service · Tamil Nadu, India</span></div></div></section>
+      <section class="info-sec"><h2>Quick WhatsApp — choose a topic</h2><div class="topic-row">${topics.map(([ic, label, text]) => `<a class="pill-btn" href="${waLink(text)}" target="_blank" rel="noopener">${ic} ${esc(label)}</a>`).join('')}</div></section>
+      <section class="info-sec"><h2>Useful links</h2><div class="topic-row">
+        <button class="pill-btn" type="button" data-goto="business">🏪 Shop owners</button><a class="pill-btn" href="/pages/offers.html?view=about#pricing" data-goto="about">💰 Pricing</a>
+        <a class="pill-btn" href="/pages/offers.html?view=about#faq" data-goto="about">❓ FAQ</a><a class="pill-btn" href="/pages/terms.html">Terms &amp; conditions</a>
+        <a class="pill-btn" href="/pages/refunds.html">Refunds &amp; cancellations</a><a class="pill-btn" href="/pages/privacy.html">Privacy policy</a></div></section>
+    </div>`;
+  }
   function renderPosterTab() {
     const root = $('#view-poster');
     if (root.dataset.ready) return;
@@ -2217,6 +2294,7 @@
         <p class="error" hidden></p>
         <div class="actions">${standalone ? `<button class="pill-btn ghost" type="button" data-review-discard>${esc(t('discardDraft'))}</button>` : `<button class="pill-btn" type="button" data-review-back>${esc(t('backToEdit'))}</button>`}${primary()}</div>
         <p class="nums">${esc(hasSlot() || isAdmin ? '' : free ? t('freeNote', { n: config.free_publishes, p: price, pd: config.pack_days }) : config.available ? t('payNote') : t('payOffline'))}</p>
+        ${isAdmin || free || hasSlot() ? '' : `<p class="nums">By paying you agree to the <a href="/pages/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/pages/refunds.html" target="_blank" rel="noopener">Refund policy</a>.</p>`}
         ${isAdmin ? '' : `<p class="review-help">${esc(t('contactPay'))} <span class="actions" style="margin:6px 0 0">${contactLinksHtml()}</span></p>`}</div></div>`;
     // The card preview uses the prepared images directly (data URLs are not allowed in normal card markup).
     const sources = [draft.body, ...(draft.extras || [])];
@@ -2887,7 +2965,13 @@
       navigator.clipboard?.writeText(data.coupon).then(() => toast(t('copied')), () => toast(data.coupon));
       if (state.viewer) track('click', [state.viewer.offer.id]);
     } else if (data.goto) {
-      if (data.goto === 'back') history.back(); else showView(data.goto);
+      if (target.tagName === 'A') event.preventDefault();
+      if (data.goto === 'back') history.back();
+      else {
+        showView(data.goto);
+        const hash = target.tagName === 'A' ? new URL(target.href).hash : '';
+        if (hash) requestAnimationFrame(() => $(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      }
     } else if (data.video) { const video = findVideo(data.video) || ownerVideo(data.video); if (video) playVideo(video); }
     else if (data.step) stepViewer(Number(data.step));
     else if ('viewerClose' in data) closeViewer();

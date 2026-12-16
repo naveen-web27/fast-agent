@@ -109,6 +109,14 @@ flowchart LR
 - **Customer list (migration 045):** with no draw running, the same box says **"Get offers from {shop} (optional)"** with only the mobile. Any mobile left with consent (with or without a draw) is saved once per shop in `offer_shop_contacts` (name, visits, first/last visit). Owner: **📲 Customers (n)** in the Table QR section lists them with 📞 call, 💬 WhatsApp and remove, plus **⬇️ Download CSV** (up to 5,000) for WhatsApp broadcasts. Contacts are deleted 2 years after the last visit. Owners must not spam; the consent only covers this shop's offers and draws.
   - Keep entry free of any extra charge and write simple rules in the draw; some states regulate prize schemes.
 
+## Help pages, footer and policies
+
+- **Footer** (every offers view): brand and contact (call, WhatsApp, email), then **For customers**, **For shop owners**, **Help** and **Policies** columns.
+- **Header** (desktop): About · Pricing · Contact links. These are hidden on phones and on the table-QR page; the footer has them.
+- **About** (`?view=about`, anchors `#customers`, `#owners`, `#how`, `#pricing`, `#faq`): what the service does for customers and owners, how the table QR works, pricing cards built from `/offers/config` (free start, offer pack, table QR plan, boost) and 9 FAQs.
+- **Contact** (`?view=contact`): call, WhatsApp, email, business line and quick WhatsApp messages by topic (add my shop, poster, payment/refund, table QR, report, banner).
+- **Policies:** [`pages/terms.html`](../../frontend/pages/terms.html) (owner rules, plans, lucky draws, reviews, liability) and [`pages/refunds.html`](../../frontend/pages/refunds.html) (one-time plans, no auto-renewal; full refund when not activated, charged twice or removed by mistake; ask within 7 days; refund in 5–7 working days via Razorpay). The payment step links both. **Review the wording before relying on it.**
+
 ## API (`/api/v1/offers`)
 
 | Method & path | Auth | Purpose |
