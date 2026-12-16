@@ -1,5 +1,6 @@
 """API protection: client IP, rate limits, scanner blocking, body cap and security headers (standard library only)."""
 import asyncio
+import re
 import unittest
 
 from app.core.protection import (
@@ -176,6 +177,17 @@ class ProtectionMiddlewareTests(unittest.TestCase):
         # Without Content-Length (chunked) the app sees a disconnect instead of the oversized body.
         run(call(self.app, "/api/v1/requests", "POST", {"user-agent": "Mozilla/5.0"}, body=b"x" * 101))
         self.assertIsNone(self.endpoint.body)
+
+    def test_listed_upload_paths_get_a_bigger_body_cap(self):
+        app = ProtectionMiddleware(self.endpoint, max_body_bytes=100, rate_limits_enabled=False,
+                                   large_bodies=(("POST", re.compile(r"/menu/[0-9]+/pdf"), 300),))
+        agent = {"user-agent": "Mozilla/5.0"}
+        self.assertEqual(run(call(app, "/api/v1/menu/7/pdf", "POST", {**agent, "content-length": "250"}, body=b"x" * 250))[0], 200)
+        self.assertEqual(run(call(app, "/api/v1/menu/7/pdf", "POST", {**agent, "content-length": "301"}, body=b"x" * 301))[0], 413)
+        # Other paths and other methods keep the normal cap.
+        self.assertEqual(run(call(app, "/api/v1/requests", "POST", {**agent, "content-length": "250"}, body=b"x" * 250))[0], 413)
+        self.assertEqual(run(call(app, "/api/v1/menu/7/pdf", "PUT", {**agent, "content-length": "250"}, body=b"x" * 250))[0], 413)
+        self.assertEqual(run(call(app, "/api/v1/menu/7/pdf/extra", "POST", {**agent, "content-length": "250"}, body=b"x" * 250))[0], 413)
 
     def test_limits_can_be_switched_off(self):
         app = ProtectionMiddleware(self.endpoint, rate_limits_enabled=False, limiter=RateLimiter(clock=self.clock))

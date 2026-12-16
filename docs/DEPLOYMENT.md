@@ -83,7 +83,7 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 | `ANDROID_SHA256_FINGERPRINTS` | from Play Console → App signing (comma-separated) |
 | `TRUSTED_PROXY_HOPS` | optional, default `1` (Render's proxy). Set `2` only if you put Cloudflare (proxied) in front of Render; never `0` on Render, or every visitor shares one rate limit. |
 | `RATE_LIMITS_ENABLED` | optional, default `true`; `false` is an emergency switch if legitimate users are being blocked |
-| `MAX_REQUEST_BODY_BYTES` | optional, default `1048576` (1 MB); images go straight to Supabase Storage, so API bodies are small |
+| `MAX_REQUEST_BODY_BYTES` | optional, default `1048576` (1 MB); images go straight to Supabase Storage, so API bodies are small. Only the Namma Ooru Offers menu PDF upload (`POST /api/v1/offers/owner/shops/{id}/menu/pdf`) may send up to 2 MB |
 | `API_DOCS_ENABLED` | leave unset (`false`) in production so `/docs` and `/openapi.json` don't list every endpoint |
 
 3. **Custom domain** (Settings → Custom Domains): add `rightconnect.app`, create the DNS records Render shows, wait for the certificate. Move the domain off the old service first if it is attached there.

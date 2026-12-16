@@ -1,6 +1,7 @@
 """RightConnect FastAPI application entry point."""
 import asyncio
 import logging
+import re
 import secrets
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from app.core.config import get_settings
 from app.core.protection import ProtectionMiddleware, SecurityHeadersMiddleware
 from app.db.session import engine
 from app.features.locations.loader import ensure_directory_loaded
+from app.features.offers import rules as offer_rules
 from app.features.offers.maintenance import run_offer_cleanup
 from app.features.offers.share import router as offer_share_router
 from app.features.router import feature_router
@@ -38,6 +40,8 @@ app.add_middleware(
     max_body_bytes=settings.max_request_body_bytes,
     rate_limits_enabled=settings.rate_limits_enabled,
     log=security_log.warning,
+    # Menu PDFs are sent as the raw body and may be larger than the normal cap.
+    large_bodies=(("POST", re.compile(r"/offers/owner/shops/[0-9a-fA-F-]{36}/menu/pdf"), offer_rules.MAX_MENU_PDF_BYTES + 16_384),),
 )
 app.add_middleware(
     CORSMiddleware,

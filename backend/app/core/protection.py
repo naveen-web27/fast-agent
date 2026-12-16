@@ -8,7 +8,7 @@ import json
 import re
 import time
 from collections import OrderedDict, deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
 READ_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -180,11 +180,14 @@ class ProtectionMiddleware:
 
     def __init__(self, app: ASGIApp, *, api_prefix: str = "/api/v1", proxy_hops: int = 1, max_body_bytes: int = 1_048_576,
                  rate_limits_enabled: bool = True, limiter: RateLimiter | None = None, bans: BanList | None = None,
-                 log: Callable[[str], None] | None = None):
+                 log: Callable[[str], None] | None = None,
+                 large_bodies: Sequence[tuple[str, re.Pattern[str], int]] = ()):
         self.app = app
         self.api_prefix = api_prefix.rstrip("/")
         self.proxy_hops = proxy_hops
         self.max_body_bytes = max_body_bytes
+        # (method, API path pattern, byte cap) for the few uploads that need more than max_body_bytes.
+        self.large_bodies = tuple(large_bodies)
         self.rate_limits_enabled = rate_limits_enabled
         self.limiter = limiter or RateLimiter()
         self.bans = bans or BanList()
@@ -227,10 +230,11 @@ class ProtectionMiddleware:
             await _json(send, 403, "Requests without a User-Agent are not accepted.")
             return
 
+        cap = self.body_cap(method, api_path)
         length = headers.get("content-length")
         if length is not None:
             try:
-                too_big = int(length) > self.max_body_bytes
+                too_big = int(length) > cap
             except ValueError:
                 await _json(send, 400, "Invalid Content-Length")
                 return
@@ -250,9 +254,15 @@ class ProtectionMiddleware:
                     await _json(send, 429, "Too many requests. Please slow down and try again shortly.", _retry_after(wait))
                     return
 
-        await self.app(scope, self._capped(receive) if length is None else receive, send)
+        await self.app(scope, self._capped(receive, cap) if length is None else receive, send)
 
-    def _capped(self, receive: Receive) -> Receive:
+    def body_cap(self, method: str, api_path: str) -> int:
+        for allowed_method, pattern, cap in self.large_bodies:
+            if method == allowed_method and pattern.fullmatch(api_path):
+                return max(cap, self.max_body_bytes)
+        return self.max_body_bytes
+
+    def _capped(self, receive: Receive, cap: int) -> Receive:
         """For bodies sent without Content-Length (chunked): stop reading once the cap is passed."""
         received = 0
 
@@ -261,7 +271,7 @@ class ProtectionMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_body_bytes:
+                if received > cap:
                     return {"type": "http.disconnect"}
             return message
 

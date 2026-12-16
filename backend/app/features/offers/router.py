@@ -296,7 +296,7 @@ async def add_menu_image(shop_id: UUID, payload: MenuImageInput, user: service.A
 @router.post("/owner/shops/{shop_id}/menu/pdf", response_model=OwnerShop, status_code=status.HTTP_201_CREATED)
 async def add_menu_pdf(shop_id: UUID, request: Request, user: service.Actor = Depends(current_actor),
                        session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
-    """The body is the raw PDF (≤1 MB). Replaces the shop's previous PDF menu."""
+    """The body is the raw PDF (≤2 MB; the protection middleware allows this path past the normal body cap). Replaces the shop's previous PDF menu."""
     return await _run(service.add_menu_pdf(session, settings, user, shop_id, await request.body()))
 
 

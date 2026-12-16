@@ -33,7 +33,7 @@ MAX_OFFER_IMAGES = 3
 MAX_POSTER_BYTES = 450_000
 MAX_THUMB_BYTES = 90_000
 MAX_MENU_IMAGE_BYTES = 300_000
-MAX_MENU_PDF_BYTES = 1_000_000
+MAX_MENU_PDF_BYTES = 2_000_000
 MAX_MENU_IMAGES = 6
 # Ended posters stay on the owner's dashboard this long (for stats and "run again"), then are deleted.
 ENDED_KEEP_DAYS = 7
@@ -173,7 +173,7 @@ def pdf_bytes(raw: bytes) -> bytes:
     if not raw.startswith(b"%PDF-"):
         raise RuleError("Upload a PDF file for the menu card.")
     if len(raw) > MAX_MENU_PDF_BYTES:
-        raise RuleError("The menu PDF is larger than 1 MB. Upload a smaller PDF or photos of the pages.")
+        raise RuleError(f"The menu PDF is larger than {MAX_MENU_PDF_BYTES // 1_000_000} MB. Upload a smaller PDF or photos of the pages.")
     return raw
 
 
