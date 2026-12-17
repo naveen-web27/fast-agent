@@ -81,11 +81,18 @@ class Settings(BaseSettings):
     trusted_proxy_hops: int = 1
     rate_limits_enabled: bool = True
     max_request_body_bytes: int = 1_048_576
+    # Extra domains that open RightOffers (the offers page) at "/", e.g. "rightoffers.in,www.rightoffers.in".
+    # Share links and WhatsApp previews made on these domains use them; APP_BASE_URL stays the RightConnect domain.
+    offers_domains: str = ""
     api_docs_enabled: bool = False
 
     @property
     def admin_email_list(self) -> set[str]:
         return {email.strip().lower() for email in self.admin_emails.split(",") if email.strip()}
+
+    @property
+    def offers_domain_list(self) -> set[str]:
+        return {domain.strip().lower().rstrip(".") for domain in self.offers_domains.split(",") if domain.strip()}
 
     @property
     def cors_origin_list(self) -> list[str]:

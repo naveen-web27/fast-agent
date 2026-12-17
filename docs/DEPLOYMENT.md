@@ -84,6 +84,7 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 | `ANDROID_SHA256_FINGERPRINTS` | from Play Console → App signing (comma-separated) |
 | `TRUSTED_PROXY_HOPS` | optional, default `1` (Render's proxy). Set `2` only if you put Cloudflare (proxied) in front of Render; never `0` on Render, or every visitor shares one rate limit. |
 | `RATE_LIMITS_ENABLED` | optional, default `true`; `false` is an emergency switch if legitimate users are being blocked |
+| `OFFERS_DOMAINS` | optional, e.g. `rightoffers.in,www.rightoffers.in`: these domains open RightOffers (the offers page) at `/`, and share links / WhatsApp previews made there use that domain. Keep `APP_BASE_URL` on the RightConnect domain (Razorpay checks it) |
 | `MAX_REQUEST_BODY_BYTES` | optional, default `1048576` (1 MB); images go straight to Supabase Storage, so API bodies are small. Only the Namma Ooru Offers menu PDF upload (`POST /api/v1/offers/owner/shops/{id}/menu/pdf`) may send up to 2 MB |
 | `API_DOCS_ENABLED` | leave unset (`false`) in production so `/docs` and `/openapi.json` don't list every endpoint |
 
@@ -139,6 +140,17 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
   2. Check the **Check your offer** preview, then **Pay ₹99 & publish** and pay.
   3. Check the offer goes live with both images, without filling anything again.
   4. Close the Razorpay window once and check **Pay** works again.
+- **RightOffers domain (rightoffers.in):**
+  1. Render (production service) → Settings → Custom Domains: add `rightoffers.in`. Render also adds `www.rightoffers.in`.
+  2. Hostinger DNS for rightoffers.in: set the `@` **A** record to Render's IP (`216.24.57.1`, the same as rightconnect.app) and the `www` **CNAME** to the service's `*.onrender.com` host. Delete the old parking A record. Keep the MX/TXT email records.
+  3. Wait for Render to show **Verified** and the certificate.
+  4. Add `OFFERS_DOMAINS=rightoffers.in,www.rightoffers.in` and redeploy.
+  5. Add `https://rightoffers.in/**` and `https://www.rightoffers.in/**` to Supabase → Auth → URL Configuration → Redirect URLs, and `rightoffers.in` to the Google OAuth consent screen's authorized domains.
+  6. Check:
+     - `https://rightoffers.in` opens the offers page.
+     - Google sign-in returns to rightoffers.in.
+     - A shared `/o/…` link from there previews with the rightoffers.in URL.
+     - `https://rightconnect.app` still shows the RightConnect home.
 - **Namma Ooru Offers review → lucky draw + customer list:** apply `045_offer_review_draw_contacts.sql` after 044 (links entries to reviews, one entry per mobile per draw, adds `offer_shop_contacts`) before deploying. Test:
   1. With a draw running, open the table QR. Check there is a Lucky draw banner and only Menu + Rate & review buttons.
   2. Rate, write a review, add a bill and mobile, tick consent, and send. Check "You are in the lucky draw".

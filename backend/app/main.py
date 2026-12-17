@@ -5,7 +5,7 @@ import re
 import secrets
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -123,4 +123,14 @@ async def android_asset_links() -> list[dict]:
 app.include_router(offer_share_router)
 
 frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
+
+
+# RightOffers domains (OFFERS_DOMAINS) open the offers page at "/"; RightConnect keeps its home page.
+@app.get("/", include_in_schema=False)
+async def home(request: Request) -> FileResponse:
+    if offer_rules.offers_host(request.headers.get("host"), settings.offers_domain_list):
+        return FileResponse(frontend_dir / "pages" / "offers.html", headers={"Cache-Control": "no-cache"})
+    return FileResponse(frontend_dir / "index.html", headers={"Cache-Control": "no-cache"})
+
+
 app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")

@@ -297,6 +297,18 @@ class LuckyDrawTests(unittest.TestCase):
         self.assertIn(rules.pick_winner(["a", "b", "c"]), {"a", "b", "c"})
 
 
+class OffersDomainTests(unittest.TestCase):
+    def test_only_listed_domains_open_rightoffers(self):
+        allowed = {"rightoffers.in", "www.rightoffers.in"}
+        self.assertEqual(rules.offers_host("rightoffers.in", allowed), "rightoffers.in")
+        self.assertEqual(rules.offers_host("RightOffers.in:443", allowed), "rightoffers.in")
+        self.assertEqual(rules.offers_host("www.rightoffers.in.", allowed), "www.rightoffers.in")
+        for other in ["rightconnect.app", "evil.rightoffers.in", "rightoffers.in.evil.com", "", None, "[::1]:8000"]:
+            with self.subTest(host=other):
+                self.assertIsNone(rules.offers_host(other, allowed))
+        self.assertIsNone(rules.offers_host("rightoffers.in", set()))
+
+
 class WiringTests(unittest.TestCase):
     def test_offer_endpoints_are_rate_limited(self):
         sys.path.insert(0, str(ROOT))

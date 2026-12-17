@@ -2,6 +2,8 @@
 
 Status: ✅ Built (December 2026). Needs migration 038 and live Razorpay keys before release.
 
+**Name:** brand **RightOffers** (top bar, footer, browser title, WhatsApp previews, payment screen, policies, QR card, admin). The big front-page title is **"Namma Oorula Offers"** and changes to the visitor's town once they set a location (e.g. "Namma Idappadi-la Offers"; the district is used when the area name is long). The URLs did not change (`/pages/offers.html`, `/o/`, `/s/`, `/m/`), so existing shop links and printed QR codes keep working. Domains: `rightoffers.in` opens this page at `/` when listed in `OFFERS_DOMAINS` (see DEPLOYMENT.md); rightconnect.app keeps working.
+
 Shops in a town or panchayat post offer posters. Anyone can browse them by PIN code without logging in. People who sign in with Google can like, dislike and report posters. A shop's first 3 offers are free (one at a time, up to 15 days each), so owners see real views and calls before paying. After that, shops pay ₹99 for one offer card (up to 3 swipe images) plus 3 offer videos for 30 days. The menu card is free after the first payment. A ₹49 boost puts one offer at the top of its area.
 
 ## Workflow

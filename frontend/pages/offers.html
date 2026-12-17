@@ -11,18 +11,18 @@
       document.documentElement.dataset.theme = night ? 'night' : 'light';
       document.getElementById('theme-color').content = night ? '#07070c' : '#0b1430'; })();
   </script>
-  <meta name="description" content="Today's offers, discounts and menu cards from shops in your town. Namma Ooru Offers by RightConnect.">
-  <meta property="og:title" content="Namma Ooru Offers | RightConnect">
+  <meta name="description" content="Today's offers, discounts and menu cards from shops in your town. RightOffers by RightConnect.">
+  <meta property="og:title" content="RightOffers | Namma Oorula Offers">
   <meta property="og:description" content="Today's offers, discounts and menu cards from shops near you.">
   <meta property="og:type" content="website">
-  <title>Namma Ooru Offers · Local shop deals | RightConnect</title>
+  <title>RightOffers · Namma Oorula Offers from local shops | RightConnect</title>
   <link rel="icon" href="/assets/rightconnect-mark.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js"></script>
-  <script defer src="/assets/offers.js?v=20261216e"></script>
+  <script defer src="/assets/offers.js?v=20261217b"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -795,7 +795,7 @@
   <div class="grain" aria-hidden="true"></div>
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="/pages/offers.html"><img src="/assets/rightconnect-mark.svg" alt=""><span><b data-t="brand">Namma Ooru Offers</b></span></a>
+      <a class="brand" href="/pages/offers.html"><img src="/assets/rightconnect-mark.svg" alt=""><span><b data-t="brand">RightOffers</b></span></a>
       <nav class="top-links" aria-label="Help"><a href="/pages/offers.html?view=about" data-goto="about">About</a><a href="/pages/offers.html?view=about#pricing" data-goto="about">Pricing</a><a href="/pages/offers.html?view=contact" data-goto="contact">Contact</a></nav>
       <div class="top-actions">
         <div class="loc-slot" id="loc-slot"></div>
@@ -816,7 +816,7 @@
     <section id="view-offers" aria-labelledby="hero-title">
       <div class="hero">
         <span class="kicker"><i aria-hidden="true"></i><span id="hero-kicker" data-t="kicker">Today's offers in your town</span></span>
-        <h1 id="hero-title"><span data-t="brand">Namma Ooru Offers</span><small data-t="heroSmall">Deals from shops near you</small></h1>
+        <h1 id="hero-title"><span id="hero-town">Namma Oorula Offers</span><small data-t="heroSmall">Deals from shops near you</small></h1>
         <p data-t="heroText">Discounts, coupons and new offers from local shops — no login needed to browse.</p>
         <div class="hero-stats" id="hero-stats" hidden></div>
       </div>
@@ -850,7 +850,7 @@
     <section id="view-shop" hidden aria-live="polite"></section>
     <section id="view-business" hidden aria-live="polite"></section>
     <section id="view-qr" hidden aria-live="polite"></section>
-    <section id="view-about" hidden aria-label="About Namma Ooru Offers"></section>
+    <section id="view-about" hidden aria-label="About RightOffers"></section>
     <section id="view-contact" hidden aria-label="Contact us"></section>
     <noscript><p class="oo-empty">This page needs JavaScript.</p></noscript>
   </main>
@@ -859,7 +859,7 @@
   <footer class="site-foot">
     <div class="foot-grid">
       <div class="foot-brand">
-        <a class="brand" href="/pages/offers.html"><img src="/assets/rightconnect-mark.svg" alt=""><span><b>Namma Ooru Offers</b></span></a>
+        <a class="brand" href="/pages/offers.html"><img src="/assets/rightconnect-mark.svg" alt=""><span><b>RightOffers</b></span></a>
         <p>Today's offers, menu cards, table QR feedback and lucky draws from shops in your town.</p>
         <p class="foot-contact"><a href="tel:+916382595243">📞 63825 95243</a><a href="https://wa.me/916382595243?text=Hi%2C%20I%20need%20help%20with%20Namma%20Ooru%20Offers" target="_blank" rel="noopener">💬 WhatsApp</a><a href="mailto:rightconnect.co@gmail.com">✉️ rightconnect.co@gmail.com</a></p>
       </div>
@@ -882,7 +882,7 @@
         <a href="/pages/refunds.html">Refunds &amp; cancellations</a>
         <a href="/pages/privacy.html">Privacy policy</a></nav>
     </div>
-    <div class="foot-bottom"><span>© <span id="foot-year">2026</span> Namma Ooru Offers · a <a href="/">RightConnect</a> service</span><span>Made in Tamil Nadu 🇮🇳 · <a href="/pages/marketplace.html">RightConnect marketplace</a></span></div>
+    <div class="foot-bottom"><span>© <span id="foot-year">2026</span> RightOffers · a <a href="/">RightConnect</a> service</span><span>Made in Tamil Nadu 🇮🇳 · <a href="/pages/marketplace.html">RightConnect marketplace</a></span></div>
   </footer>
   <script src="../assets/mobile-install.js" defer></script>
 </body>

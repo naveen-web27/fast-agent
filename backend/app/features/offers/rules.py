@@ -203,6 +203,14 @@ def pick_winner(entry_ids: list, chooser=secrets.choice):
     return chooser(entry_ids) if entry_ids else None
 
 
+def offers_host(host_header: str | None, allowed: set[str]) -> str | None:
+    """The RightOffers domain this request came to (lower case, no port), or None for the RightConnect domain."""
+    host = (host_header or "").strip().lower().rsplit(":", 1)[0].rstrip(".") if host_header else ""
+    if host.startswith("[") or not host:
+        return None
+    return host if host in allowed else None
+
+
 def qr_plan_start(now: datetime, current_until: datetime | None) -> datetime:
     """A new QR plan starts after the running one ends, so renewing early never loses days."""
     return max(now, current_until) if current_until else now

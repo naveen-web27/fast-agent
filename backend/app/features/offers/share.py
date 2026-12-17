@@ -6,7 +6,7 @@ The static page cannot set per-offer Open Graph tags, so these tiny HTML pages c
 from html import escape
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path
+from fastapi import APIRouter, Depends, Path, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,13 +14,22 @@ from sqlalchemy.orm import defer
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
+from app.features.offers import rules
 from app.features.offers.service import live_offer, now_utc
 from app.models.offer import Offer, OfferShop
 
 router = APIRouter()
 Slug = Annotated[str, Path(min_length=6, max_length=16, pattern=r"^[a-z0-9]+$")]
 PAGE = "/pages/offers.html"
-SITE = "Namma Ooru Offers · RightConnect"
+
+
+def site(request: Request, settings: Settings) -> tuple[str, str]:
+    """(base URL, offers page path): the RightOffers domain serves the offers page at "/", RightConnect at /pages/offers.html."""
+    host = rules.offers_host(request.headers.get("host"), settings.offers_domain_list)
+    return (f"https://{host}", "/") if host else (settings.app_base_url.rstrip("/"), PAGE)
+
+
+SITE = "RightOffers · RightConnect"
 
 
 def preview_page(base: str, target: str, title: str, description: str, image: str | None) -> HTMLResponse:
@@ -50,46 +59,46 @@ def preview_page(base: str, target: str, title: str, description: str, image: st
 
 
 @router.get("/o/{slug}", include_in_schema=False)
-async def offer_link(slug: Slug, session: AsyncSession = Depends(get_db),
+async def offer_link(slug: Slug, request: Request, session: AsyncSession = Depends(get_db),
                      settings: Settings = Depends(get_settings)) -> HTMLResponse:
-    base = settings.app_base_url.rstrip("/")
+    base, page = site(request, settings)
     row = (await session.execute(
         select(Offer, OfferShop).join(OfferShop, OfferShop.id == Offer.shop_id)
         .where(Offer.slug == slug, live_offer(now_utc())).options(defer(Offer.poster), defer(Offer.thumb)))).first()
     if row is None:
-        return preview_page(base, PAGE, "This offer has ended", "See today's offers from shops near you.", None)
+        return preview_page(base, page, "This offer has ended", "See today's offers from shops near you.", None)
     offer, shop = row
     headline = f"{offer.discount_label} · {offer.title}" if offer.discount_label else offer.title
     place = ", ".join(part for part in (shop.area, shop.district) if part)
-    return preview_page(base, f"{PAGE}?o={offer.slug}", f"{headline} — {shop.name}",
-                        f"{place} · Namma Ooru Offers" if place else "Namma Ooru Offers",
+    return preview_page(base, f"{page}?o={offer.slug}", f"{headline} — {shop.name}",
+                        f"{place} · RightOffers" if place else "RightOffers",
                         f"/api/v1/offers/posters/{offer.id}?size=thumb&v={int(offer.updated_at.timestamp())}")
 
 
 @router.get("/s/{slug}", include_in_schema=False)
-async def shop_link(slug: Slug, session: AsyncSession = Depends(get_db),
+async def shop_link(slug: Slug, request: Request, session: AsyncSession = Depends(get_db),
                     settings: Settings = Depends(get_settings)) -> HTMLResponse:
-    base = settings.app_base_url.rstrip("/")
+    base, page = site(request, settings)
     shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active"))
     if shop is None:
-        return preview_page(base, PAGE, "Namma Ooru Offers", "See today's offers from shops near you.", None)
+        return preview_page(base, page, "RightOffers", "See today's offers from shops near you.", None)
     now = now_utc()
     cover = (await session.execute(
         select(Offer.id, Offer.updated_at).join(OfferShop, OfferShop.id == Offer.shop_id)
         .where(Offer.shop_id == shop.id, live_offer(now)).order_by(Offer.starts_at.desc()).limit(1))).first()
     image = f"/api/v1/offers/posters/{cover[0]}?size=thumb&v={int(cover[1].timestamp())}" if cover else None
     place = ", ".join(part for part in (shop.area, shop.district) if part)
-    return preview_page(base, f"{PAGE}?shop={shop.slug}", f"{shop.name} — offers & menu",
-                        f"{place} · Namma Ooru Offers" if place else "Namma Ooru Offers", image)
+    return preview_page(base, f"{page}?shop={shop.slug}", f"{shop.name} — offers & menu",
+                        f"{place} · RightOffers" if place else "RightOffers", image)
 
 
 @router.get("/m/{slug}", include_in_schema=False)
-async def table_qr_link(slug: Slug, session: AsyncSession = Depends(get_db),
+async def table_qr_link(slug: Slug, request: Request, session: AsyncSession = Depends(get_db),
                         settings: Settings = Depends(get_settings)) -> HTMLResponse:
     """The printed table QR: opens the shop's menu & review page."""
-    base = settings.app_base_url.rstrip("/")
+    base, page = site(request, settings)
     shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active"))
     if shop is None:
-        return preview_page(base, PAGE, "Namma Ooru Offers", "See today's offers from shops near you.", None)
-    return preview_page(base, f"{PAGE}?qr={shop.slug}", f"{shop.name} — menu & feedback",
+        return preview_page(base, page, "RightOffers", "See today's offers from shops near you.", None)
+    return preview_page(base, f"{page}?qr={shop.slug}", f"{shop.name} — menu & feedback",
                         "Scan · See the menu · Share your feedback", None)
