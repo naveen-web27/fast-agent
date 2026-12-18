@@ -98,21 +98,41 @@ class WebPolicyTest {
 
     @Test
     fun callbackCarriesSessionBackToThePage() {
-        assertEquals("https://rightoffers.in/?code=abc", WebPolicy.callbackTarget("https://rightoffers.in/", "code=abc", null))
         assertEquals(
-            "https://rightoffers.in/#access_token=t&refresh_token=r",
-            WebPolicy.callbackTarget("https://rightoffers.in/", null, "access_token=t&refresh_token=r"),
+            "https://rightoffers.in/?ro_signin=1&code=abc",
+            WebPolicy.callbackTarget("https://rightoffers.in/", null, "1", "code=abc", null),
         )
-        assertEquals("https://rightoffers.in/p?x=1&code=abc#keep", WebPolicy.callbackTarget("https://rightoffers.in/p?x=1#keep", "code=abc", ""))
+        assertEquals(
+            "https://rightoffers.in/?ro_signin=1#access_token=t&refresh_token=r",
+            WebPolicy.callbackTarget("https://rightoffers.in/", "https://rightoffers.in/", "1", null, "access_token=t&refresh_token=r"),
+        )
+        assertEquals(
+            "https://rightoffers.in/p?x=1&ro_signin=1&code=abc#keep",
+            WebPolicy.callbackTarget("https://rightoffers.in/p?x=1#keep", null, "1", "code=abc", ""),
+        )
     }
 
     @Test
-    fun tokensForTheOpenPageNeedAReload() {
-        assertTrue(WebPolicy.sameDocument("https://rightoffers.in/", "https://rightoffers.in/#access_token=t"))
-        assertTrue(WebPolicy.sameDocument("https://rightoffers.in/#old", "https://rightoffers.in/#access_token=t"))
-        assertFalse(WebPolicy.sameDocument("https://rightoffers.in/", "https://rightoffers.in/?code=abc"))
-        assertFalse(WebPolicy.sameDocument("https://rightoffers.in/?view=business", "https://rightoffers.in/#access_token=t"))
-        assertFalse(WebPolicy.sameDocument(null, "https://rightoffers.in/#access_token=t"))
+    fun signInReturnsToTheSameViewAsAFreshPage() {
+        // Keeps the open page's own query; replaces an old marker so the URL always changes and the page reloads.
+        assertEquals(
+            "https://rightoffers.in/?view=business&ro_signin=2#access_token=t",
+            WebPolicy.callbackTarget("https://rightoffers.in/", "https://rightoffers.in/?view=business&ro_signin=1#x", "2", null, "access_token=t"),
+        )
+        // A different open page does not lend its query.
+        assertEquals(
+            "https://rightoffers.in/?ro_signin=2#access_token=t",
+            WebPolicy.callbackTarget("https://rightoffers.in/", "https://rightoffers.in/pages/terms.html?a=1", "2", null, "access_token=t"),
+        )
+    }
+
+    @Test
+    fun callbackParamsReadErrorsAndTokens() {
+        val error = WebPolicy.callbackParams(null, "error=access_denied&error_description=Unable+to+exchange%20code")
+        assertEquals("Unable to exchange code", error["error_description"])
+        assertEquals("t", WebPolicy.callbackParams(null, "access_token=t&refresh_token=r")["access_token"])
+        assertEquals("q", WebPolicy.callbackParams("code=q", "code=f")["code"])
+        assertTrue(WebPolicy.callbackParams(null, null).isEmpty())
     }
 
     @Test

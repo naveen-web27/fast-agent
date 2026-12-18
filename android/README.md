@@ -32,6 +32,10 @@ form with a trailing `/`.
 Symptom when it is missing: after choosing the Google account, the sign-in tab lands on rightconnect.app (Supabase's
 Site URL), which then opens the RightConnect marketplace instead of returning to the app.
 
+If sign-in still fails, the app shows why: "Google sign-in failed: …" (Supabase/Google error text), "did not return
+your account" (no session in the callback) or "could not keep you signed in" (the page did not save the session).
+Google's own "Verify it's you" step can appear in the sign-in tab; that comes from Google, not the app.
+
 ## Test on your phone (no Java or Android SDK on any computer)
 
 [.github/workflows/android-apk.yml](../.github/workflows/android-apk.yml) builds a test APK on GitHub's servers whenever

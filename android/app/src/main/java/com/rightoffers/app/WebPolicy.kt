@@ -93,19 +93,36 @@ object WebPolicy {
         return candidate.takeIf { uri.scheme.equals("https", ignoreCase = true) && isAppHost(uri.host) }
     }
 
-    /** Return page plus the query/fragment Supabase put on the app callback (the session code or tokens). */
-    fun callbackTarget(returnUrl: String, encodedQuery: String?, encodedFragment: String?): String {
-        val originalFragment = returnUrl.substringAfter('#', "")
-        var target = returnUrl.substringBefore('#')
-        if (!encodedQuery.isNullOrEmpty()) target += (if ('?' in target) "&" else "?") + encodedQuery
-        val fragment = if (!encodedFragment.isNullOrEmpty()) encodedFragment else originalFragment
-        if (fragment.isNotEmpty()) target += "#$fragment"
-        return target
+    /** Decoded parameters from the app callback's query and #fragment (query wins, as in supabase-js). */
+    fun callbackParams(encodedQuery: String?, encodedFragment: String?): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        for (part in listOf(encodedFragment, encodedQuery)) {
+            for (pair in part.orEmpty().split('&')) {
+                if (pair.isEmpty()) continue
+                result[decode(pair.substringBefore('='))] = decode(pair.substringAfter('=', ""))
+            }
+        }
+        return result
     }
 
-    /** True when [target] is [current] with at most a different #fragment, so loading it would not reload the page. */
-    fun sameDocument(current: String?, target: String): Boolean =
-        current != null && current.substringBefore('#') == target.substringBefore('#')
+    /**
+     * The page to load after Google sign-in: the page that started it (keeping its own query, e.g. ?view=business),
+     * a one-off [SIGN_IN_MARKER] so it is always a fresh page load, then the code/tokens Supabase returned.
+     * supabase-js only reads those when the page loads; a change to just the #fragment would not reload it.
+     */
+    fun callbackTarget(returnUrl: String, currentUrl: String?, nonce: String, encodedQuery: String?, encodedFragment: String?): String {
+        val returnPage = returnUrl.substringBefore('#')
+        val path = returnPage.substringBefore('?')
+        val current = currentUrl?.substringBefore('#')
+        val pageQuery = if (current != null && current.substringBefore('?') == path) current.substringAfter('?', "") else returnPage.substringAfter('?', "")
+        val params = pageQuery.split('&').filter { it.isNotEmpty() && decode(it.substringBefore('=')) != SIGN_IN_MARKER }.toMutableList()
+        params += "$SIGN_IN_MARKER=${URLEncoder.encode(nonce, "UTF-8")}"
+        if (!encodedQuery.isNullOrEmpty()) params += encodedQuery
+        val fragment = encodedFragment?.takeIf { it.isNotEmpty() } ?: returnUrl.substringAfter('#', "")
+        return "$path?" + params.joinToString("&") + (if (fragment.isEmpty()) "" else "#$fragment")
+    }
+
+    const val SIGN_IN_MARKER = "ro_signin"
 
     /** MIME types for an `<input accept>` list; empty means "any file". */
     fun mimeTypes(accept: Array<String>?): List<String> {

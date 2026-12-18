@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
     private var failedUrl: String? = null
     /** The page the main WebView is loading, to tell its certificate errors apart from those of images or ads. */
     private var pendingMainUrl: String? = null
+    private var checkSignInOnLoad = false
     private var toolbarColor = Color.parseColor("#0b1430")
     private var fullscreenView: View? = null
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
@@ -249,6 +250,10 @@ class MainActivity : ComponentActivity() {
             }
             progress.isVisible = false
             if (!mainFrameFailed) offline.isVisible = false
+            if (checkSignInOnLoad && !mainFrameFailed) {
+                checkSignInOnLoad = false
+                verifySignIn()
+            }
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebPolicy.isAppHost(Uri.parse(url).host)) {
                 view.evaluateJavascript(bridgeScript, null)
             }
@@ -540,17 +545,31 @@ class MainActivity : ComponentActivity() {
             if (webView.url == null) load(BuildConfig.START_URL)
             return true
         }
-        offline.isVisible = false
-        val target = WebPolicy.callbackTarget(returnUrl, data.encodedQuery, data.encodedFragment)
-        if (WebPolicy.sameDocument(webView.url, target)) {
-            // Loading the open page with only a new #fragment would not reload it, and supabase-js reads the
-            // returned tokens only when the page loads. Put them in the address, then reload.
-            pendingMainUrl = target
-            webView.evaluateJavascript("history.replaceState(history.state, '', ${JSONObject.quote(target)}); location.reload();", null)
-        } else {
-            load(target)
+        val params = WebPolicy.callbackParams(data.encodedQuery, data.encodedFragment)
+        val problem = params["error_description"] ?: params["error"]
+        if (problem != null || (params["access_token"].isNullOrEmpty() && params["code"].isNullOrEmpty())) {
+            Toast.makeText(
+                this,
+                if (problem != null) getString(R.string.sign_in_failed, problem.take(200)) else getString(R.string.sign_in_no_session),
+                Toast.LENGTH_LONG,
+            ).show()
+            if (webView.url == null) load(returnUrl)
+            return true
         }
+        offline.isVisible = false
+        checkSignInOnLoad = true
+        load(WebPolicy.callbackTarget(returnUrl, webView.url, System.currentTimeMillis().toString(), data.encodedQuery, data.encodedFragment))
         return true
+    }
+
+    /** After the sign-in page load, warn if the website did not save a Supabase session (instead of failing silently). */
+    private fun verifySignIn() {
+        content.postDelayed({
+            if (isDestroyed || !WebPolicy.isAppHost(webView.url?.let(Uri::parse)?.host)) return@postDelayed
+            webView.evaluateJavascript(SESSION_CHECK_JS) { saved ->
+                if (saved == "false") toast(R.string.sign_in_not_saved)
+            }
+        }, SIGN_IN_CHECK_DELAY_MS)
     }
 
     // ---------- page bridge ----------
@@ -602,5 +621,9 @@ class MainActivity : ComponentActivity() {
         const val KEY_AUTH_RETURN = "auth_return"
         const val KEY_AUTH_STARTED = "auth_started"
         const val AUTH_TIMEOUT_MS = 15 * 60 * 1000L
+        const val SIGN_IN_CHECK_DELAY_MS = 8_000L
+        // supabase-js keeps the session in localStorage under "sb-<project>-auth-token".
+        const val SESSION_CHECK_JS =
+            "(function(){try{return Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})}catch(e){return null}})()"
     }
 }

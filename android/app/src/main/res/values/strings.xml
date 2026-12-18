@@ -17,4 +17,7 @@
     <string name="file_too_large">This file is too large to save.</string>
     <string name="storage_denied">Allow storage access to save files to Downloads.</string>
     <string name="sign_in_expired">Sign-in took too long or was not started here. Please try again.</string>
+    <string name="sign_in_failed">Google sign-in failed: %1$s</string>
+    <string name="sign_in_no_session">Google sign-in did not return your account. Please try again.</string>
+    <string name="sign_in_not_saved">Google sign-in finished, but RightOffers could not keep you signed in. Please try again.</string>
 </resources>
