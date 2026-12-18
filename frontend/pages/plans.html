@@ -169,6 +169,7 @@
           image: `${location.origin}/assets/rightconnect-mark.svg`,
           prefill: order.prefill,
           theme: { color: '#086f61' },
+          ...(/\bRightOffersAndroid\//.test(navigator.userAgent) ? { webview_intent: true } : {}),
           handler: async (payment) => {
             if (submitted) return;
             submitted = true;

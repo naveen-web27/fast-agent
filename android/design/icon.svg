@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <!-- RightOffers app icon master on Android's 108dp adaptive-icon grid (safe zone: 33dp radius from centre).
+       Keep in sync with res/drawable/ic_launcher_*.xml; render PNGs with android/design/render-icons.sh. -->
+  <defs>
+    <linearGradient id="sunset" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF4D8D"/>
+      <stop offset="0.55" stop-color="#FF9F6E"/>
+      <stop offset="1" stop-color="#FFD166"/>
+    </linearGradient>
+  </defs>
+  <g id="background">
+    <rect width="108" height="108" fill="url(#sunset)"/>
+  </g>
+  <g id="foreground">
+    <g transform="rotate(45 54 54)">
+      <path transform="translate(1.2 2.2)" fill="#000000" fill-opacity="0.16" fill-rule="evenodd"
+            d="M41,37 L76,37 Q81,37 81,42 L81,66 Q81,71 76,71 L41,71 Q38.5,71 36.8,69 L28.2,57 Q26.6,54 28.2,51 L36.8,39 Q38.5,37 41,37 Z M34.4,54 A3.6,3.6 0 1,0 41.6,54 A3.6,3.6 0 1,0 34.4,54 Z"/>
+      <path fill="#FFFFFF" fill-rule="evenodd"
+            d="M41,37 L76,37 Q81,37 81,42 L81,66 Q81,71 76,71 L41,71 Q38.5,71 36.8,69 L28.2,57 Q26.6,54 28.2,51 L36.8,39 Q38.5,37 41,37 Z M34.4,54 A3.6,3.6 0 1,0 41.6,54 A3.6,3.6 0 1,0 34.4,54 Z"/>
+    </g>
+    <g fill="none" stroke="#0B1430" stroke-linecap="round">
+      <circle cx="55.2" cy="55.2" r="3.3" stroke-width="2.6"/>
+      <circle cx="64.8" cy="64.8" r="3.3" stroke-width="2.6"/>
+      <path d="M66.5 52.5 L53.5 67.5" stroke-width="3"/>
+    </g>
+    <path fill="#FFFFFF" d="M73,29 Q73.9,34.1 79,35 Q73.9,35.9 73,41 Q72.1,35.9 67,35 Q72.1,34.1 73,29 Z"/>
+    <path fill="#FFFFFF" fill-opacity="0.85" d="M36,69 Q36.6,72.4 40,73 Q36.6,73.6 36,77 Q35.4,73.6 32,73 Q35.4,72.4 36,69 Z"/>
+  </g>
+</svg>

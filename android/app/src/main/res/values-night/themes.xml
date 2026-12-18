@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark system theme: pages see prefers-color-scheme: dark, as in Chrome. The app never auto-darkens pages. -->
+    <style name="Base.Theme.RightOffers" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/brand_navy</item>
+        <item name="android:colorPrimary">@color/brand_navy</item>
+        <item name="android:colorAccent">@color/brand_gold</item>
+    </style>
+</resources>

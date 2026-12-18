@@ -1,0 +1,65 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+}
+
+// Release signing reads android/keystore.properties (never committed). Without it, release builds are unsigned.
+val keystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+android {
+    namespace = "com.rightoffers.app"
+    compileSdk = 36
+
+    defaultConfig {
+        // Permanent on Google Play once the first release is uploaded.
+        applicationId = "in.rightoffers.app"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+        manifestPlaceholders["authScheme"] = "in.rightoffers.app"
+        buildConfigField("String", "START_URL", "\"https://rightoffers.in/\"")
+        buildConfigField("String", "AUTH_SCHEME", "\"in.rightoffers.app\"")
+    }
+
+    signingConfigs {
+        if (keystoreProps.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.activity:activity-ktx:1.13.0")
+    implementation("androidx.webkit:webkit:1.18.0")
+    implementation("androidx.browser:browser:1.10.0")
+    testImplementation("junit:junit:4.13.2")
+}

@@ -1453,6 +1453,7 @@
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR',
         name: 'RightConnect', description: t(lockedKey('lockedTitle')), theme: { color: '#7d1410' },
         prefill: email ? { email } : {},
+        ...(/\bRightOffersAndroid\//.test(navigator.userAgent) ? { webview_intent: true } : {}),
         handler: response => { confirmKattamPayment(kattam, response); },
         modal: { ondismiss: () => { if (state.kattamPaying && !state.kattamPending) { setPaying(false); setPayStatus(t('payCancelled')); } } }
       });
@@ -1653,6 +1654,7 @@
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect',
         description: t('packOffer').replace('{price}', rupees(order.amount)).replace('{n}', order.reports).replace('{days}', order.days),
         theme: { color: '#7d1410' }, prefill: state.session.user && state.session.user.email ? { email: state.session.user.email } : {},
+        ...(/\bRightOffersAndroid\//.test(navigator.userAgent) ? { webview_intent: true } : {}),
         handler: response => { confirmPack(response); },
         modal: { ondismiss: () => { if (state.kattamPaying && !state.packConfirming) { setPaying(false); setPayStatus(t('payCancelled')); } } }
       });

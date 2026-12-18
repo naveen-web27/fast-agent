@@ -1,0 +1,145 @@
+package com.rightoffers.app
+
+import com.rightoffers.app.WebPolicy.Frame
+import com.rightoffers.app.WebPolicy.Route
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WebPolicyTest {
+    private fun main(scheme: String, host: String? = null, path: String? = "/") = WebPolicy.route(scheme, host, path, Frame.MAIN)
+
+    @Test
+    fun rightOffersAndCheckoutStayInApp() {
+        assertEquals(Route.STAY, main("https", "rightoffers.in"))
+        assertEquals(Route.STAY, main("https", "WWW.RightOffers.in"))
+        assertEquals(Route.STAY, main("https", "api.razorpay.com"))
+    }
+
+    @Test
+    fun lookalikeAndOtherSitesOpenOutside() {
+        for (host in listOf("evil.rightoffers.in", "rightoffers.in.evil.com", "rightconnect.app", "wa.me", "maps.google.com")) {
+            assertEquals(host, Route.EXTERNAL, main("https", host))
+        }
+        assertEquals(Route.EXTERNAL, main("http", "rightoffers.in"))
+        assertEquals(Route.EXTERNAL, main("https", "razorpay.com.evil.com"))
+    }
+
+    @Test
+    fun appSchemesOpenTheRightApp() {
+        for (scheme in listOf("tel", "mailto", "sms", "whatsapp", "geo", "upi", "market", "tez", "phonepe", "paytmmp")) {
+            assertEquals(scheme, Route.EXTERNAL, main(scheme, null, null))
+        }
+        assertEquals(Route.INTENT, main("intent", "pay"))
+    }
+
+    @Test
+    fun dangerousSchemesAreBlocked() {
+        for (scheme in listOf("javascript", "file", "content", "")) assertEquals(scheme, Route.BLOCK, main(scheme))
+        assertEquals(Route.BLOCK, WebPolicy.route(null, null, null, Frame.MAIN))
+        assertEquals(Route.STAY, main("blob"))
+        assertEquals(Route.STAY, main("about"))
+    }
+
+    @Test
+    fun googleSignInLeavesTheWebView() {
+        assertEquals(Route.SIGN_IN, main("https", "abcd.supabase.co", "/auth/v1/authorize"))
+        assertEquals(Route.SIGN_IN, main("https", "auth.example.com", "/auth/v1/authorize"))
+        assertEquals(Route.SIGN_IN, main("https", "accounts.google.com", "/o/oauth2/auth"))
+        assertEquals(Route.EXTERNAL, main("https", "abcd.supabase.co", "/auth/v1/callback"))
+    }
+
+    @Test
+    fun framesLoadWebButNotOtherApps() {
+        assertEquals(Route.STAY, WebPolicy.route("https", "www.youtube.com", "/embed/x", Frame.SUBFRAME))
+        assertEquals(Route.EXTERNAL, WebPolicy.route("upi", "pay", null, Frame.SUBFRAME))
+        assertEquals(Route.INTENT, WebPolicy.route("intent", "pay", null, Frame.SUBFRAME))
+    }
+
+    @Test
+    fun popupsSplitPaymentFromSharing() {
+        assertEquals(Route.STAY, WebPolicy.route("https", "api.razorpay.com", "/", Frame.POPUP_NEW))
+        assertEquals(Route.EXTERNAL, WebPolicy.route("https", "wa.me", "/", Frame.POPUP_NEW))
+        assertEquals(Route.APP, WebPolicy.route("https", "rightoffers.in", "/o/x", Frame.POPUP_NEW))
+        assertEquals(Route.STAY, WebPolicy.route("https", "netbanking.examplebank.com", "/", Frame.POPUP_TRUSTED))
+        assertEquals(Route.APP, WebPolicy.route("https", "rightoffers.in", "/", Frame.POPUP_TRUSTED))
+        assertEquals(Route.EXTERNAL, WebPolicy.route("upi", "pay", null, Frame.POPUP_TRUSTED))
+    }
+
+    @Test
+    fun redirectIsReplacedWithoutTouchingOtherParameters() {
+        val url = "https://x.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Frightoffers.in%2F" +
+            "&code_challenge=a-b_c&scopes=email+profile#frag"
+        val rewritten = WebPolicy.withRedirect(url, "in.rightoffers.app://auth-callback")
+        assertEquals(
+            "https://x.supabase.co/auth/v1/authorize?provider=google&code_challenge=a-b_c&scopes=email+profile" +
+                "&redirect_to=in.rightoffers.app%3A%2F%2Fauth-callback#frag",
+            rewritten,
+        )
+        assertEquals("in.rightoffers.app://auth-callback", WebPolicy.queryParam(rewritten, "redirect_to"))
+        assertEquals("https://rightoffers.in/", WebPolicy.queryParam(url, "redirect_to"))
+        assertEquals("email profile", WebPolicy.queryParam(url, "scopes"))
+        assertEquals(
+            "https://a/authorize?redirect_to=in.rightoffers.app%3A%2F%2Fauth-callback",
+            WebPolicy.withRedirect("https://a/authorize", "in.rightoffers.app://auth-callback"),
+        )
+    }
+
+    @Test
+    fun signInOnlyReturnsToRightOffersPages() {
+        assertEquals("https://rightoffers.in/pages/offers.html", WebPolicy.appReturnUrl("https://rightoffers.in/pages/offers.html"))
+        assertNull(WebPolicy.appReturnUrl("https://evil.example/"))
+        assertNull(WebPolicy.appReturnUrl("http://rightoffers.in/"))
+        assertNull(WebPolicy.appReturnUrl("not a url"))
+        assertNull(WebPolicy.appReturnUrl(null))
+    }
+
+    @Test
+    fun callbackCarriesSessionBackToThePage() {
+        assertEquals("https://rightoffers.in/?code=abc", WebPolicy.callbackTarget("https://rightoffers.in/", "code=abc", null))
+        assertEquals(
+            "https://rightoffers.in/#access_token=t&refresh_token=r",
+            WebPolicy.callbackTarget("https://rightoffers.in/", null, "access_token=t&refresh_token=r"),
+        )
+        assertEquals("https://rightoffers.in/p?x=1&code=abc#keep", WebPolicy.callbackTarget("https://rightoffers.in/p?x=1#keep", "code=abc", ""))
+    }
+
+    @Test
+    fun acceptListsBecomeMimeTypes() {
+        assertEquals(listOf("image/*"), WebPolicy.mimeTypes(arrayOf("image/*")))
+        assertEquals(listOf("application/pdf"), WebPolicy.mimeTypes(arrayOf("application/pdf")))
+        assertEquals(listOf("image/png", "image/jpeg"), WebPolicy.mimeTypes(arrayOf(".png, .jpg,.jpeg")))
+        assertEquals(emptyList<String>(), WebPolicy.mimeTypes(arrayOf("")))
+        assertEquals(emptyList<String>(), WebPolicy.mimeTypes(arrayOf(".heic")))
+        assertEquals(emptyList<String>(), WebPolicy.mimeTypes(null))
+    }
+
+    @Test
+    fun fileNamesAreSafe() {
+        assertEquals("shop-poster.png", WebPolicy.safeFileName("shop-poster.png"))
+        assertEquals("passwd", WebPolicy.safeFileName("../../etc/passwd"))
+        assertEquals("download", WebPolicy.safeFileName("..."))
+        assertEquals("download", WebPolicy.safeFileName(null))
+        assertEquals("ab.csv", WebPolicy.safeFileName("a\u0000b.csv"))
+        val long = WebPolicy.safeFileName("x".repeat(300) + ".pdf")
+        assertTrue(long.length <= 120 && long.endsWith(".pdf"))
+        assertEquals("text/csv", WebPolicy.baseMime("text/csv;charset=utf-8"))
+        assertEquals("application/octet-stream", WebPolicy.baseMime(""))
+    }
+
+    @Test
+    fun cssColorsParse() {
+        assertEquals(0xFF0B1430.toInt(), WebPolicy.parseCssColor("#0b1430"))
+        assertEquals(0xFFFFFFFF.toInt(), WebPolicy.parseCssColor("#fff"))
+        assertEquals(0xFFF5F6FA.toInt(), WebPolicy.parseCssColor("rgb(245, 246, 250)"))
+        assertEquals(0xFF07070C.toInt(), WebPolicy.parseCssColor("rgba(7, 7, 12, 1)"))
+        assertNull(WebPolicy.parseCssColor("rgba(0, 0, 0, 0)"))
+        assertNull(WebPolicy.parseCssColor("#00000000"))
+        assertNull(WebPolicy.parseCssColor("navy"))
+        assertNull(WebPolicy.parseCssColor(""))
+        assertTrue(WebPolicy.isLight(0xFFF5F6FA.toInt()))
+        assertFalse(WebPolicy.isLight(0xFF0B1430.toInt()))
+    }
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RightOffers</string>
+    <string name="offline_title">You\'re offline</string>
+    <string name="offline_message">Check your internet connection and try again.</string>
+    <string name="insecure_title">Can\'t connect securely</string>
+    <string name="insecure_message">This network is blocking a secure connection to RightOffers. If it is a Wi-Fi that needs you to sign in, sign in from your browser, or switch to mobile data, then try again.</string>
+    <string name="retry">Try again</string>
+    <string name="close">Close</string>
+    <string name="no_app">No app on this phone can open that link.</string>
+    <string name="no_upi_app">No UPI app found. Install Google Pay, PhonePe or Paytm, or pay with another method.</string>
+    <string name="no_browser">Sign-in needs a browser such as Chrome. Please install or enable one and try again.</string>
+    <string name="no_file_picker">No app on this phone can pick files.</string>
+    <string name="saved_file">Saved to Downloads/RightOffers: %1$s</string>
+    <string name="downloading">Downloading…</string>
+    <string name="download_failed">Could not save the file. Please try again.</string>
+    <string name="file_too_large">This file is too large to save.</string>
+    <string name="storage_denied">Allow storage access to save files to Downloads.</string>
+    <string name="sign_in_expired">Sign-in took too long or was not started here. Please try again.</string>
+</resources>

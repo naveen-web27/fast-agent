@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500" width="1024" height="500">
+  <!-- Google Play feature graphic (1024x500). Render: rsvg-convert -w 1024 -h 500 feature-graphic.svg -o ../play-store/feature-graphic.png
+       Keep key content away from the edges; Play may crop or overlay a play button in the centre on some surfaces. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1024" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0B1430"/>
+      <stop offset="0.55" stop-color="#1A2A5E"/>
+      <stop offset="1" stop-color="#2A3D7C"/>
+    </linearGradient>
+    <linearGradient id="sunset" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF4D8D"/>
+      <stop offset="0.55" stop-color="#FF9F6E"/>
+      <stop offset="1" stop-color="#FFD166"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F7D774"/>
+      <stop offset="0.55" stop-color="#E0A93A"/>
+      <stop offset="1" stop-color="#FF9F6E"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FF9F6E" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FF4D8D" stop-opacity="0"/>
+    </radialGradient>
+    <path id="tag" fill-rule="evenodd"
+          d="M41,37 L76,37 Q81,37 81,42 L81,66 Q81,71 76,71 L41,71 Q38.5,71 36.8,69 L28.2,57 Q26.6,54 28.2,51 L36.8,39 Q38.5,37 41,37 Z M34.4,54 A3.6,3.6 0 1,0 41.6,54 A3.6,3.6 0 1,0 34.4,54 Z"/>
+    <path id="spark" d="M0,-10 Q1.6,-1.6 10,0 Q1.6,1.6 0,10 Q-1.6,1.6 -10,0 Q-1.6,-1.6 0,-10 Z"/>
+  </defs>
+
+  <rect width="1024" height="500" fill="url(#sky)"/>
+  <circle cx="245" cy="250" r="250" fill="url(#glow)"/>
+  <circle cx="960" cy="40" r="120" fill="#FF4D8D" fill-opacity="0.10"/>
+  <circle cx="900" cy="470" r="90" fill="#FFD166" fill-opacity="0.08"/>
+
+  <!-- App icon -->
+  <g transform="translate(95 100)">
+    <rect x="6" y="14" width="300" height="300" rx="70" fill="#000000" fill-opacity="0.28"/>
+    <rect width="300" height="300" rx="70" fill="url(#sunset)"/>
+    <g transform="translate(-75 -75) scale(4.1667)">
+      <g transform="rotate(45 54 54)">
+        <use href="#tag" transform="translate(1.2 2.2)" fill="#000000" fill-opacity="0.16"/>
+        <use href="#tag" fill="#FFFFFF"/>
+      </g>
+      <g fill="none" stroke="#0B1430" stroke-linecap="round">
+        <circle cx="55.2" cy="55.2" r="3.3" stroke-width="2.6"/>
+        <circle cx="64.8" cy="64.8" r="3.3" stroke-width="2.6"/>
+        <path d="M66.5 52.5 L53.5 67.5" stroke-width="3"/>
+      </g>
+      <use href="#spark" transform="translate(73 35) scale(0.6)" fill="#FFFFFF"/>
+      <use href="#spark" transform="translate(36 73) scale(0.4)" fill="#FFFFFF" fill-opacity="0.85"/>
+    </g>
+  </g>
+
+  <!-- Wordmark and promise -->
+  <g font-family="Avenir Next, Helvetica Neue, Arial, sans-serif">
+    <text x="468" y="200" font-size="74" font-weight="800" fill="#FFFFFF" letter-spacing="-1">Right<tspan fill="url(#gold)">Offers</tspan></text>
+    <text x="471" y="252" font-size="27" font-weight="600" fill="#E8ECF8">Offers &amp; menus from shops near you</text>
+    <g font-size="22" font-weight="700" fill="#0B1430">
+      <rect x="470" y="290" width="128" height="46" rx="23" fill="#FFD166"/>
+      <text x="534" y="321" text-anchor="middle">Offers</text>
+      <rect x="610" y="290" width="124" height="46" rx="23" fill="#FF9F6E"/>
+      <text x="672" y="321" text-anchor="middle">Menus</text>
+      <rect x="746" y="290" width="160" height="46" rx="23" fill="#FF7AA8"/>
+      <text x="826" y="321" text-anchor="middle">Lucky draws</text>
+    </g>
+    <text x="471" y="384" font-size="20" font-weight="600" fill="#AAB3D1">Namma Ooru Offers · by RightConnect</text>
+  </g>
+
+  <use href="#spark" transform="translate(425 110) scale(1.2)" fill="#FFD166"/>
+  <use href="#spark" transform="translate(975 200) scale(0.9)" fill="#FFFFFF" fill-opacity="0.8"/>
+  <use href="#spark" transform="translate(95 420) scale(0.8)" fill="#FFFFFF" fill-opacity="0.7"/>
+</svg>

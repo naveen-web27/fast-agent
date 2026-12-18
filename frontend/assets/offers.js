@@ -2399,6 +2399,8 @@
         description: kind === 'boost' ? t('boost', { p: rupees(order.amount) })
           : `${shop?.name || ''} · ${kind === 'qr' ? t('qrPerPack', { d: order.days }) : t('perPack', { n: order.slots, d: order.days })}`,
         theme: { color: '#ff4d8d' }, prefill: state.session.user?.email ? { email: state.session.user.email } : {},
+        // Inside the RightOffers Android app, let checkout hand UPI payments to installed UPI apps.
+        ...(/\bRightOffersAndroid\//.test(navigator.userAgent) ? { webview_intent: true } : {}),
         handler: (response) => confirmPayment(response, kind, opts),
         modal: { ondismiss: () => { toast(t('payCancelled')); opts.onDismiss?.(); } },
       });
