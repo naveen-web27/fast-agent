@@ -25,8 +25,12 @@ source of truth: deploying the site updates the app; a new Play release is only 
 
 ## One-time setup (required before testing sign-in)
 
-In Supabase → Auth → URL Configuration → Redirect URLs, add `in.rightoffers.app://auth-callback` (dev and prod).
-Without it, Supabase falls back to the Site URL and sign-in ends in Chrome instead of the app.
+In Supabase → Authentication → URL Configuration → Redirect URLs, add `in.rightoffers.app://**` and save. Do this in
+the **production** project (the one rightoffers.in uses), and in dev if you test against dev. The `**` also covers the
+form with a trailing `/`.
+
+Symptom when it is missing: after choosing the Google account, the sign-in tab lands on rightconnect.app (Supabase's
+Site URL), which then opens the RightConnect marketplace instead of returning to the app.
 
 ## Test on your phone (no Java or Android SDK on any computer)
 

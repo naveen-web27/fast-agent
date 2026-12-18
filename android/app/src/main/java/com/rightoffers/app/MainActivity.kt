@@ -541,7 +541,15 @@ class MainActivity : ComponentActivity() {
             return true
         }
         offline.isVisible = false
-        load(WebPolicy.callbackTarget(returnUrl, data.encodedQuery, data.encodedFragment))
+        val target = WebPolicy.callbackTarget(returnUrl, data.encodedQuery, data.encodedFragment)
+        if (WebPolicy.sameDocument(webView.url, target)) {
+            // Loading the open page with only a new #fragment would not reload it, and supabase-js reads the
+            // returned tokens only when the page loads. Put them in the address, then reload.
+            pendingMainUrl = target
+            webView.evaluateJavascript("history.replaceState(history.state, '', ${JSONObject.quote(target)}); location.reload();", null)
+        } else {
+            load(target)
+        }
         return true
     }
 

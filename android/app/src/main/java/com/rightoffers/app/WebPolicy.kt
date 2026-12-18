@@ -103,6 +103,10 @@ object WebPolicy {
         return target
     }
 
+    /** True when [target] is [current] with at most a different #fragment, so loading it would not reload the page. */
+    fun sameDocument(current: String?, target: String): Boolean =
+        current != null && current.substringBefore('#') == target.substringBefore('#')
+
     /** MIME types for an `<input accept>` list; empty means "any file". */
     fun mimeTypes(accept: Array<String>?): List<String> {
         val types = accept.orEmpty().flatMap { it.split(',') }.map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }

@@ -107,6 +107,15 @@ class WebPolicyTest {
     }
 
     @Test
+    fun tokensForTheOpenPageNeedAReload() {
+        assertTrue(WebPolicy.sameDocument("https://rightoffers.in/", "https://rightoffers.in/#access_token=t"))
+        assertTrue(WebPolicy.sameDocument("https://rightoffers.in/#old", "https://rightoffers.in/#access_token=t"))
+        assertFalse(WebPolicy.sameDocument("https://rightoffers.in/", "https://rightoffers.in/?code=abc"))
+        assertFalse(WebPolicy.sameDocument("https://rightoffers.in/?view=business", "https://rightoffers.in/#access_token=t"))
+        assertFalse(WebPolicy.sameDocument(null, "https://rightoffers.in/#access_token=t"))
+    }
+
+    @Test
     fun acceptListsBecomeMimeTypes() {
         assertEquals(listOf("image/*"), WebPolicy.mimeTypes(arrayOf("image/*")))
         assertEquals(listOf("application/pdf"), WebPolicy.mimeTypes(arrayOf("application/pdf")))

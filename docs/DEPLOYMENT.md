@@ -98,7 +98,7 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 - **Admin account**: after you sign up once on production, make yourself admin in the SQL Editor:
   `UPDATE users SET role = 'platform_admin' WHERE email = 'you@example.com';` and include that email in `ADMIN_EMAILS`. The console is at `https://rightconnect.app<ADMIN_PATH>`.
 - **Android app (TWA)**: `https://rightconnect.app/.well-known/assetlinks.json` must list the fingerprint once `ANDROID_SHA256_FINGERPRINTS` is set.
-- **RightOffers Android app (WebView, `android/`)**: add `in.rightoffers.app://auth-callback` to Supabase → Auth → URL Configuration → Redirect URLs in every project the app signs in against (dev and prod). Without it, Google sign-in from the app finishes in Chrome instead of returning to the app. Build, signing and test steps: [android/README.md](../android/README.md).
+- **RightOffers Android app (WebView, `android/`)**: add `in.rightoffers.app://**` to Supabase → Auth → URL Configuration → Redirect URLs in every project the app signs in against (prod, and dev if used). Without it, Google sign-in from the app falls back to the Site URL and opens the rightconnect.app marketplace in the sign-in tab instead of returning to the app. Build, signing and test steps: [android/README.md](../android/README.md).
 
 ## 4. Moving existing data (optional)
 
