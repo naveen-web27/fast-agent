@@ -217,8 +217,9 @@ class MainActivity : ComponentActivity() {
                 popup?.trusted == true -> Frame.POPUP_TRUSTED
                 else -> Frame.POPUP_NEW
             }
-            // Frames (ads, embeds) may not launch other apps on their own; checkout's UPI buttons are taps.
-            if (frame == Frame.SUBFRAME && !request.hasGesture() && request.url.scheme?.startsWith("http") != true) return true
+            // Frames (embeds, analytics) may not launch other apps on their own; UPI links from checkout are allowed.
+            val scheme = request.url.scheme
+            if (frame == Frame.SUBFRAME && scheme?.startsWith("http") != true && !WebPolicy.frameMayOpenApp(scheme, request.hasGesture())) return true
             val handled = navigate(request.url, frame)
             if (!handled && frame == Frame.MAIN) pendingMainUrl = request.url.toString()
             return handled

@@ -93,24 +93,30 @@ Set `sdk.dir` in `android/local.properties` (not committed) if `ANDROID_HOME` is
 
 ## Release signing
 
-1. Create an **upload key** once and keep it plus its passwords in a password manager and a backup. Never commit it.
+The Play bundle is built by GitHub (no Android tools needed): Actions → **Android Play release** → **Run workflow**,
+then download **rightoffers-play-bundle** (`app-release.aab`) and upload it in Play Console. It needs an **upload key**
+once:
+
+1. Create the key on a personal computer that has Java (Android Studio includes it; on a Mac its `keytool` is at
+   `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool`):
 
    ```bash
    keytool -genkeypair -v -keystore ~/rightoffers-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
    ```
 
-2. Create `android/keystore.properties` (git-ignored):
+   Keep the `.jks` file and both passwords in a password manager plus a backup. Never commit them or share them in chat.
+2. Turn the file into text: `base64 -i ~/rightoffers-upload.jks | pbcopy` (Mac) or
+   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\rightoffers-upload.jks")) | Set-Clipboard` (Windows).
+3. GitHub repo → Settings → Secrets and variables → Actions → add `ANDROID_UPLOAD_KEYSTORE_BASE64` (paste),
+   `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` (`upload`), `ANDROID_UPLOAD_KEY_PASSWORD`, and
+   `GOOGLE_SERVICES_JSON` (from the notifications setup).
+4. In Play Console accept **Play App Signing** on the first upload, so Google holds the app signing key and a lost
+   upload key can be reset.
+5. Raise `versionCode` (and `versionName`) in [app/build.gradle.kts](app/build.gradle.kts) before every upload; Play
+   rejects a bundle whose `versionCode` was already used.
 
-   ```properties
-   storeFile=/Users/you/rightoffers-upload.jks
-   storePassword=…
-   keyAlias=upload
-   keyPassword=…
-   ```
-
-3. `./gradlew :app:bundleRelease` now produces a signed `.aab`. In Play Console accept **Play App Signing**, so Google
-   holds the app signing key and a lost upload key can be reset.
-4. Raise `versionCode` (and `versionName`) in [app/build.gradle.kts](app/build.gradle.kts) for every upload.
+Local alternative (Android Studio or JDK + SDK): create git-ignored `android/keystore.properties` with `storeFile`,
+`storePassword`, `keyAlias` and `keyPassword`, then run `./gradlew :app:bundleRelease`.
 
 ## Test on a real phone before each release
 
@@ -129,11 +135,13 @@ Use a normal mobile/home network (some office networks block rightoffers.in). Ch
 
 ## Google Play notes
 
-- [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738): offer packs,
-  boosts, the table-QR plan and reports are in-app digital features/services, so inside the Play app they must use
-  Google Play Billing, or Razorpay only after enrolling in Play's alternative billing program for an eligible country
-  (India is listed). Only payments primarily for physical goods or services may use Razorpay without it. Decide this
-  before production; an app that sells these through Razorpay without enrolling risks rejection or removal.
+- Payments: the app keeps Razorpay checkout (owner's decision, December 2026). Google's
+  [Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738) expects in-app digital
+  features (offer packs, boosts, table QR plan) to use Google Play Billing or its alternative billing program, so review
+  may reject the app or an update. If that happens, the quickest fix is hiding purchase buttons inside the app (the
+  site can detect it with `RightOffersAndroid/` in the user agent) while the website keeps Razorpay.
+- Store listing text, Data safety, content rating and every other Play Console answer:
+  [play-store/PLAY-CONSOLE.md](play-store/PLAY-CONSOLE.md).
 - Data safety form: the site collects Google account email/name, phone numbers (owners, lucky draw), photos and PDFs
   uploaded by owners, and uses analytics (Google Tag Manager); payments go through Razorpay. Notifications use
   Firebase Cloud Messaging, which handles a device ID (Firebase installation ID) for "App functionality".

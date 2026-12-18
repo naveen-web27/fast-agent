@@ -30,10 +30,32 @@ object WebPolicy {
 
     fun isAppHost(host: String?) = host?.lowercase(Locale.ROOT) in APP_HOSTS
 
+    // RightOffers pages the app shows itself. Other pages on the same domain (the RightConnect marketplace, which has
+    // AdSense ads, and the astrology/worker pages) open in the browser, so the app stays the RightOffers app.
+    private val APP_PAGES = setOf(
+        "/", "/index.html", "/pages/offers.html", "/pages/privacy.html", "/pages/terms.html", "/pages/refunds.html",
+        "/pages/delete-account.html",
+    )
+    private val APP_PREFIXES = listOf("/o/", "/s/", "/m/", "/api/")
+
+    fun isAppPath(path: String?): Boolean {
+        val clean = path?.takeIf { it.isNotEmpty() } ?: "/"
+        return clean in APP_PAGES || APP_PREFIXES.any { clean.startsWith(it) && !clean.contains("..") }
+    }
+
+    private fun isAppPage(https: Boolean, host: String?, path: String?) = https && isAppHost(host) && isAppPath(path)
+
     fun isPaymentHost(host: String?): Boolean {
         val h = host?.lowercase(Locale.ROOT) ?: return false
         return h == "razorpay.com" || h.endsWith(".razorpay.com")
     }
+
+    // UPI links Razorpay checkout opens from its frame, often after its own server call (so no longer "a tap").
+    private val PAYMENT_APP_SCHEMES = setOf("upi", "intent", "tez", "gpay", "phonepe", "paytmmp", "paytm", "bhim", "credpay")
+
+    /** Frames may only open other apps right after a tap, except UPI payment links (which Razorpay opens itself). */
+    fun frameMayOpenApp(scheme: String?, hasGesture: Boolean) =
+        hasGesture || scheme?.lowercase(Locale.ROOT) in PAYMENT_APP_SCHEMES
 
     fun isSupabaseAuthorize(scheme: String?, path: String?) =
         scheme.equals("https", ignoreCase = true) && path == SUPABASE_AUTHORIZE_PATH
@@ -53,14 +75,18 @@ object WebPolicy {
             return Route.SIGN_IN
         }
         return when (frame) {
-            Frame.MAIN -> if (https && (isAppHost(host) || isPaymentHost(host))) Route.STAY else Route.EXTERNAL
+            Frame.MAIN -> if (isAppPage(https, host, path) || (https && isPaymentHost(host))) Route.STAY else Route.EXTERNAL
             Frame.POPUP_NEW -> when {
-                https && isAppHost(host) -> Route.APP
+                isAppPage(https, host, path) -> Route.APP
                 https && isPaymentHost(host) -> Route.STAY
                 else -> Route.EXTERNAL
             }
             // A payment popup may redirect through bank pages on any host until it closes itself.
-            Frame.POPUP_TRUSTED -> if (https && isAppHost(host)) Route.APP else if (https) Route.STAY else Route.EXTERNAL
+            Frame.POPUP_TRUSTED -> when {
+                isAppPage(https, host, path) -> Route.APP
+                https && !isAppHost(host) -> Route.STAY
+                else -> Route.EXTERNAL
+            }
             Frame.SUBFRAME -> Route.STAY
         }
     }

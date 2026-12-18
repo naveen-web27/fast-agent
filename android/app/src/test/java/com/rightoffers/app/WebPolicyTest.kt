@@ -19,6 +19,19 @@ class WebPolicyTest {
     }
 
     @Test
+    fun onlyRightOffersPagesStayInTheApp() {
+        for (path in listOf("/", "", null, "/pages/offers.html", "/o/abc", "/s/shop1", "/m/shop1", "/pages/privacy.html",
+            "/pages/terms.html", "/pages/refunds.html", "/pages/delete-account.html", "/api/v1/offers/menu/x.pdf")) {
+            assertEquals(path.toString(), Route.STAY, main("https", "rightoffers.in", path))
+        }
+        for (path in listOf("/pages/marketplace.html", "/pages/workers.html", "/pages/thirumanam.html", "/pages/auth.html")) {
+            assertEquals(path, Route.EXTERNAL, main("https", "rightoffers.in", path))
+            assertEquals(path, Route.EXTERNAL, WebPolicy.route("https", "rightoffers.in", path, Frame.POPUP_NEW))
+        }
+        assertEquals(Route.EXTERNAL, main("https", "rightoffers.in", "/o/../pages/marketplace.html"))
+    }
+
+    @Test
     fun lookalikeAndOtherSitesOpenOutside() {
         for (host in listOf("evil.rightoffers.in", "rightoffers.in.evil.com", "rightconnect.app", "wa.me", "maps.google.com")) {
             assertEquals(host, Route.EXTERNAL, main("https", host))
@@ -56,6 +69,13 @@ class WebPolicyTest {
         assertEquals(Route.STAY, WebPolicy.route("https", "www.youtube.com", "/embed/x", Frame.SUBFRAME))
         assertEquals(Route.EXTERNAL, WebPolicy.route("upi", "pay", null, Frame.SUBFRAME))
         assertEquals(Route.INTENT, WebPolicy.route("intent", "pay", null, Frame.SUBFRAME))
+    }
+
+    @Test
+    fun checkoutFrameCanOpenUpiAppsWithoutATap() {
+        for (scheme in listOf("upi", "intent", "tez", "phonepe", "paytmmp", "UPI")) assertTrue(scheme, WebPolicy.frameMayOpenApp(scheme, false))
+        for (scheme in listOf("tel", "mailto", "market", "whatsapp", null)) assertFalse(scheme.toString(), WebPolicy.frameMayOpenApp(scheme, false))
+        assertTrue(WebPolicy.frameMayOpenApp("tel", true))
     }
 
     @Test

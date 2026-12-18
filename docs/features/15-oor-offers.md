@@ -118,6 +118,7 @@ flowchart LR
 - **About** (`?view=about`, anchors `#customers`, `#owners`, `#how`, `#pricing`, `#faq`): what the service does for customers and owners, how the table QR works, pricing cards built from `/offers/config` (free start, offer pack, table QR plan, boost) and 9 FAQs.
 - **Contact** (`?view=contact`): call, WhatsApp, email, business line and quick WhatsApp messages by topic (add my shop, poster, payment/refund, table QR, report, banner).
 - **Policies:** [`pages/terms.html`](../../frontend/pages/terms.html) (owner rules, plans, lucky draws, reviews, liability) and [`pages/refunds.html`](../../frontend/pages/refunds.html) (one-time plans, no auto-renewal; full refund when not activated, charged twice or removed by mistake; ask within 7 days; refund in 5–7 working days via Razorpay). The payment step links both. **Review the wording before relying on it.**
+- **Account deletion:** [`pages/delete-account.html`](../../frontend/pages/delete-account.html) (footer → Delete my account; also the Google Play deletion URL). Requests come by email/WhatsApp from the Google account and are handled by an admin within 30 days: remove the member row, votes/reports, and owned shops with their offers, videos, menu, reviews, draws and contacts; payment records are kept for tax law. The privacy policy has a RightOffers section (`privacy.html#rightoffers`).
 
 ## API (`/api/v1/offers`)
 
