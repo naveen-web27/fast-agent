@@ -1,5 +1,6 @@
 package com.rightoffers.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity() {
         var trusted = false
     }
 
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = fileCallback ?: return@registerForActivityResult
         fileCallback = null
@@ -122,16 +125,17 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, back)
         findViewById<View>(R.id.retry).setOnClickListener { retry() }
         watchNetwork()
+        Push.start(this)
 
         webView = createMainWebView()
         val restored = savedInstanceState?.getBundle(STATE_WEB)?.let { webView.restoreState(it) } != null
-        if (!handleAuthCallback(intent) && !restored) load(BuildConfig.START_URL)
+        if (!handleAuthCallback(intent) && !openFromNotification(intent) && !restored) load(BuildConfig.START_URL)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleAuthCallback(intent)
+        if (!handleAuthCallback(intent)) openFromNotification(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -250,6 +254,12 @@ class MainActivity : ComponentActivity() {
             }
             progress.isVisible = false
             if (!mainFrameFailed) offline.isVisible = false
+            if (!mainFrameFailed && Push.shouldAskPermission(this@MainActivity)) {
+                // Asked once, after the first page has loaded, so people see the app before the prompt.
+                content.postDelayed({
+                    if (!isFinishing) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }, NOTIFICATION_PROMPT_DELAY_MS)
+            }
             if (checkSignInOnLoad && !mainFrameFailed) {
                 checkSignInOnLoad = false
                 verifySignIn()
@@ -562,6 +572,17 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
+    /** A tapped notification opens its RightOffers page (any other URL is ignored). */
+    private fun openFromNotification(intent: Intent?): Boolean {
+        val url = intent?.getStringExtra(Push.EXTRA_OPEN_URL) ?: return false
+        intent.removeExtra(Push.EXTRA_OPEN_URL)
+        val target = WebPolicy.appReturnUrl(url) ?: return false
+        closePopup()
+        offline.isVisible = false
+        load(target)
+        return true
+    }
+
     /** After the sign-in page load, warn if the website did not save a Supabase session (instead of failing silently). */
     private fun verifySignIn() {
         content.postDelayed({
@@ -584,6 +605,7 @@ class MainActivity : ComponentActivity() {
             "download" -> downloads.saveBase64(message.optString("name"), message.optString("mime"), message.optString("data"))
             "downloadFailed" -> toast(R.string.download_failed)
             "share" -> share(message.optString("title").take(500), message.optString("text").take(20_000), message.optString("url").take(2_000))
+            "area" -> Push.setArea(this, message.optString("pincode"))
             "theme" -> applyTheme(WebPolicy.parseCssColor(message.optString("top")), WebPolicy.parseCssColor(message.optString("bottom")))
         }
     }
@@ -622,6 +644,7 @@ class MainActivity : ComponentActivity() {
         const val KEY_AUTH_STARTED = "auth_started"
         const val AUTH_TIMEOUT_MS = 15 * 60 * 1000L
         const val SIGN_IN_CHECK_DELAY_MS = 8_000L
+        const val NOTIFICATION_PROMPT_DELAY_MS = 3_000L
         // supabase-js keeps the session in localStorage under "sb-<project>-auth-token".
         const val SESSION_CHECK_JS =
             "(function(){try{return Object.keys(localStorage).some(function(k){return /^sb-.+-auth-token$/.test(k)})}catch(e){return null}})()"

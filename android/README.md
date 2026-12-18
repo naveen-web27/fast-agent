@@ -22,6 +22,35 @@ source of truth: deploying the site updates the app; a new Play release is only 
 | Back | Closes the payment window or full-screen video, then goes back in page history, then leaves the app. |
 | Reliability | Offline screen with **Try again** (also retries automatically when the network returns); a crashed page renderer is replaced instead of crashing the app. Cookies are flushed on pause; app data is excluded from cloud backup and device transfer. |
 | Security | HTTPS only (no mixed content, no cleartext). The page bridge is injected only into `https://rightoffers.in` and `https://www.rightoffers.in`. No file access from pages. WebView debugging only in debug builds. |
+| Notifications | Daily "🔥 N new offers near you today" at 9:00 AM India time for the visitor's area, plus admin announcements. The app joins Firebase topics `everyone` and `area-<first 3 PIN digits>` (from the area picked on the site); tapping opens the offers page. Android 13+ asks once for permission after the first page loads. |
+
+## Notifications setup (one time, about 15 minutes)
+
+How it works: the server sends one message per postal district (PIN codes 636xxx → topic `area-636`) to Firebase
+Cloud Messaging, which delivers it to every app in that area. RightOffers stores no device tokens or locations; only
+the date each daily summary was sent (`push_digest_runs`, migration 046).
+
+1. **Firebase project**: open [console.firebase.google.com](https://console.firebase.google.com) with your personal
+   Google account → **Create a project** → name it `RightOffers` (Google Analytics not needed).
+2. **Android app config**: in the project, **Add app → Android**, package name `in.rightoffers.app` → **Register app**
+   → **Download google-services.json**. Skip the remaining SDK steps (already done in this project).
+3. **Give it to the GitHub build**: GitHub repo → **Settings → Secrets and variables → Actions → New repository
+   secret**, name `GOOGLE_SERVICES_JSON`, value: the whole content of `google-services.json`. (It is not a password,
+   but keeping it out of the public repo is tidier.) For Android Studio builds, put the file at
+   `android/app/google-services.json` instead; it is git-ignored.
+4. **Server key** (secret, never commit or share): Firebase → **Project settings → Service accounts → Generate new
+   private key**. In Render (production service) → **Environment**, add `FIREBASE_SERVICE_ACCOUNT` with the whole
+   content of that JSON file, then save. Optional: `PUSH_DIGEST_HOUR_IST` (default `9`).
+5. **Database**: run [`db/migrations/046_push_digest_runs.sql`](../db/migrations/046_push_digest_runs.sql) in the
+   Supabase SQL Editor (dev first, then production), then deploy the backend.
+6. **App**: push, wait for the **Android test APK** run, uninstall the old app, install the new one (version 1.1.0),
+   tap **Allow** when it asks about notifications, and pick your location on the site (📍 chip).
+7. **Test**: open the admin offers console (`ADMIN_PATH/offers`) → **📣 App notifications** → send a test with your
+   PIN code. It should arrive within a minute; tapping it opens RightOffers.
+
+The daily summary is sent once per day between 9:00 and 12:00 India time (only to areas with offers that started in
+the last 24 hours); the console shows the last runs. If the console says notifications are off, step 4 is missing or
+the key was pasted incompletely.
 
 ## One-time setup (required before testing sign-in)
 
@@ -106,7 +135,8 @@ Use a normal mobile/home network (some office networks block rightoffers.in). Ch
   (India is listed). Only payments primarily for physical goods or services may use Razorpay without it. Decide this
   before production; an app that sells these through Razorpay without enrolling risks rejection or removal.
 - Data safety form: the site collects Google account email/name, phone numbers (owners, lucky draw), photos and PDFs
-  uploaded by owners, and uses analytics (Google Tag Manager); payments go through Razorpay.
+  uploaded by owners, and uses analytics (Google Tag Manager); payments go through Razorpay. Notifications use
+  Firebase Cloud Messaging, which handles a device ID (Firebase installation ID) for "App functionality".
 - New personal developer accounts must run a closed test with at least 12 testers for 14 days before production.
 
 ## Icons and store graphics

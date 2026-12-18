@@ -55,3 +55,7 @@ services:
         value: app.rightconnect.twa
       - key: ANDROID_SHA256_FINGERPRINTS
         sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT
+        sync: false
+      - key: PUSH_DIGEST_HOUR_IST
+        value: "9"

@@ -4,6 +4,12 @@ plugins {
     id("com.android.application")
 }
 
+// Notifications need android/app/google-services.json from Firebase (see android/README.md). Without it the app still
+// builds and runs, just without notifications.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Release signing reads android/keystore.properties (never committed). Without it, release builds are unsigned.
 val keystoreProps = Properties().apply {
     val file = rootProject.file("keystore.properties")
@@ -19,8 +25,8 @@ android {
         applicationId = "in.rightoffers.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
         manifestPlaceholders["authScheme"] = "in.rightoffers.app"
         buildConfigField("String", "START_URL", "\"https://rightoffers.in/\"")
         buildConfigField("String", "AUTH_SCHEME", "\"in.rightoffers.app\"")
@@ -61,5 +67,7 @@ dependencies {
     implementation("androidx.activity:activity-ktx:1.13.0")
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("androidx.browser:browser:1.10.0")
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-messaging")
     testImplementation("junit:junit:4.13.2")
 }

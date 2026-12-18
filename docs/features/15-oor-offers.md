@@ -158,6 +158,19 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 
 - Frontend: [`frontend/pages/offers.html`](../../frontend/pages/offers.html) and [`frontend/assets/offers.js`](../../frontend/assets/offers.js). Admin: [`backend/admin/offers.html`](../../backend/admin/offers.html).
 - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_offers.py' -v`. These are standard-library only and cover the rules, the rate limits, and migration/schema/ORM agreement.
 
+## App notifications (migration 046)
+
+- The RightOffers Android app sends a daily "🔥 N new offers near you today" notification (9:00 AM India time,
+  `PUSH_DIGEST_HOUR_IST`) to each postal district (first 3 PIN digits) with offers that started in the last 24 hours,
+  naming up to two shops. Admins send announcements to everyone or one district from the moderation console.
+- Firebase Cloud Messaging topics (`everyone`, `area-636`): the app joins them from the area picked on the site
+  (`location.js` fires `rc-place-change`; the app bridge forwards it). No device tokens or locations are stored.
+- Code: [`backend/app/features/notifications/`](../../backend/app/features/notifications/) (`rules.py` standard-library
+  rules, `fcm.py` sender, `service.py`, `digest.py` loop, `router.py` → `GET /api/v1/admin/notifications/status`,
+  `POST /api/v1/admin/notifications/broadcast`). Table `push_digest_runs` ([`046_push_digest_runs.sql`](../../db/migrations/046_push_digest_runs.sql),
+  `db/schema/60_notifications.sql`). Android: `Push.kt`, `PushService.kt`. Setup: [android/README.md](../../android/README.md#notifications-setup-one-time-about-15-minutes).
+- Tests: `python3 -B -m unittest discover -s backend/tests -p 'test_notifications.py' -v`.
+
 ## Not done / next
 
 - No end-to-end test with FastAPI + PostgreSQL + Razorpay yet. Run the release checks in [DEPLOYMENT.md](../DEPLOYMENT.md#5-check-after-go-live).

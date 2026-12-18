@@ -84,6 +84,13 @@ class Settings(BaseSettings):
     # Extra domains that open RightOffers (the offers page) at "/", e.g. "rightoffers.in,www.rightoffers.in".
     # Share links and WhatsApp previews made on these domains use them; APP_BASE_URL stays the RightConnect domain.
     offers_domains: str = ""
+    # RightOffers Android app notifications (Firebase Cloud Messaging). The Firebase service-account key (Project
+    # settings > Service accounts > Generate new private key): the JSON itself or base64 of it. Empty = notifications off.
+    firebase_service_account: str = ""
+    # India hour (0-23) for the daily "new offers near you" notification.
+    push_digest_hour_ist: int = 9
+    # Page a notification opens in the app (must be on a RightOffers domain).
+    push_open_url: str = "https://rightoffers.in/"
     api_docs_enabled: bool = False
 
     @property

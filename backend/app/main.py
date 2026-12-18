@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.core.protection import ProtectionMiddleware, SecurityHeadersMiddleware
 from app.db.session import engine
 from app.features.locations.loader import ensure_directory_loaded
+from app.features.notifications.digest import run_daily_digest
 from app.features.offers import rules as offer_rules
 from app.features.offers.maintenance import run_offer_cleanup
 from app.features.offers.share import router as offer_share_router
@@ -60,6 +61,8 @@ async def load_reference_data() -> None:
     asyncio.get_running_loop().create_task(ensure_directory_loaded(engine))
     # Removes ended offer posters and abandoned checkouts every hour.
     asyncio.get_running_loop().create_task(run_offer_cleanup())
+    # Daily "new offers near you" app notification (only when FIREBASE_SERVICE_ACCOUNT is set).
+    asyncio.get_running_loop().create_task(run_daily_digest())
 
 admin_page = Path(__file__).resolve().parents[1] / "admin" / "index.html"
 marketing_leads_page = Path(__file__).resolve().parents[1] / "admin" / "marketing-leads.html"

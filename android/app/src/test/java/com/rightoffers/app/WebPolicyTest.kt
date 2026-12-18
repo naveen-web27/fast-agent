@@ -136,6 +136,13 @@ class WebPolicyTest {
     }
 
     @Test
+    fun notificationTopicIsThePostalDistrict() {
+        // Must match backend/app/features/notifications/rules.py area_topic().
+        assertEquals("area-636", WebPolicy.areaTopic("636001"))
+        assertEquals("area-600", WebPolicy.areaTopic("600042"))
+    }
+
+    @Test
     fun acceptListsBecomeMimeTypes() {
         assertEquals(listOf("image/*"), WebPolicy.mimeTypes(arrayOf("image/*")))
         assertEquals(listOf("application/pdf"), WebPolicy.mimeTypes(arrayOf("application/pdf")))

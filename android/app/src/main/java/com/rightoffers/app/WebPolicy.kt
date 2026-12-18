@@ -93,6 +93,9 @@ object WebPolicy {
         return candidate.takeIf { uri.scheme.equals("https", ignoreCase = true) && isAppHost(uri.host) }
     }
 
+    /** Firebase topic for a PIN code's postal district (first 3 digits), matching the server: 636001 -> area-636. */
+    fun areaTopic(pincode: String) = "area-${pincode.take(3)}"
+
     /** Decoded parameters from the app callback's query and #fragment (query wins, as in supabase-js). */
     fun callbackParams(encodedQuery: String?, encodedFragment: String?): Map<String, String> {
         val result = linkedMapOf<String, String>()

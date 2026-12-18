@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar notification icon: the RightOffers tag silhouette (white; Android tints it). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <group
+        android:translateX="-18"
+        android:translateY="-18">
+        <group
+            android:pivotX="54"
+            android:pivotY="54"
+            android:rotation="45">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:fillType="evenOdd"
+                android:pathData="M41,37 L76,37 Q81,37 81,42 L81,66 Q81,71 76,71 L41,71 Q38.5,71 36.8,69 L28.2,57 Q26.6,54 28.2,51 L36.8,39 Q38.5,37 41,37 Z M34.4,54 A3.6,3.6 0 1,0 41.6,54 A3.6,3.6 0 1,0 34.4,54 Z" />
+        </group>
+    </group>
+</vector>

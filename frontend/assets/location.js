@@ -251,7 +251,11 @@
       return readStored();
     },
     remember(place) {
-      if (place && valid(place.pincode)) localStorage.setItem(PLACE_KEY, JSON.stringify(place));
+      if (place && valid(place.pincode)) {
+        localStorage.setItem(PLACE_KEY, JSON.stringify(place));
+        // The RightOffers Android app listens for this to send "new offers near you" for the chosen area.
+        window.dispatchEvent(new CustomEvent('rc-place-change', { detail: { pincode: clean(place.pincode) } }));
+      }
       localStorage.removeItem(OLD_PIN_KEY);
     },
     get(account) { return this.place(account)?.pincode || ''; },

@@ -5,4 +5,5 @@
     <color name="page_background">#F5F6FA</color>
     <color name="ink">#0F172A</color>
     <color name="muted">#5B6478</color>
+    <color name="notification_accent">#FF4D8D</color>
 </resources>

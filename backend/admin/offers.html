@@ -44,6 +44,13 @@
     .notice.error { color:var(--danger); }
     .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); padding:10px 16px; border-radius:10px; background:var(--ink); color:#fff; }
     .toast.error { background:var(--danger); }
+    .push { margin:0 0 16px; padding:14px; border-radius:12px; background:#fff; border:1px solid var(--line); }
+    .push h2 { margin:0 0 4px; font-size:16px; }
+    .push p { margin:2px 0 10px; color:var(--muted); font-size:13px; }
+    .push form { display:grid; grid-template-columns:1fr 2fr 140px auto; gap:8px; }
+    .push input { min-height:36px; padding:0 10px; border-radius:9px; border:1px solid var(--line); font:inherit; }
+    .push button { min-height:36px; padding:0 14px; border-radius:9px; border:0; background:var(--pink); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+    @media (max-width:760px) { .push form { grid-template-columns:1fr; } }
     dialog { border:0; border-radius:14px; padding:0; max-width:min(520px,94vw); }
     dialog img { display:block; max-width:100%; max-height:85vh; }
     @media (max-width:640px) { .row { grid-template-columns:72px 1fr; } .thumb { width:72px; } .buttons { grid-column:1/-1; flex-direction:row; flex-wrap:wrap; } }
@@ -79,9 +86,9 @@
       toastTimer = setTimeout(() => { toast.hidden = true; }, 3000);
     }
     async function token() { return (await authClient.auth.getSession()).data.session?.access_token; }
-    async function api(path, options = {}) {
+    async function api(path, options = {}, base = '/admin/offers') {
       // Fresh token every call: the console may stay open all day and Supabase refreshes the session.
-      const response = await fetch(`${apiBase}/admin/offers${path}`, {
+      const response = await fetch(`${apiBase}${base}${path}`, {
         ...options, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await token()}` },
       });
       if (!response.ok) {
@@ -115,6 +122,23 @@
         <div><strong>${rupees(s.revenue_paise_30d)}</strong><span>Pack revenue · 30 days</span></div>
         <div><strong>${rupees(s.banner_revenue_paise_30d)}</strong><span>Banner revenue · 30 days</span></div></div>`;
     }
+    // App notifications: daily summary status and a form to send an announcement to every app (or one PIN district).
+    async function loadPush() {
+      let s;
+      try { s = await api('/status', {}, '/admin/notifications'); } catch (error) { return `<section class="push"><h2>📣 App notifications</h2><p>${escapeHtml(error.message)}</p></section>`; }
+      const hour = `${((s.digest_hour_ist + 11) % 12) + 1}:00 ${s.digest_hour_ist < 12 ? 'AM' : 'PM'}`;
+      const last = s.recent_digests[0];
+      const daily = last ? `Last daily summary ${escapeHtml(last.run_date)}: ${last.offers} new offers in ${last.districts} areas.` : 'No daily summary sent yet.';
+      if (!s.configured) return `<section class="push"><h2>📣 App notifications</h2><p>Off: ${escapeHtml(s.problem || 'not configured')}. See android/README.md.</p></section>`;
+      return `<section class="push"><h2>📣 App notifications</h2>
+        <p>Daily "new offers near you" summary at ${hour} India time. ${daily}</p>
+        <form id="push-form">
+          <input name="title" maxlength="65" required placeholder="Title, e.g. 🎉 Pongal offers are live">
+          <input name="body" maxlength="240" required placeholder="Message, e.g. See today's festival offers from shops near you.">
+          <input name="pincode" inputmode="numeric" maxlength="6" placeholder="PIN (optional)" title="Only phones in this PIN code's district; empty = everyone">
+          <button type="submit">Send</button>
+        </form></section>`;
+    }
     function rowHtml(o) {
       const ended = new Date(o.ends_at) <= new Date();
       return `<article class="row${o.status === 'hidden' ? ' hidden-offer' : ''}" data-id="${o.id}">
@@ -147,7 +171,7 @@
     async function render() {
       const content = document.querySelector('#content');
       const tabs = [['flagged', 'Needs review'], ['live', 'Live'], ['hidden', 'Hidden'], ['all', 'All']];
-      content.innerHTML = `${await loadSummary()}
+      content.innerHTML = `${await loadPush()}${await loadSummary()}
         <div class="toolbar">${tabs.map(([key, label]) => `<button data-view="${key}" aria-pressed="${key === view}">${label}</button>`).join('')}
           <input id="q" type="search" placeholder="Search title or shop" value="${escapeHtml(query)}"></div>
         <div class="list">${offers.length ? offers.map(rowHtml).join('') : '<p class="notice">Nothing here. 🎉</p>'}</div>`;
@@ -155,6 +179,22 @@
       document.querySelectorAll('[data-admin-image]').forEach(async (img) => { img.src = await adminImage(img.dataset.adminImage); });
       const search = document.querySelector('#q');
       search.addEventListener('change', () => { query = search.value.trim(); reload(); });
+      document.querySelector('#push-form')?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const { title, body, pincode: pin } = form.elements;
+        const pincode = pin.value.trim();
+        const audience = pincode ? `phones in PIN district ${pincode.slice(0, 3)}xxx` : 'EVERY phone with the RightOffers app';
+        if (!confirm(`Send this notification to ${audience}?\n\n${title.value}\n${body.value}`)) return;
+        const button = form.querySelector('button');
+        button.disabled = true;
+        try {
+          await api('/broadcast', { method: 'POST', body: JSON.stringify({ title: title.value, body: body.value, pincode: pincode || null }) }, '/admin/notifications');
+          showToast('Notification sent');
+          form.reset();
+        } catch (error) { showToast(error.message, true); }
+        button.disabled = false;
+      });
     }
     async function reload() {
       try {

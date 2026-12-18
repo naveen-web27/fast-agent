@@ -85,6 +85,8 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 | `TRUSTED_PROXY_HOPS` | optional, default `1` (Render's proxy). Set `2` only if you put Cloudflare (proxied) in front of Render; never `0` on Render, or every visitor shares one rate limit. |
 | `RATE_LIMITS_ENABLED` | optional, default `true`; `false` is an emergency switch if legitimate users are being blocked |
 | `OFFERS_DOMAINS` | optional, e.g. `rightoffers.in,www.rightoffers.in`: these domains open RightOffers (the offers page) at `/`, and share links / WhatsApp previews made there use that domain. Keep `APP_BASE_URL` on the RightConnect domain (Razorpay checks it) |
+| `FIREBASE_SERVICE_ACCOUNT` | optional, secret: Firebase service-account JSON (or base64 of it) for RightOffers app notifications. Empty = off. Setup: [android/README.md](../android/README.md#notifications-setup-one-time-about-15-minutes) |
+| `PUSH_DIGEST_HOUR_IST` | optional, default `9`: India hour of the daily "new offers near you" app notification |
 | `MAX_REQUEST_BODY_BYTES` | optional, default `1048576` (1 MB); images go straight to Supabase Storage, so API bodies are small. Only the Namma Ooru Offers menu PDF upload (`POST /api/v1/offers/owner/shops/{id}/menu/pdf`) may send up to 2 MB |
 | `API_DOCS_ENABLED` | leave unset (`false`) in production so `/docs` and `/openapi.json` don't list every endpoint |
 
@@ -99,6 +101,7 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
   `UPDATE users SET role = 'platform_admin' WHERE email = 'you@example.com';` and include that email in `ADMIN_EMAILS`. The console is at `https://rightconnect.app<ADMIN_PATH>`.
 - **Android app (TWA)**: `https://rightconnect.app/.well-known/assetlinks.json` must list the fingerprint once `ANDROID_SHA256_FINGERPRINTS` is set.
 - **RightOffers Android app (WebView, `android/`)**: add `in.rightoffers.app://**` to Supabase → Auth → URL Configuration → Redirect URLs in every project the app signs in against (prod, and dev if used). Without it, Google sign-in from the app falls back to the Site URL and opens the rightconnect.app marketplace in the sign-in tab instead of returning to the app. Build, signing and test steps: [android/README.md](../android/README.md).
+- **RightOffers app notifications**: apply `046_push_digest_runs.sql` before deploying (the daily notification loop logs an error until it runs), then set `FIREBASE_SERVICE_ACCOUNT`. Test from the admin offers console → **📣 App notifications** with your own PIN code. Full setup: [android/README.md](../android/README.md#notifications-setup-one-time-about-15-minutes).
 
 ## 4. Moving existing data (optional)
 

@@ -20,4 +20,6 @@
     <string name="sign_in_failed">Google sign-in failed: %1$s</string>
     <string name="sign_in_no_session">Google sign-in did not return your account. Please try again.</string>
     <string name="sign_in_not_saved">Google sign-in finished, but RightOffers could not keep you signed in. Please try again.</string>
+    <string name="push_channel_name">Offers near you</string>
+    <string name="push_channel_description">A daily summary of new offers in your area, and RightOffers announcements.</string>
 </resources>

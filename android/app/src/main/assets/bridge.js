@@ -62,4 +62,21 @@
     observer.observe(document.head, { subtree: true, childList: true, attributes: true, attributeFilter: ['content'] });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchTheme); else watchTheme();
+
+  // The visitor's chosen area (location.js), so the app can subscribe to "new offers near you" for that PIN district.
+  let lastPin = '';
+  const sendArea = (pincode) => {
+    const pin = String(pincode || '').replace(/\s/g, '');
+    if (!/^[1-9][0-9]{5}$/.test(pin) || pin === lastPin) return;
+    lastPin = pin;
+    send({ type: 'area', pincode: pin });
+  };
+  const storedArea = () => {
+    try {
+      const place = JSON.parse(localStorage.getItem('rightconnect-place') || 'null');
+      return (place && place.pincode) || localStorage.getItem('rightconnect-pincode') || '';
+    } catch (_) { return ''; }
+  };
+  window.addEventListener('rc-place-change', (event) => sendArea(event.detail && event.detail.pincode));
+  sendArea(storedArea());
 })();
