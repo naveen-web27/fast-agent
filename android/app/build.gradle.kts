@@ -69,5 +69,7 @@ dependencies {
     implementation("androidx.browser:browser:1.10.0")
     implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-messaging")
+    // Firebase pulls in an old androidx.fragment; registerForActivityResult needs 1.3.0+ (release lint enforces it).
+    implementation("androidx.fragment:fragment:1.9.2")
     testImplementation("junit:junit:4.13.2")
 }
