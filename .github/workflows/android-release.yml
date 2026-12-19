@@ -54,7 +54,7 @@ jobs:
       - name: Test and build signed bundle
         run: |
           chmod +x gradlew
-          ./gradlew :app:testReleaseUnitTest :app:bundleRelease --no-daemon
+          ./gradlew :app:testDebugUnitTest :app:bundleRelease --no-daemon
 
       - name: Check the bundle is signed
         run: jarsigner -verify app/build/outputs/bundle/release/app-release.aab | grep -q "jar verified"
