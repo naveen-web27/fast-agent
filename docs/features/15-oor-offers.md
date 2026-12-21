@@ -120,6 +120,31 @@ flowchart LR
 - **Policies:** [`pages/terms.html`](../../frontend/pages/terms.html) (owner rules, plans, lucky draws, reviews, liability) and [`pages/refunds.html`](../../frontend/pages/refunds.html) (one-time plans, no auto-renewal; full refund when not activated, charged twice or removed by mistake; ask within 7 days; refund in 5–7 working days via Razorpay). The payment step links both. **Review the wording before relying on it.**
 - **Account deletion:** [`pages/delete-account.html`](../../frontend/pages/delete-account.html) (footer → Delete my account; also the Google Play deletion URL). Requests come by email/WhatsApp from the Google account and are handled by an admin within 30 days: remove the member row, votes/reports, and owned shops with their offers, videos, menu, reviews, draws and contacts; payment records are kept for tax law. The privacy policy has a RightOffers section (`privacy.html#rightoffers`).
 
+## WhatsApp orders and loyalty card (migration 047)
+
+- **Order on WhatsApp (0% commission):** the shop page shows **🛍️ Order on WhatsApp** when the shop takes orders (on by
+  default) and has a mobile WhatsApp/phone number. The sheet offers **Pick up**, **Home delivery** (if the owner turned it
+  on, with the address) and **Book a table** (if turned on: date, time, people), a free-text order box, optional time and
+  name, and the owner's note (e.g. delivery area, minimum order). Sending opens WhatsApp with a ready message to the shop;
+  **nothing is stored** — only `offer_shops.order_count` goes up (shown to the owner as "WhatsApp orders"). Name and
+  address are remembered in the customer's browser only. Owner settings: Edit shop → *Orders on WhatsApp*.
+- **Loyalty cards (part of the table QR plan, like reviews and lucky draws):**
+  - *Owner setup* (QR panel → 🎟️ Loyalty card): **per visit** (+1 each visit) or **per spend** (+bill rupees), with 1–3
+    rewards, e.g. ₹1,000 → dessert, ₹2,000 → gift, ₹3,000 → big gift (`offer_shops.loyalty_mode`, `loyalty_tiers`).
+  - *Customer*: signs in with Google and taps **🎟️ Get loyalty card** on the shop page or the table QR, entering mobile +
+    name (one card per account and one per mobile at a shop). **My loyalty cards** (`?view=cards`, top bar / footer) shows
+    every card: what counts now, rewards ready, how much more for the next reward, a 6-month chart and recent entries.
+  - *At the counter*: the owner opens **Customer cards**, searches the mobile (or last 4 digits) and taps **+1 visit** or
+    types the bill amount (+ optional bill number). When a reward shows 🎉, **Give** takes that amount off the card;
+    "Last reward given" (red if today) stops a second claim. **↩ Undo** fixes mistakes for 24 hours; **Remove card**
+    frees a mobile used by the wrong person.
+  - *Rules*: each visit/bill counts for 6 months; a reward uses the oldest first (`rules.loyalty_balance`). Adding visits
+    or bills needs the QR plan or its unused trial (which starts by itself); giving rewards always works. Entries and idle
+    cards are deleted after 2 years (`offer_loyalty_cards`, `offer_loyalty_entries`).
+  - Endpoints: customer `GET|POST /offers/loyalty/cards`, `DELETE /offers/loyalty/cards/{id}`; owner
+    `PUT|GET /offers/owner/shops/{id}/loyalty?q=`, `POST /offers/owner/loyalty/cards/{id}/earn|claim`,
+    `DELETE /offers/owner/loyalty/entries/{id}`, `DELETE /offers/owner/loyalty/cards/{id}`.
+
 ## API (`/api/v1/offers`)
 
 | Method & path | Auth | Purpose |

@@ -23,7 +23,8 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          ShopEventInput, ShopInput, ShopPage, Tab, VoteInput, MenuImageInput, GrantPackInput,
                                          BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput,
                                          QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryPage, DrawInput, DrawOut,
-                                         ContactPage)
+                                         ContactPage, ClaimInput, EarnInput, JoinCardInput, LoyaltyInput, LoyaltyPage, MyCard,
+                                         OwnerCard)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import bearer_scheme, get_current_auth_user_id
 
@@ -173,8 +174,8 @@ async def shops(
 
 
 @router.get("/shops/{slug}", response_model=ShopDetail)
-async def shop(slug: Slug, session: AsyncSession = Depends(get_db)) -> ShopDetail:
-    return await _run(service.shop_detail(session, slug))
+async def shop(slug: Slug, session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> ShopDetail:
+    return await _run(service.shop_detail(session, slug, settings))
 
 
 @router.get("/menu/{page_id}")
@@ -212,6 +213,26 @@ async def qr_review(slug: Slug, payload: ReviewInput, request: Request, session:
 
 
 # ---------- signed-in visitors ----------
+
+
+@router.get("/loyalty/cards", response_model=list[MyCard])
+async def my_loyalty_cards(user: UUID = Depends(get_current_auth_user_id), session: AsyncSession = Depends(get_db),
+                           settings: Settings = Depends(get_settings)) -> list[MyCard]:
+    """The signed-in customer's loyalty cards at every shop: balance, rewards ready, next goal and monthly totals."""
+    return await service.my_cards(session, settings, user)
+
+
+@router.post("/loyalty/cards", response_model=MyCard, status_code=status.HTTP_201_CREATED)
+async def join_loyalty_card(payload: JoinCardInput, user: UUID = Depends(get_current_auth_user_id),
+                            session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> MyCard:
+    """Create the customer's card at a shop with their mobile (returns the existing card if they already have one)."""
+    return await _run(service.join_card(session, settings, user, payload))
+
+
+@router.delete("/loyalty/cards/{card_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def leave_loyalty_card(card_id: UUID, user: UUID = Depends(get_current_auth_user_id),
+                             session: AsyncSession = Depends(get_db)) -> None:
+    await _run(service.leave_card(session, user, card_id))
 
 
 @router.get("/votes")
@@ -402,6 +423,49 @@ async def owner_contacts(shop_id: UUID, page: int = Query(default=1, ge=1, le=50
                          user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db)) -> ContactPage:
     """Customers who left their mobile for offers (full numbers: they agreed to be contacted). export=true for the CSV."""
     return await _run(service.owner_contacts(session, user, shop_id, page, export))
+
+
+@router.put("/owner/shops/{shop_id}/loyalty", response_model=OwnerShop)
+async def owner_set_loyalty(shop_id: UUID, payload: LoyaltyInput, user: service.Actor = Depends(current_actor),
+                            session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerShop:
+    """Turn the loyalty card on (per visit or per spend, 1-3 rewards) or off (mode: null). Customers' cards are kept."""
+    return await _run(service.set_loyalty(session, settings, user, shop_id, payload))
+
+
+@router.get("/owner/shops/{shop_id}/loyalty", response_model=LoyaltyPage)
+async def owner_loyalty(shop_id: UUID, page: int = Query(default=1, ge=1, le=500),
+                        q: str | None = Query(default=None, pattern=r"^[0-9]{4,10}$", description="Mobile or its last digits"),
+                        user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db)) -> LoyaltyPage:
+    """Customers' loyalty cards, most recently used first. `q` finds a customer by mobile (or its last 4+ digits)."""
+    return await _run(service.owner_loyalty(session, user, shop_id, page, q))
+
+
+@router.post("/owner/loyalty/cards/{card_id}/earn", response_model=OwnerCard)
+async def owner_loyalty_earn(card_id: UUID, payload: EarnInput, user: service.Actor = Depends(current_actor),
+                             session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> OwnerCard:
+    """Add +1 visit (per visit) or the bill amount in rupees (per spend)."""
+    return await _run(service.add_loyalty_entry(session, settings, user, card_id, payload))
+
+
+@router.post("/owner/loyalty/cards/{card_id}/claim", response_model=OwnerCard)
+async def owner_loyalty_claim(card_id: UUID, payload: ClaimInput, user: service.Actor = Depends(current_actor),
+                              session: AsyncSession = Depends(get_db)) -> OwnerCard:
+    """Give one reward: its amount is taken off the card."""
+    return await _run(service.claim_loyalty_reward(session, user, card_id, payload))
+
+
+@router.delete("/owner/loyalty/entries/{entry_id}", response_model=OwnerCard)
+async def owner_loyalty_undo(entry_id: UUID, user: service.Actor = Depends(current_actor),
+                             session: AsyncSession = Depends(get_db)) -> OwnerCard:
+    """Undo a visit, bill or reward added by mistake (within 24 hours)."""
+    return await _run(service.undo_loyalty_entry(session, user, entry_id))
+
+
+@router.delete("/owner/loyalty/cards/{card_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def owner_loyalty_remove(card_id: UUID, user: service.Actor = Depends(current_actor),
+                               session: AsyncSession = Depends(get_db)) -> None:
+    """Remove a card made with a wrong mobile so the right customer can create theirs."""
+    await _run(service.remove_loyalty_card(session, user, card_id))
 
 
 @router.delete("/owner/contacts/{contact_id}", status_code=status.HTTP_204_NO_CONTENT)

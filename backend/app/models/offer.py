@@ -4,7 +4,7 @@ from datetime import date, datetime, time, timezone
 
 from sqlalchemy import (CHAR, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, SmallInteger, String, Time,
                         UniqueConstraint, func, text)
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -20,6 +20,7 @@ class OfferShop(Base):
         CheckConstraint("status IN ('active', 'hidden')"),
         CheckConstraint("owner_auth_id IS NOT NULL OR owner_email IS NOT NULL", name="offer_shops_owner_check"),
         CheckConstraint("pincode ~ '^[1-9][0-9]{5}$'"),
+        CheckConstraint("loyalty_mode IS NULL OR loyalty_mode IN ('visits', 'spend')", name="offer_shops_loyalty_mode_check"),
         Index("offer_shops_owner_idx", "owner_auth_id"),
         Index("offer_shops_pincode_idx", "pincode"),
     )
@@ -54,6 +55,15 @@ class OfferShop(Base):
     scan_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     google_review_url: Mapped[str | None] = mapped_column(String(500))
     reviews_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # WhatsApp orders (migration 047): the shop page's order sheet. Orders go to WhatsApp and are only counted.
+    takes_orders: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+    home_delivery: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    table_booking: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    order_note: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    order_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    # Loyalty card (migration 047): 'visits' or 'spend' (None = off) and 1-3 rewards [{"need": 1000, "reward": "Dessert"}].
+    loyalty_mode: Mapped[str | None] = mapped_column(String(6))
+    loyalty_tiers: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
 
@@ -358,4 +368,48 @@ class OfferShopContact(Base):
     visits: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default=text("1"))
     consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+
+class OfferLoyaltyCard(Base):
+    """A signed-in customer's loyalty card at a shop, with their mobile so the owner can find it. Migration 047."""
+    __tablename__ = "offer_loyalty_cards"
+    __table_args__ = (
+        CheckConstraint("mobile ~ '^[6-9][0-9]{9}$'"),
+        UniqueConstraint("shop_id", "mobile", name="offer_loyalty_cards_mobile_key"),
+        UniqueConstraint("shop_id", "auth_user_id", name="offer_loyalty_cards_user_key"),
+        Index("offer_loyalty_cards_user_idx", "auth_user_id"),
+        Index("offer_loyalty_cards_shop_idx", "shop_id", "updated_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    auth_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    mobile: Mapped[str] = mapped_column(CHAR(10), nullable=False)
+    name: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default=text("''"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferLoyaltyEntry(Base):
+    """What the owner adds to a card: earn (+1 visit or +bill rupees) or claim (-need when a reward is given). unit
+    ('visits' or 'spend') keeps the two apart if the owner switches mode. Migration 047."""
+    __tablename__ = "offer_loyalty_entries"
+    __table_args__ = (
+        CheckConstraint("unit IN ('visits', 'spend')"),
+        CheckConstraint("kind IN ('earn', 'claim')"),
+        CheckConstraint("amount <> 0"),
+        Index("offer_loyalty_entries_card_idx", "card_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    card_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_loyalty_cards.id", ondelete="CASCADE"),
+                                               nullable=False)
+    unit: Mapped[str] = mapped_column(String(6), nullable=False)
+    kind: Mapped[str] = mapped_column(String(5), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    reward: Mapped[str] = mapped_column(String(80), nullable=False, default="", server_default=text("''"))
+    note: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default=text("''"))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())

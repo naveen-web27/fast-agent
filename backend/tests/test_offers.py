@@ -297,6 +297,55 @@ class LuckyDrawTests(unittest.TestCase):
         self.assertIn(rules.pick_winner(["a", "b", "c"]), {"a", "b", "c"})
 
 
+class LoyaltyTests(unittest.TestCase):
+    DAY = timedelta(days=1)
+
+    def test_owner_sets_up_to_three_rewards(self):
+        self.assertEqual(rules.loyalty_tiers("spend", [(3000, " Big  gift "), (1000, "Dessert")]),
+                         [{"need": 1000, "reward": "Dessert"}, {"need": 3000, "reward": "Big gift"}])
+        self.assertEqual(rules.loyalty_tiers("visits", [(5, "Free coffee")]), [{"need": 5, "reward": "Free coffee"}])
+        self.assertEqual(rules.loyalty_tiers(None, [(5, "x")]), [])
+        bad = [("spend", []), ("spend", [(1000, "A1x")] * 4), ("spend", [(50, "Dessert")]), ("visits", [(1, "Coffee")]),
+               ("spend", [(1000, "ok")]), ("spend", [(1000, "Dessert"), (1000, "Cake")]), ("points", [(5, "Coffee")])]
+        for mode, tiers in bad:
+            with self.subTest(mode=mode, tiers=tiers), self.assertRaises(rules.RuleError):
+                rules.loyalty_tiers(mode, tiers)
+
+    def test_balance_adds_bills_and_deducts_rewards(self):
+        start = NOW - 30 * self.DAY
+        entries = [(start, 1200), (start + self.DAY, 900), (start + 2 * self.DAY, -2000), (start + 3 * self.DAY, 450)]
+        self.assertEqual(rules.loyalty_balance(entries, NOW), 550)
+
+    def test_bills_older_than_six_months_stop_counting(self):
+        self.assertEqual(rules.loyalty_balance([(NOW - 200 * self.DAY, 3000), (NOW - 10 * self.DAY, 500)], NOW), 500)
+        self.assertEqual(rules.loyalty_balance([(NOW - 182 * self.DAY, 3000)], NOW), 3000)
+
+    def test_a_reward_uses_the_oldest_bills_first(self):
+        # 3000 seven months ago paid for a 2000 reward five months ago; the 1000 left has expired; 500 today counts.
+        entries = [(NOW - 210 * self.DAY, 3000), (NOW - 150 * self.DAY, -2000), (NOW, 500)]
+        self.assertEqual(rules.loyalty_balance(entries, NOW), 500)
+        # Old bill + new bill, reward takes the old one first, so more of the new bill stays.
+        entries = [(NOW - 170 * self.DAY, 1000), (NOW - 20 * self.DAY, 1500), (NOW - 10 * self.DAY, -1000)]
+        self.assertEqual(rules.loyalty_balance(entries, NOW), 1500)
+
+    def test_progress_shows_ready_rewards_and_the_next_goal(self):
+        tiers = [{"need": 1000, "reward": "Dessert"}, {"need": 2000, "reward": "Gift"}, {"need": 3000, "reward": "Big gift"}]
+        self.assertEqual(rules.loyalty_progress(2150, tiers), (tiers[:2], tiers[2], 850))
+        self.assertEqual(rules.loyalty_progress(0, tiers), ([], tiers[0], 1000))
+        self.assertEqual(rules.loyalty_progress(5000, tiers), (tiers, None, None))
+
+    def test_monthly_totals_cover_six_india_months(self):
+        now = datetime(2026, 12, 20, 6, 0, tzinfo=timezone.utc)
+        entries = [(datetime(2026, 11, 30, 19, 0, tzinfo=timezone.utc), 400),  # 1 Dec 00:30 India time
+                   (datetime(2026, 12, 5, tzinfo=timezone.utc), 600), (datetime(2026, 12, 6, tzinfo=timezone.utc), -1000),
+                   (datetime(2026, 1, 1, tzinfo=timezone.utc), 999)]
+        self.assertEqual(rules.loyalty_months(entries, now),
+                         [("2026-07", 0), ("2026-08", 0), ("2026-09", 0), ("2026-10", 0), ("2026-11", 0), ("2026-12", 1000)])
+
+    def test_order_counts_are_a_shop_event(self):
+        self.assertIn("order", rules.SHOP_EVENT_KINDS)
+
+
 class OffersDomainTests(unittest.TestCase):
     def test_only_listed_domains_open_rightoffers(self):
         allowed = {"rightoffers.in", "www.rightoffers.in"}
@@ -322,6 +371,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/menu/pdf"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/qr/trial"))
         self.assertIn("offer-review", names("POST", "/offers/qr/abc123xyz/reviews"))
+        self.assertIn("offer-loyalty-join", names("POST", "/offers/loyalty/cards"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/draws"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/draws/7c1f/pick"))
         self.assertIn("offer-events", names("POST", "/offers/shops/abc123xyz/events"))
@@ -350,6 +400,7 @@ class WiringTests(unittest.TestCase):
         admin_tables += (ROOT.parent / "db/migrations/043_offer_qr_reviews.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/044_offer_lucky_draw.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/045_offer_review_draw_contacts.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/047_offer_orders_loyalty.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)

@@ -155,6 +155,12 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
      - Google sign-in returns to rightoffers.in.
      - A shared `/o/…` link from there previews with the rightoffers.in URL.
      - `https://rightconnect.app` still shows the RightConnect home.
+- **Namma Ooru Offers WhatsApp orders + loyalty card:** apply `047_offer_orders_loyalty.sql` after 046 (adds order settings and the loyalty card to `offer_shops`, and `offer_loyalty_cards` + `offer_loyalty_entries`) before deploying; every offers endpoint fails until it runs. Test:
+  1. Open a shop page on a phone → **🛍️ Order on WhatsApp** → type an order → **Send on WhatsApp**: WhatsApp opens with the message to the shop's number. As the owner, turn on home delivery and table booking in Edit shop and check those choices appear (address, date/time/people).
+  2. Owner: QR panel → **🎟️ Loyalty card → Set up** → Per spend, ₹500 → Dessert, ₹1,000 → Gift.
+  3. Customer (another Google account): shop page or table QR → **🎟️ Loyalty card** → sign in → mobile + name → card created. Try the same mobile from a third account (refused).
+  4. Owner: **Customer cards** → search the last 4 digits → add ₹300 and ₹350 → **🎁 Give Dessert** → balance ₹150 and "A reward was already given today". **↩ Undo** the last entry.
+  5. Customer: top bar **🎟️ My cards** shows the card, the next reward, the monthly chart and the entries.
 - **Namma Ooru Offers review → lucky draw + customer list:** apply `045_offer_review_draw_contacts.sql` after 044 (links entries to reviews, one entry per mobile per draw, adds `offer_shop_contacts`) before deploying. Test:
   1. With a draw running, open the table QR. Check there is a Lucky draw banner and only Menu + Rate & review buttons.
   2. Rate, write a review, add a bill and mobile, tick consent, and send. Check "You are in the lucky draw".

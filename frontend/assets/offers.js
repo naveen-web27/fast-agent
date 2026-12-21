@@ -84,6 +84,44 @@
       cat_education: 'Education & coaching', cat_auto: 'Automobile', cat_hardware: 'Hardware', cat_services: 'Services', cat_other: 'Other',
       fest_pongal: 'Pongal', fest_tamil_new_year: 'Tamil New Year', fest_aadi: 'Aadi sale', fest_vinayagar: 'Vinayagar Chathurthi', fest_ayudha_pooja: 'Ayudha Pooja',
       fest_diwali: 'Diwali', fest_christmas: 'Christmas', fest_ramzan: 'Ramzan', fest_new_year: 'New Year', fest_other: 'Festival',
+      orderBtn: 'Order on WhatsApp', orderTitle: 'Order from {s}', orderHelp: 'Your order goes straight to the shop on WhatsApp. RightOffers takes no commission.',
+      orderPickup: '🥡 Pick up', orderDelivery: '🛵 Home delivery', orderTable: '🍽️ Book a table', orderType: 'How?',
+      orderWhat: 'What would you like?', orderWhatPh: 'e.g. 2 × Chicken biryani, 1 × Parotta', orderTableNote: 'Anything to tell the shop? (optional)',
+      orderSeeMenu: '📋 See menu', orderWhen: 'When? (optional)', orderDate: 'Date', orderTime: 'Time', orderPeople: 'People',
+      orderName: 'Your name', orderAddress: 'Delivery address', orderAddressPh: 'House no., street, landmark',
+      orderSend: 'Send on WhatsApp', orderNeedItems: 'Type what you want to order.', orderNeedAddress: 'Add your delivery address.',
+      orderNeedTime: 'Choose the date and time for the table.',
+      orderPrivacy: 'RightOffers does not save your order. WhatsApp opens with the message — tap Send there. Your name and address are remembered on this phone only.',
+      orderMsgOrder: '🛍️ New order (via RightOffers)', orderMsgTable: '🍽️ Table booking (via RightOffers)', orderMsgItems: 'Order', orderMsgWhen: 'Time',
+      orderMsgName: 'Name', orderMsgAddress: 'Address', orderMsgDate: 'Date', orderMsgPeople: 'People', orderMsgNote: 'Note', orderAsap: 'As soon as possible',
+      orderSettings: '🛍️ Orders on WhatsApp — 0% commission', orderTakes: 'Take orders on WhatsApp (customers pick up)',
+      orderHomeDelivery: 'I do home delivery', orderTableBooking: 'Customers can book a table', orderNote: 'Note for customers (optional)',
+      orderNotePh: 'e.g. Free delivery within 3 km · Minimum order ₹200', statOrders: 'WhatsApp orders',
+      loyaltyTitle: '🎟️ Loyalty card', loyaltyHelp: 'Reward regular customers. They create their card with Google sign-in and their mobile; at the counter you search the mobile and add the visit or the bill amount. When they reach a reward, give it and tap Give.',
+      loyaltySetup: 'Set up', loyaltyEdit: 'Edit', loyaltyCards: 'Customer cards ({n})', loyaltyNeedsQr: 'Works while the table QR plan (or its free trial) runs, like reviews and lucky draws.',
+      loyaltyPerVisit: 'Per visit', loyaltyPerSpend: 'Per spend (₹)', loyaltyHow: 'How do customers earn?',
+      loyaltyPerVisitHelp: 'Each visit adds 1. Good for cafés and salons.', loyaltyPerSpendHelp: 'Each bill adds its amount. Fair when bills are very different.',
+      loyaltyRewards: 'Rewards (up to 3)', loyaltyNeedVisits: 'Visits', loyaltyNeedSpend: 'Spend ₹', loyaltyReward: 'Reward', loyaltyRewardPh: 'e.g. Free dessert',
+      loyaltyExpiry: 'Each visit or bill counts for 6 months. A reward given is taken off the total.', loyaltyTurnOff: 'Turn off', loyaltyOffDone: 'Loyalty card turned off',
+      loyaltyNeedOne: 'Add at least one reward with its amount.',
+      loyaltyListTitle: 'Loyalty cards', loyaltyListHelp: 'Search the customer\'s mobile, then add their visit or bill. Give a reward only when it shows 🎉.',
+      loyaltySearch: 'Mobile number or last 4 digits', loyaltyNoMatch: 'No card for this number. Ask the customer to tap "Get loyalty card" on your shop page or table QR.',
+      loyaltyEmpty: 'No cards yet. Customers get one from your shop page or table QR.', loyaltyAddVisit: '+1 visit', loyaltyAmountPh: 'Bill ₹', loyaltyBillNoPh: 'Bill no. (optional)',
+      loyaltyAdd: 'Add', loyaltyAdded: 'Added ✓', loyaltyGive: '🎁 Give {r}', loyaltyConfirmGive: 'Give "{r}" to {m}? {n} will be taken off the card.', loyaltyGiven: 'Reward given ✓',
+      loyaltyUndo: 'Undo', loyaltyUndone: 'Removed', loyaltyRemoveCard: 'Remove card', loyaltyConfirmRemove: 'Remove the card of {m}? Use this only if it was made with a wrong number.',
+      loyaltyLastGiven: '🎁 Last reward given {d}', loyaltyGivenToday: '⚠️ A reward was already given today ({d})', loyaltyNeedAmount: 'Enter the bill amount.',
+      loyVisits: '{n} visits', loyVisit1: '1 visit', loyReadyNow: '🎉 Ready: {r}', loyMore: '{n} more to get {r}', loyAllDone: 'All rewards reached 🎉',
+      loyEarnVisit: '+1 visit', loyEarnSpend: '+₹{n}', loyClaim: '🎁 {r}', loyBill: 'bill {b}',
+      loyGetCard: '🎟️ Get loyalty card', loyCardBtn: '🎟️ Loyalty card', loyJoinTitle: '🎟️ {s} loyalty card', loyJoinHelp: 'Earn rewards every time you visit. The shop finds your card by your mobile number.',
+      loySignIn: 'Sign in with Google to get your card', loySignInHelp: 'Your card is saved to your Google account, so only you can see it.',
+      loyMobile: 'Your mobile number', loyName: 'Your name', loyConsent: 'I agree {s} can see my name, mobile and visits for this loyalty card.',
+      loyJoin: 'Get my card', loyJoining: 'Creating your card…', loyJoined: 'Your card is ready! Tell the shop your mobile number when you pay.',
+      loyShowAtCounter: 'At the counter, tell them your mobile number.', loyClosed: 'This shop\'s loyalty card is paused. Your balance is kept.',
+      loyLeave: 'Delete this card', loyConfirmLeave: 'Delete your card at {s}? Your balance there will be lost.', loyLeft: 'Card deleted',
+      loyMyTitle: '🎟️ My loyalty cards', loyMySub: 'All your shop loyalty cards in one place.', loyMyEmpty: 'No cards yet. Open a shop with 🎟️ Loyalty card and tap "Get loyalty card".',
+      loyMyReady: '{n} reward(s) ready to claim', loyMySignIn: 'Sign in to see your loyalty cards.', loyMonthly: 'Last 6 months', loyRecent: 'Recent', loyOpenShop: 'Open shop',
+      loyTotalSpend: 'spent (last 6 months)', loyTotalVisits: 'visits (last 6 months)', loyBalanceSpend: 'on your card', loyBalanceVisits: 'on your card',
+      navMyCards: 'My cards',
     },
   };
   const CATEGORY_ICONS = { food: '🍛', bakery: '🍰', grocery: '🛒', textiles: '🧵', fashion: '👟', jewellery: '💍', mobile: '📱', electronics: '📺', home: '🏠', beauty: '💇', health: '💊', education: '📚', auto: '🚗', hardware: '🔧', services: '🛠️', other: '✨' };
@@ -96,7 +134,7 @@
     lang: 'en',
     view: 'offers', tab: 'trending', category: '', q: '', page: 1, total: 0, offers: [], loading: false,
     videos: [], videoPage: 1, videoTotal: 0, shops: [], shopPage: 1, shopTotal: 0, shopCategory: '', shopQ: '',
-    votes: {}, client: null, session: null, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null,
+    votes: {}, client: null, session: null, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null, myCards: null,
   };
 
   // ---------- helpers ----------
@@ -252,7 +290,12 @@
     state.session = session;
     $('#login').hidden = !!session;
     $('#logout').hidden = !session;
+    $('#my-cards').hidden = !session;
     if (!changed) return;
+    state.myCards = null;
+    if (state.view === 'cards') renderMyCards();
+    // Back from Google sign-in on the table QR's loyalty panel: show the card form now.
+    if (state.view === 'qr' && $('.qr-choice[data-qr-go="loyalty"][aria-pressed="true"]')) showQrPanel('loyalty', false);
     state.votes = {};
     state.dashboard = null;
     if (session) { await loadVotes(state.offers.map((offer) => offer.id)); renderMemberBanner(); }
@@ -306,7 +349,7 @@
   function showView(view, { push = true, params = {} } = {}) {
     const changed = state.view !== view;
     state.view = view;
-    ['offers', 'poster', 'videos', 'shops', 'shop', 'business', 'qr', 'about', 'contact'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
+    ['offers', 'poster', 'videos', 'shops', 'shop', 'business', 'qr', 'about', 'contact', 'cards'].forEach((name) => { $(`#view-${name}`).hidden = name !== view; });
     // The table-QR page is for diners: no site menu, sign-in or RightConnect contact button.
     document.body.classList.toggle('qr-mode', view === 'qr');
     $$('.switcher [data-view]').forEach((button) => {
@@ -321,9 +364,10 @@
     else if (view === 'poster') renderPosterTab();
     else if (view === 'about') renderAbout();
     else if (view === 'contact') renderContact();
+    else if (view === 'cards') renderMyCards();
     if (changed) window.scrollTo(0, 0);
   }
-  const PAGE_VIEWS = ['poster', 'videos', 'shops', 'business', 'about', 'contact'];
+  const PAGE_VIEWS = ['poster', 'videos', 'shops', 'business', 'about', 'contact', 'cards'];
   { const year = document.getElementById('foot-year'); if (year) year.textContent = String(new Date().getFullYear()); }
   // On the RightOffers domain the page lives at "/": keep its own links there too.
   if (location.pathname === '/') $$('a[href^="/pages/offers.html"]').forEach((link) => { link.setAttribute('href', link.getAttribute('href').replace('/pages/offers.html', '/')); });
@@ -464,6 +508,11 @@
     fetch(`${API}/offers/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'view', offer_ids: ids }) }).catch(() => {});
   }
   const track = (kind, ids) => fetch(`${API}/offers/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, offer_ids: ids }) }).catch(() => {});
+  // The shop's WhatsApp, else its phone if that is a mobile (landlines cannot get WhatsApp orders).
+  const orderNumber = (shop) => [shop.whatsapp, shop.phone].find((number) => /^[6-9]\d{9}$/.test(number || '')) || null;
+  // Loyalty amounts: visits or rupees.
+  const loyAmount = (mode, value) => (mode === 'visits' ? (value === 1 ? t('loyVisit1') : t('loyVisits', { n: value })) : `₹${Number(value || 0).toLocaleString('en-IN')}`);
+  const tiersText = (loyalty) => (loyalty?.tiers || []).map((tier) => `${loyAmount(loyalty.mode, tier.need)} → ${tier.reward}`).join(' · ');
   const trackShop = (slug, kind) => fetch(`${API}/offers/shops/${encodeURIComponent(slug)}/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind }) }).catch(() => {});
   const fineHover = matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches;
   function prepareCard(card) {
@@ -860,10 +909,12 @@
         <div class="sub">📍 ${esc([shop.address, shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</div>
         ${shop.about ? `<p class="about">${esc(shop.about)}</p>` : ''}
         <div class="actions">
-          <a class="pill-btn glow" href="tel:+91${esc(shop.phone)}" data-track="call">📞 ${esc(t('call'))}</a>
+          ${shop.takes_orders && orderNumber(shop) ? `<button class="pill-btn glow" type="button" data-order-open>🛍️ ${esc(t('orderBtn'))}</button>` : ''}
+          <a class="pill-btn ${shop.takes_orders && orderNumber(shop) ? '' : 'glow'}" href="tel:+91${esc(shop.phone)}" data-track="call">📞 ${esc(t('call'))}</a>
           <a class="pill-btn" href="https://wa.me/91${esc(wa)}?text=${waText}" target="_blank" rel="noopener" data-track="whatsapp">💬 ${esc(t('whatsapp'))}</a>
           ${safeUrl(shop.maps_url) ? `<a class="pill-btn" href="${esc(safeUrl(shop.maps_url))}" target="_blank" rel="noopener" data-track="maps">🧭 ${esc(t('maps'))}</a>` : ''}
           ${safeUrl(shop.order_url) ? `<a class="pill-btn" href="${esc(safeUrl(shop.order_url))}" target="_blank" rel="noopener nofollow">🛒 ${esc(t('orderOnline'))}</a>` : ''}
+          ${shop.loyalty ? `<button class="pill-btn loy-btn" type="button" data-loyalty-shop>${esc(t('loyCardBtn'))}</button>` : ''}
           <button class="pill-btn" type="button" data-share-shop>↗ ${esc(t('share'))}</button>
         </div></div>
       <div class="subtabs" role="tablist">
@@ -888,8 +939,80 @@
       target.innerHTML = shop.videos.map(reelHtml).join('');
     }
     $$('[data-track]', root).forEach((link) => link.addEventListener('click', () => trackShop(shop.slug, link.dataset.track)));
+    $('[data-order-open]', root)?.addEventListener('click', () => orderSheet(shop));
+    $('[data-loyalty-shop]', root)?.addEventListener('click', () => {
+      const sheet = openSheet('<div class="loy-host"></div>');
+      loyaltyPanel($('.loy-host', sheet), shop);
+    });
     $('[data-share-shop]', root).addEventListener('click', () => shareLink(`/s/${shop.slug}`, `🏪 ${shop.name} — ${t('offers')} & ${t('menu')}`, () => trackShop(shop.slug, 'share')));
     $$('[data-section]', root).forEach((button) => button.addEventListener('click', () => renderShop(button.dataset.section)));
+  }
+  // ---------- WhatsApp order (nothing is stored: the message opens in WhatsApp, only a counter goes up) ----------
+  const ORDER_NAME_KEY = 'oor-order-name';
+  const ORDER_ADDRESS_KEY = 'oor-order-address';
+  const remembered = (key) => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
+  const remember = (key, value) => { try { if (value) localStorage.setItem(key, value); } catch (_) { /* Not remembered. */ } };
+  function orderSheet(shop) {
+    const number = orderNumber(shop);
+    if (!number) return;
+    const types = [['pickup', t('orderPickup')], ...(shop.home_delivery ? [['delivery', t('orderDelivery')]] : []),
+      ...(shop.table_booking ? [['table', t('orderTable')]] : [])];
+    const today = new Date().toLocaleDateString('en-CA');
+    const sheet = openSheet(`<form class="order-form" novalidate><h2>🛍️ ${esc(t('orderTitle', { s: shop.name }))}</h2>
+      <p class="nums">${esc(t('orderHelp'))}</p>
+      ${shop.order_note ? `<p class="order-note">ℹ️ ${esc(shop.order_note)}</p>` : ''}
+      ${types.length > 1 ? `<div class="field"><span>${esc(t('orderType'))}</span><div class="chip-row" role="radiogroup">${types.map(([key, label], i) => `<button type="button" role="radio" data-order-type="${key}" aria-pressed="${i === 0}">${esc(label)}</button>`).join('')}</div></div>` : ''}
+      <div class="field" data-for="pickup delivery"><label for="order-items">${esc(t('orderWhat'))}</label><textarea id="order-items" name="items" rows="4" maxlength="800" placeholder="${esc(t('orderWhatPh'))}"></textarea>
+        ${shop.menu?.length ? `<button type="button" class="pill-btn small ghost" data-order-menu style="margin-top:6px">${esc(t('orderSeeMenu'))}</button>` : ''}</div>
+      <div class="row2" data-for="table" hidden><div class="field"><label for="order-date">${esc(t('orderDate'))}</label><input id="order-date" name="date" type="date" min="${today}" value="${today}"></div>
+        <div class="field"><label for="order-people">${esc(t('orderPeople'))}</label><input id="order-people" name="people" type="number" min="1" max="50" value="2" inputmode="numeric"></div></div>
+      <div class="field"><label for="order-time" data-time-label>${esc(t('orderWhen'))}</label><input id="order-time" name="time" type="time"></div>
+      <div class="field" data-for="table" hidden><label for="order-note">${esc(t('orderTableNote'))}</label><textarea id="order-note" name="note" rows="2" maxlength="300"></textarea></div>
+      <div class="field"><label for="order-name">${esc(t('orderName'))}</label><input id="order-name" name="customer" maxlength="40" autocomplete="name" value="${esc(remembered(ORDER_NAME_KEY))}"></div>
+      <div class="field" data-for="delivery" hidden><label for="order-address">${esc(t('orderAddress'))}</label><textarea id="order-address" name="address" rows="2" maxlength="300" autocomplete="street-address" placeholder="${esc(t('orderAddressPh'))}">${esc(remembered(ORDER_ADDRESS_KEY))}</textarea></div>
+      <p class="nums">${esc(t('orderPrivacy'))}</p>
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow wa" type="submit">💬 ${esc(t('orderSend'))}</button></div></form>`);
+    const form = $('form', sheet);
+    const errorBox = $('.error', form);
+    let type = types[0][0];
+    const show = () => {
+      $$('[data-for]', form).forEach((node) => { node.hidden = !node.dataset.for.split(' ').includes(type); });
+      $('[data-time-label]', form).textContent = type === 'table' ? t('orderTime') : t('orderWhen');
+      $$('[data-order-type]', form).forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.orderType === type)));
+    };
+    show();
+    form.addEventListener('click', (event) => {
+      const choice = event.target.closest('[data-order-type]');
+      if (choice) { type = choice.dataset.orderType; errorBox.hidden = true; show(); }
+      if (event.target.closest('[data-order-menu]')) { sheet.closeSheet(); renderShop('menu'); }
+    });
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const items = form.items.value.trim();
+      const name = form.customer.value.trim();
+      const address = form.address.value.trim();
+      const time = form.time.value ? fmtTime(form.time.value) : '';
+      const fail = (key) => { errorBox.textContent = t(key); errorBox.hidden = false; };
+      if (type !== 'table' && !items) return fail('orderNeedItems');
+      if (type === 'delivery' && !address) return fail('orderNeedAddress');
+      if (type === 'table' && (!form.date.value || !form.time.value)) return fail('orderNeedTime');
+      const line = (label, value) => (value ? `${t(label)}: ${value}` : '');
+      const lines = type === 'table'
+        ? [t('orderMsgTable'), line('orderMsgDate', new Date(`${form.date.value}T00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })),
+          line('orderMsgWhen', time), line('orderMsgPeople', String(Math.min(Math.max(Number(form.people.value) || 2, 1), 50))),
+          line('orderMsgName', name), line('orderMsgNote', form.note.value.trim())]
+        : [t('orderMsgOrder'), type === 'delivery' ? t('orderDelivery') : t('orderPickup'), '', line('orderMsgItems', `\n${items}`), '',
+          line('orderMsgWhen', time || t('orderAsap')), line('orderMsgName', name), type === 'delivery' ? line('orderMsgAddress', address) : ''];
+      const text = type === 'table' ? lines.filter(Boolean).join('\n')
+        : lines.filter((value, i, all) => value || (all[i - 1] && all[i + 1])).join('\n').replace(/\n{3,}/g, '\n\n');
+      remember(ORDER_NAME_KEY, name);
+      if (type === 'delivery') remember(ORDER_ADDRESS_KEY, address);
+      // Opened straight from the tap so browsers do not block it; the Android app hands wa.me to WhatsApp.
+      window.open(`https://wa.me/91${number}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      trackShop(shop.slug, 'order');
+      sheet.closeSheet();
+    });
   }
   // ---------- business dashboard ----------
   async function loadConfig() {
@@ -985,6 +1108,7 @@
         <div class="stat"><strong>${sum('like_count')}</strong><span>${esc(t('statLikes'))}</span></div>
         <div class="stat"><strong>${shop.call_count}</strong><span>${esc(t('statCalls'))}</span></div>
         <div class="stat"><strong>${shop.whatsapp_count}</strong><span>${esc(t('statWa'))}</span></div>
+        ${shop.takes_orders || shop.order_count ? `<div class="stat"><strong>${shop.order_count || 0}</strong><span>${esc(t('statOrders'))}</span></div>` : ''}
         <div class="stat"><strong>${shop.maps_count}</strong><span>${esc(t('statMaps'))}</span></div>
         <div class="stat"><strong>${shop.share_count + sum('share_count')}</strong><span>${esc(t('statShares'))}</span></div>
       </div>
@@ -1042,7 +1166,154 @@
       ${until ? '' : `<p class="qr-note">${esc(t('qrMenuAlways'))}</p>`}
       ${!shop.google_review_url && !isAdmin ? `<p class="qr-note">${esc(t('qrGoogleHint'))}</p>` : ''}
       ${drawSectionHtml(shop, Boolean(until || shop.qr_trial_available || isAdmin))}
+      ${loyaltySectionHtml(shop, Boolean(until || shop.qr_trial_available))}
     </div>`;
+  }
+  function loyaltySectionHtml(shop, allowed) {
+    const tiers = shop.loyalty_tiers || [];
+    const on = Boolean(shop.loyalty_mode && tiers.length);
+    return `<div class="draw-section"><div class="qr-head"><h3>${esc(t('loyaltyTitle'))}</h3>
+        ${shop.status === 'active' ? `<button class="pill-btn small ${on ? '' : 'glow'}" type="button" data-loyalty-edit="${esc(shop.id)}">${esc(t(on ? 'loyaltyEdit' : 'loyaltySetup'))}</button>` : ''}</div>
+      <p class="qr-help">${esc(t('loyaltyHelp'))}</p>
+      ${on ? `<div class="draw-card"><div class="draw-prize">🎟️ ${esc(t(shop.loyalty_mode === 'visits' ? 'loyaltyPerVisit' : 'loyaltyPerSpend'))}: ${esc(tiersText({ mode: shop.loyalty_mode, tiers }))}</div>
+        <div class="actions"><button class="pill-btn glow" type="button" data-loyalty-list="${esc(shop.id)}">${esc(t('loyaltyCards', { n: shop.loyalty_cards || 0 }))}</button></div></div>` : ''}
+      ${allowed ? '' : `<p class="qr-note">${esc(t('loyaltyNeedsQr'))}</p>`}
+    </div>`;
+  }
+  function loyaltyForm(shop) {
+    const on = Boolean(shop.loyalty_mode);
+    let mode = shop.loyalty_mode || 'spend';
+    const tiers = shop.loyalty_tiers || [];
+    const row = (i) => `<div class="row2 loy-tier"><div class="field"><label for="loy-need-${i}" data-need-label>${esc(t(mode === 'visits' ? 'loyaltyNeedVisits' : 'loyaltyNeedSpend'))}</label>
+        <input id="loy-need-${i}" name="need${i}" type="number" inputmode="numeric" min="1" max="100000" value="${esc(tiers[i]?.need ?? '')}" placeholder="${mode === 'visits' ? 5 * (i + 1) : 1000 * (i + 1)}"></div>
+      <div class="field"><label for="loy-reward-${i}">${esc(t('loyaltyReward'))} ${i + 1}</label><input id="loy-reward-${i}" name="reward${i}" maxlength="80" value="${esc(tiers[i]?.reward || '')}" placeholder="${esc(t('loyaltyRewardPh'))}"></div></div>`;
+    const sheet = openSheet(`<form novalidate><h2>${esc(t('loyaltyTitle'))} · ${esc(shop.name)}</h2>
+      <div class="field"><span>${esc(t('loyaltyHow'))}</span><div class="chip-row" role="radiogroup">
+        <button type="button" role="radio" data-loy-mode="spend" aria-pressed="${mode === 'spend'}">💰 ${esc(t('loyaltyPerSpend'))}</button>
+        <button type="button" role="radio" data-loy-mode="visits" aria-pressed="${mode === 'visits'}">👣 ${esc(t('loyaltyPerVisit'))}</button></div>
+        <small data-mode-help>${esc(t(mode === 'visits' ? 'loyaltyPerVisitHelp' : 'loyaltyPerSpendHelp'))}</small></div>
+      <h3 style="margin:14px 0 4px">${esc(t('loyaltyRewards'))}</h3>${[0, 1, 2].map(row).join('')}
+      <p class="qr-note">${esc(t('loyaltyExpiry'))}</p><p class="qr-note">${esc(t('loyaltyNeedsQr'))}</p>
+      <p class="error" hidden></p>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button>
+        ${on ? `<button type="button" class="pill-btn ghost" data-loyalty-off>${esc(t('loyaltyTurnOff'))}</button>` : ''}
+        <button class="pill-btn glow" type="submit">${esc(t('save'))}</button></div></form>`);
+    const form = $('form', sheet);
+    const errorBox = $('.error', form);
+    form.addEventListener('click', (event) => {
+      const choice = event.target.closest('[data-loy-mode]');
+      if (!choice) return;
+      mode = choice.dataset.loyMode;
+      $$('[data-loy-mode]', form).forEach((button) => button.setAttribute('aria-pressed', String(button === choice)));
+      $('[data-mode-help]', form).textContent = t(mode === 'visits' ? 'loyaltyPerVisitHelp' : 'loyaltyPerSpendHelp');
+      $$('[data-need-label]', form).forEach((label) => { label.textContent = t(mode === 'visits' ? 'loyaltyNeedVisits' : 'loyaltyNeedSpend'); });
+      $$('input[name^="need"]', form).forEach((input, i) => { input.placeholder = String(mode === 'visits' ? 5 * (i + 1) : 1000 * (i + 1)); });
+    });
+    const save = async (body, message) => {
+      try {
+        const saved = await api(`/offers/owner/shops/${shop.id}/loyalty`, { method: 'PUT', auth: true, body });
+        sheet.closeSheet(); replaceShop(saved); toast(message);
+      } catch (problem) { errorBox.textContent = errorText(problem); errorBox.hidden = false; }
+    };
+    $('[data-loyalty-off]', form)?.addEventListener('click', () => save({ mode: null, tiers: [] }, t('loyaltyOffDone')));
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const picked = [0, 1, 2].map((i) => ({ need: Number(form[`need${i}`].value), reward: form[`reward${i}`].value.trim() }))
+        .filter((tier) => tier.need || tier.reward);
+      if (!picked.length || picked.some((tier) => !tier.need || !tier.reward)) { errorBox.textContent = t('loyaltyNeedOne'); errorBox.hidden = false; return; }
+      save({ mode, tiers: picked }, t('saved'));
+    });
+  }
+  function loyEntryText(mode, entry) {
+    if (entry.kind === 'claim') return `${t('loyClaim', { r: entry.reward })} (−${loyAmount(mode, -entry.amount)})`;
+    const earned = mode === 'visits' ? t('loyEarnVisit') : t('loyEarnSpend', { n: entry.amount.toLocaleString('en-IN') });
+    return entry.note ? `${earned} · ${t('loyBill', { b: entry.note })}` : earned;
+  }
+  function loyGoalText(mode, card) {
+    if (card.ready.length) return t('loyReadyNow', { r: card.ready.map((tier) => tier.reward).join(', ') });
+    if (card.next) return t('loyMore', { n: loyAmount(mode, card.remaining), r: card.next.reward });
+    return card.rewards_given ? t('loyAllDone') : '';
+  }
+  async function openLoyalty(shop) {
+    const sheet = openSheet(`<h2>${esc(t('loyaltyListTitle'))} · ${esc(shop.name)}</h2><p class="nums">${esc(t('loyaltyListHelp'))}</p>
+      <div class="field"><input type="search" inputmode="numeric" maxlength="14" data-loyalty-q placeholder="🔎 ${esc(t('loyaltySearch'))}" aria-label="${esc(t('loyaltySearch'))}"></div>
+      <div class="loyalty-body"><div class="skeleton" style="height:120px" aria-hidden="true"></div></div>`, { onClose: () => renderBusiness() });
+    $('.sheet', sheet).classList.add('wide');
+    const body = $('.loyalty-body', sheet);
+    let page = 1;
+    let rows = [];
+    let total = 0;
+    let query = '';
+    let mode = shop.loyalty_mode;
+    const isToday = (value) => value && new Date(value).toDateString() === new Date().toDateString();
+    const cardHtml = (card) => `<div class="owner-loy${card.ready.length ? ' ready' : ''}" data-card="${esc(card.id)}">
+        <div class="owner-loy-top"><div><strong>${esc(card.name || t('anonymous'))}</strong><small>📞 ${esc(card.mobile)}</small></div>
+          <div class="owner-loy-balance"><strong>${esc(loyAmount(mode, card.balance))}</strong><small>${esc(loyGoalText(mode, card))}</small></div></div>
+        ${card.last_reward_at ? `<small class="${isToday(card.last_reward_at) ? 'given-today' : 'nums'}">${esc(t(isToday(card.last_reward_at) ? 'loyaltyGivenToday' : 'loyaltyLastGiven', { d: shortTime(card.last_reward_at) }))}</small>` : ''}
+        <div class="owner-loy-add">${mode === 'visits'
+          ? `<button class="pill-btn glow" type="button" data-loy-visit>${esc(t('loyaltyAddVisit'))}</button>`
+          : `<input type="number" inputmode="numeric" min="1" max="200000" data-loy-amount placeholder="${esc(t('loyaltyAmountPh'))}" aria-label="${esc(t('loyaltyAmountPh'))}">
+             <input data-loy-note maxlength="40" placeholder="${esc(t('loyaltyBillNoPh'))}" aria-label="${esc(t('loyaltyBillNoPh'))}">
+             <button class="pill-btn glow" type="button" data-loy-spend>${esc(t('loyaltyAdd'))}</button>`}</div>
+        ${card.ready.length ? `<div class="actions" style="margin:8px 0 0">${card.ready.map((tier) => `<button class="pill-btn small gold-btn" type="button" data-loy-give="${tier.need}" data-reward="${esc(tier.reward)}">${esc(t('loyaltyGive', { r: tier.reward }))}</button>`).join('')}</div>` : ''}
+        ${card.recent.length ? `<div class="loy-entries">${card.recent.slice(0, 4).map((entry) => `<div class="loy-entry ${entry.kind}"><span>${esc(loyEntryText(mode, entry))}</span><time>${esc(shortTime(entry.created_at))}</time>
+          ${entry.can_undo ? `<button class="review-del" type="button" data-loy-undo="${esc(entry.id)}" title="${esc(t('loyaltyUndo'))}" aria-label="${esc(t('loyaltyUndo'))}">↩</button>` : ''}</div>`).join('')}</div>` : ''}
+        <button class="link-btn" type="button" data-loy-remove>${esc(t('loyaltyRemoveCard'))}</button></div>`;
+    const render = () => {
+      body.innerHTML = rows.length ? `<div class="contacts-list">${rows.map(cardHtml).join('')}</div>
+        ${rows.length < total ? `<div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-loyalty-more>${esc(t('reviewsMore'))}</button></div>` : ''}`
+        : `<div class="oo-empty">${esc(t(query ? 'loyaltyNoMatch' : 'loyaltyEmpty'))}</div>`;
+    };
+    const load = async () => {
+      const data = await api(`/offers/owner/shops/${shop.id}/loyalty?page=${page}${query ? `&q=${query}` : ''}`, { auth: true });
+      mode = data.mode || mode; rows = rows.concat(data.results); total = data.total; render();
+    };
+    const replace = (updated) => { rows = rows.map((row) => (row.id === updated.id ? updated : row)); render(); };
+    try { await load(); } catch (problem) { body.innerHTML = `<p class="error">${esc(errorText(problem))}</p>`; return; }
+    const search = $('[data-loyalty-q]', sheet);
+    search.addEventListener('input', debounce(async () => {
+      const digits = search.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+      const next = digits.length >= 4 ? digits.slice(-10) : '';
+      if (next === query) return;
+      query = next; page = 1; rows = [];
+      try { await load(); } catch (problem) { toast(errorText(problem), true); }
+    }, 350));
+    body.addEventListener('click', async (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if ('loyaltyMore' in button.dataset) {
+        button.disabled = true; page += 1;
+        try { await load(); } catch (problem) { page -= 1; button.disabled = false; toast(errorText(problem), true); }
+        return;
+      }
+      const box = button.closest('[data-card]');
+      if (!box) return;
+      const card = rows.find((row) => row.id === box.dataset.card);
+      const run = async (request, message) => {
+        button.disabled = true;
+        try { replace(await request()); toast(message); } catch (problem) { button.disabled = false; toast(errorText(problem), true); }
+      };
+      if ('loyVisit' in button.dataset) {
+        run(() => api(`/offers/owner/loyalty/cards/${card.id}/earn`, { method: 'POST', auth: true, body: {} }), t('loyaltyAdded'));
+      } else if ('loySpend' in button.dataset) {
+        const amount = Number($('[data-loy-amount]', box).value);
+        if (!amount || amount < 1) { toast(t('loyaltyNeedAmount'), true); return; }
+        run(() => api(`/offers/owner/loyalty/cards/${card.id}/earn`, { method: 'POST', auth: true, body: { amount: Math.round(amount), note: $('[data-loy-note]', box).value.trim() } }), t('loyaltyAdded'));
+      } else if (button.dataset.loyGive) {
+        const need = Number(button.dataset.loyGive);
+        if (confirm(t('loyaltyConfirmGive', { r: button.dataset.reward, m: card.mobile, n: loyAmount(mode, need) }))) {
+          run(() => api(`/offers/owner/loyalty/cards/${card.id}/claim`, { method: 'POST', auth: true, body: { need } }), t('loyaltyGiven'));
+        }
+      } else if (button.dataset.loyUndo) {
+        run(() => api(`/offers/owner/loyalty/entries/${button.dataset.loyUndo}`, { method: 'DELETE', auth: true }), t('loyaltyUndone'));
+      } else if ('loyRemove' in button.dataset && confirm(t('loyaltyConfirmRemove', { m: card.mobile }))) {
+        try {
+          await api(`/offers/owner/loyalty/cards/${card.id}`, { method: 'DELETE', auth: true });
+          rows = rows.filter((row) => row.id !== card.id); total -= 1; render();
+        } catch (problem) { toast(errorText(problem), true); }
+      }
+    });
+    search.focus();
   }
   function drawSectionHtml(shop, allowed) {
     const draws = shop.draws || [];
@@ -1126,6 +1397,11 @@
       <div class="field"><label for="shop-place">${esc(t('place'))}</label><input id="shop-place" name="place" value="${esc(shop?.pincode || place()?.pincode || '')}" required><small>${esc(t('placeHelp'))}</small></div>
       ${field('maps_url', 'mapsUrl', shop?.maps_url, 'type="url" inputmode="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"')}
       ${field('order_url', 'orderUrl', shop?.order_url, 'type="url" inputmode="url" maxlength="500" placeholder="https://…"')}
+      <fieldset class="order-set"><legend>${esc(t('orderSettings'))}</legend>
+        <label class="qr-check"><input type="checkbox" name="takes_orders" ${shop && !shop.takes_orders ? '' : 'checked'}> ${esc(t('orderTakes'))}</label>
+        <label class="qr-check"><input type="checkbox" name="home_delivery" ${shop?.home_delivery ? 'checked' : ''}> ${esc(t('orderHomeDelivery'))}</label>
+        <label class="qr-check"><input type="checkbox" name="table_booking" ${shop?.table_booking ? 'checked' : ''}> ${esc(t('orderTableBooking'))}</label>
+        ${field('order_note', 'orderNote', shop?.order_note, `maxlength="120" placeholder="${esc(t('orderNotePh'))}"`)}</fieldset>
       <div class="field"><label for="shop-google_review_url">${esc(t('googleReviewUrl'))}</label><input id="shop-google_review_url" name="google_review_url" type="url" inputmode="url" maxlength="500" value="${esc(shop?.google_review_url || '')}" placeholder="https://g.page/r/…/review"><small>${esc(t('googleReviewHelp'))}</small></div>
       <div class="field"><label for="shop-about">${esc(t('about'))}</label><textarea id="shop-about" name="about" maxlength="300">${esc(shop?.about || '')}</textarea></div>
       ${state.dashboard?.is_admin ? `<div class="field"><label for="shop-owner_email">${esc(t('ownerEmail'))}</label><input id="shop-owner_email" name="owner_email" type="email" autocomplete="off" maxlength="254" value="${esc(shop?.owner_email || '')}" placeholder="owner@gmail.com"><small>${esc(t('ownerEmailHelp'))}</small></div>` : ''}
@@ -1146,6 +1422,8 @@
         address: form.address.value.trim(), area: picked.area || shop?.area || '', district: picked.district || shop?.district || '', pincode: picked.pincode,
         maps_url: form.maps_url.value.trim() || null, order_url: form.order_url.value.trim() || null, about: form.about.value.trim(),
         google_review_url: form.google_review_url.value.trim() || null,
+        takes_orders: form.takes_orders.checked, home_delivery: form.home_delivery.checked, table_booking: form.table_booking.checked,
+        order_note: form.order_note.value.trim(),
         profile_id: shop?.profile_id || null,
         owner_email: form.owner_email ? form.owner_email.value.trim() || null : null,
       };
@@ -2828,9 +3106,10 @@
       ${shop.last_winner ? `<div class="qr-winner">${esc(t('qrWinner', { p: shop.last_winner.prize, n: shop.last_winner.name || t('qrWinnerAnon'), b: shop.last_winner.bill_hint }))}</div>` : ''}
       ${shop.draw && shop.reviews_open ? `<button type="button" class="qr-draw-banner" data-qr-go="review"><span class="qdb-gift" aria-hidden="true">🎁</span>
         <span><strong>${esc(t('qrDrawBanner', { p: shop.draw.prize }))}</strong><small>${esc(t('qrDrawBannerHelp', { d: fmtDate(shop.draw.ends_at) }))}</small></span></button>` : ''}
-      <div class="qr-choices n${1 + (shop.reviews_open ? 1 : 0)}">
+      <div class="qr-choices n${1 + (shop.reviews_open ? 1 : 0) + (shop.loyalty ? 1 : 0)}">
         <button type="button" class="qr-choice" data-qr-go="menu" aria-pressed="false"><span class="qc-icon" aria-hidden="true">📖</span><strong>${esc(t('qrSeeMenu'))}</strong><small>${esc(pages ? t('qrMenuPages', { n: pages }) : t('qrNoMenuYet'))}</small></button>
         ${shop.reviews_open ? `<button type="button" class="qr-choice${shop.draw ? ' gold' : ''}" data-qr-go="review" aria-pressed="false"><span class="qc-icon" aria-hidden="true">⭐</span><strong>${esc(t('qrRate'))}</strong><small>${esc(shop.draw ? t('qrRateDraw') : t('qrRateSmall'))}</small></button>` : ''}
+        ${shop.loyalty ? `<button type="button" class="qr-choice gold" data-qr-go="loyalty" aria-pressed="false"><span class="qc-icon" aria-hidden="true">🎟️</span><strong>${esc(t('loyCardBtn').replace('🎟️ ', ''))}</strong><small>${esc(tiersText(shop.loyalty))}</small></button>` : ''}
       </div>
       <div id="qr-panel" class="qr-panel-body"></div>
       <div class="qr-contact actions">
@@ -2843,7 +3122,8 @@
       <a class="qr-more" href="/pages/offers.html">${esc(t('qrMoreOffers'))}</a></div>`;
     $$('[data-track]', root).forEach((link) => link.addEventListener('click', () => trackShop(shop.slug, link.dataset.track)));
     if (panel === 'draw') panel = 'review';
-    if (panel === 'menu' || panel === 'review') showQrPanel(panel, false);
+    if (panel === 'stamp') panel = 'loyalty';
+    if (panel === 'menu' || panel === 'review' || panel === 'loyalty') showQrPanel(panel, false);
   }
   function showQrPanel(name, scroll = true) {
     const shop = state.qr;
@@ -2851,8 +3131,124 @@
     if (!shop || !box) return;
     $$('.qr-choice[data-qr-go]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.qrGo === name)));
     if (name === 'review' && shop.reviews_open) { box.innerHTML = reviewFormHtml(shop); wireReviewForm(box, shop); }
+    else if (name === 'loyalty' && shop.loyalty) loyaltyPanel(box, shop);
     else box.innerHTML = qrMenuHtml(shop);
     if (scroll) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // ---------- loyalty: the customer's own cards (Google sign-in) ----------
+  async function loadMyCards(force = false) {
+    if (!state.session) return [];
+    if (!state.myCards || force) state.myCards = await api('/offers/loyalty/cards', { auth: true });
+    return state.myCards;
+  }
+  function loyChartHtml(mode, months) {
+    const top = Math.max(...months.map((m) => m.amount), 1);
+    return `<div class="loy-chart" role="img" aria-label="${esc(t('loyMonthly'))}">${months.map((m) => {
+      const label = new Date(`${m.month}-01T00:00`).toLocaleDateString('en-IN', { month: 'short' });
+      return `<div class="loy-col"><span class="loy-val">${m.amount ? esc(mode === 'visits' ? String(m.amount) : `₹${m.amount >= 1000 ? `${(m.amount / 1000).toFixed(m.amount >= 10000 ? 0 : 1)}k` : m.amount}`) : ''}</span>
+        <i style="height:${Math.round((m.amount / top) * 100)}%"></i><small>${esc(label)}</small></div>`;
+    }).join('')}</div>`;
+  }
+  function myCardHtml(card, { withShop = true } = {}) {
+    const mode = card.mode || 'spend';
+    const nextNeed = card.next?.need || card.ready.at(-1)?.need || 1;
+    const percent = card.next ? Math.min(100, Math.round((card.balance / nextNeed) * 100)) : 100;
+    const sixMonths = card.months.reduce((sum, m) => sum + m.amount, 0);
+    return `<article class="loy-card${card.ready.length ? ' ready' : ''}" data-my-card="${esc(card.id)}">
+      ${withShop ? `<div class="loy-card-head"><span class="mc-icon" aria-hidden="true">${CATEGORY_ICONS[card.shop.category] || '🏪'}</span>
+        <div><strong>${esc(card.shop.name)}</strong><small>📍 ${esc([card.shop.area, card.shop.district].filter(Boolean).join(', '))}</small></div>
+        <button class="pill-btn small ghost" type="button" data-shop="${esc(card.shop.slug)}">${esc(t('loyOpenShop'))}</button></div>` : ''}
+      <div class="loy-balance"><strong>${esc(loyAmount(mode, card.balance))}</strong><span>${esc(t(mode === 'visits' ? 'loyBalanceVisits' : 'loyBalanceSpend'))}</span></div>
+      ${card.tiers.length ? `<div class="loy-bar" aria-hidden="true"><i style="width:${percent}%"></i></div>
+        <p class="loy-goal${card.ready.length ? ' ready' : ''}">${esc(loyGoalText(mode, card))}</p>
+        ${card.ready.length ? `<p class="nums">${esc(t('loyShowAtCounter'))}</p>` : ''}
+        <div class="loy-tiers">${card.tiers.map((tier) => `<span class="${card.balance >= tier.need ? 'on' : ''}">${card.balance >= tier.need ? '✓' : '🎁'} ${esc(loyAmount(mode, tier.need))} · ${esc(tier.reward)}</span>`).join('')}</div>`
+        : `<p class="nums">${esc(t('loyClosed'))}</p>`}
+      ${card.open ? '' : card.tiers.length ? `<p class="nums">${esc(t('loyClosed'))}</p>` : ''}
+      <details class="loy-more"><summary>${esc(t('loyMonthly'))} · ${esc(loyAmount(mode, sixMonths))} ${esc(t(mode === 'visits' ? 'loyTotalVisits' : 'loyTotalSpend'))}</summary>
+        ${loyChartHtml(mode, card.months)}
+        ${card.recent.length ? `<h4>${esc(t('loyRecent'))}</h4><div class="loy-entries">${card.recent.map((entry) => `<div class="loy-entry ${entry.kind}"><span>${esc(loyEntryText(mode, entry))}</span><time>${esc(shortTime(entry.created_at))}</time></div>`).join('')}</div>` : ''}
+        <p class="nums">📞 ${esc(card.mobile)} · ${esc(t('loyaltyExpiry'))}</p>
+        <button class="link-btn" type="button" data-my-leave="${esc(card.id)}">${esc(t('loyLeave'))}</button></details>
+    </article>`;
+  }
+  async function leaveMyCard(cardId) {
+    const card = state.myCards?.find((item) => item.id === cardId);
+    if (!card || !confirm(t('loyConfirmLeave', { s: card.shop.name }))) return false;
+    await api(`/offers/loyalty/cards/${cardId}`, { method: 'DELETE', auth: true });
+    state.myCards = state.myCards.filter((item) => item.id !== cardId);
+    toast(t('loyLeft'));
+    return true;
+  }
+  // Shop page sheet or table-QR panel: sign in → create the card (mobile + name) → show it.
+  async function loyaltyPanel(host, shop) {
+    const loyalty = shop.loyalty;
+    const intro = `<h2 class="qr-panel-title">${esc(t('loyJoinTitle', { s: shop.name }))}</h2><p class="nums">${esc(t('loyJoinHelp'))}</p>
+      <div class="loy-tiers">${loyalty.tiers.map((tier) => `<span>🎁 ${esc(loyAmount(loyalty.mode, tier.need))} · ${esc(tier.reward)}</span>`).join('')}</div>`;
+    if (!state.session) {
+      host.innerHTML = `${intro}<p class="nums">${esc(t('loySignInHelp'))}</p><button class="pill-btn glow" type="button" data-loy-signin style="width:100%">${esc(t('loySignIn'))}</button>`;
+      $('[data-loy-signin]', host).addEventListener('click', () => {
+        // Come back to this panel after Google sign-in.
+        if (state.view === 'qr') history.replaceState(null, '', `${location.pathname}?qr=${encodeURIComponent(shop.slug)}&go=loyalty`);
+        signIn();
+      });
+      return;
+    }
+    host.innerHTML = '<div class="skeleton" style="height:160px" aria-hidden="true"></div>';
+    let cards;
+    try { cards = await loadMyCards(true); } catch (problem) { host.innerHTML = `<p class="error">${esc(errorText(problem))}</p>`; return; }
+    const mine = cards.find((card) => card.shop.slug === shop.slug);
+    const wire = () => $('[data-my-leave]', host)?.addEventListener('click', async (event) => {
+      try { if (await leaveMyCard(event.currentTarget.dataset.myLeave)) loyaltyPanel(host, shop); } catch (problem) { toast(errorText(problem), true); }
+    });
+    if (mine) { host.innerHTML = `<h2 class="qr-panel-title">${esc(t('loyJoinTitle', { s: shop.name }))}</h2>${myCardHtml(mine, { withShop: false })}`; wire(); return; }
+    const name = state.session.user?.user_metadata?.full_name || state.session.user?.user_metadata?.name || '';
+    host.innerHTML = `${intro}<form class="rate-form" novalidate>
+      <div class="row2"><div class="field"><label for="loy-mobile">${esc(t('loyMobile'))}</label><input id="loy-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="98XXXXXXXX" required></div>
+        <div class="field"><label for="loy-name">${esc(t('loyName'))}</label><input id="loy-name" name="name" maxlength="40" autocomplete="name" value="${esc(name.slice(0, 40))}"></div></div>
+      <label class="qr-check lucky-consent"><input type="checkbox" name="consent"> <span>${esc(t('loyConsent', { s: shop.name }))}</span></label>
+      <p class="error" hidden></p>
+      <button class="pill-btn glow" type="submit" style="width:100%;margin-top:12px">${esc(t('loyJoin'))}</button></form>`;
+    const form = $('form', host);
+    const errorBox = $('.error', form);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const fail = (message) => { errorBox.textContent = message; errorBox.hidden = false; };
+      const mobile = cleanMobile(form.mobile.value.trim());
+      if (!validMobile(mobile)) return fail(t('luckyNeedMobile'));
+      if (!form.consent.checked) return fail(t('luckyConsentNeeded'));
+      const submit = $('button[type=submit]', form);
+      submit.disabled = true; submit.textContent = t('loyJoining');
+      try {
+        const card = await api('/offers/loyalty/cards', { method: 'POST', auth: true, body: { shop: shop.slug, mobile, name: form.name.value.trim() } });
+        state.myCards = [card, ...(state.myCards || []).filter((item) => item.id !== card.id)];
+        toast(t('loyJoined'));
+        host.innerHTML = `<h2 class="qr-panel-title">${esc(t('loyJoinTitle', { s: shop.name }))}</h2><p class="draw-prize">${esc(t('loyJoined'))}</p>${myCardHtml(card, { withShop: false })}`;
+        wire();
+      } catch (problem) {
+        submit.disabled = false; submit.textContent = t('loyJoin');
+        fail(errorText(problem));
+      }
+    });
+  }
+  async function renderMyCards() {
+    const root = $('#view-cards');
+    const head = `<div class="page-head"><h1>${esc(t('loyMyTitle'))}</h1><p class="nums">${esc(t('loyMySub'))}</p></div>`;
+    if (!state.session) {
+      root.innerHTML = `${head}<div class="oo-empty"><strong>${esc(t('loyMySignIn'))}</strong><p>${esc(t('loySignInHelp'))}</p>
+        <div class="actions" style="justify-content:center"><button class="pill-btn glow" type="button" data-loy-signin>${esc(t('google'))}</button></div></div>`;
+      $('[data-loy-signin]', root).addEventListener('click', () => signIn());
+      return;
+    }
+    root.innerHTML = `${head}<div class="skeleton" style="height:220px" aria-hidden="true"></div>`;
+    let cards;
+    try { cards = await loadMyCards(true); } catch (problem) { root.innerHTML = `${head}<p class="error">${esc(errorText(problem))}</p>`; return; }
+    const ready = cards.filter((card) => card.ready.length).length;
+    root.innerHTML = `${head}${ready ? `<div class="qr-winner">${esc(t('loyMyReady', { n: ready }))}</div>` : ''}
+      ${cards.length ? `<div class="loy-grid">${cards.map((card) => myCardHtml(card)).join('')}</div>` : `<div class="oo-empty">${esc(t('loyMyEmpty'))}</div>`}`;
+    $$('[data-my-leave]', root).forEach((button) => button.addEventListener('click', async () => {
+      try { if (await leaveMyCard(button.dataset.myLeave)) renderMyCards(); } catch (problem) { toast(errorText(problem), true); }
+    }));
   }
   function qrMenuHtml(shop) {
     if (!shop.menu.length) return `<div class="oo-empty">${esc(t('qrMenuEmpty'))}</div>`;
@@ -3019,6 +3415,8 @@
     else if (data.qrGo) showQrPanel(data.qrGo);
     else if (data.drawNew) drawForm(ownerShop(data.drawNew));
     else if (data.contacts) openContacts(ownerShop(data.contacts));
+    else if (data.loyaltyEdit) loyaltyForm(ownerShop(data.loyaltyEdit));
+    else if (data.loyaltyList) openLoyalty(ownerShop(data.loyaltyList));
     else if (data.drawEntries) openDrawEntries(data.drawEntries);
     else if (data.drawPick) pickWinner(data.drawPick, false);
     else if (data.drawRedraw) pickWinner(data.drawRedraw, true);

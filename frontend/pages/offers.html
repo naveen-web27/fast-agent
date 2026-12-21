@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js?v=20261218b"></script>
-  <script defer src="/assets/offers.js?v=20261218a"></script>
+  <script defer src="/assets/offers.js?v=20261221b"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -608,6 +608,44 @@
     .contacts-list { display:grid; gap:8px; margin-top:10px; }
     .contact-row { display:flex; gap:10px; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:14px; background:var(--surface-2); }
     .contact-row small { display:block; color:var(--muted); font-size:12.5px; }
+    /* WhatsApp order sheet (shop page) and owner order settings */
+    .order-note { margin:6px 0 10px; padding:10px 12px; border-radius:12px; background:var(--surface-2); font-weight:700; font-size:14px; }
+    .order-set { margin:12px 0; padding:12px 14px; border-radius:16px; border:1.5px dashed var(--line-strong); }
+    .order-set legend { padding:0 6px; font-weight:900; }
+    /* Loyalty cards: customer card (My cards, shop page, table QR) and the owner's counter list */
+    .loy-btn, .gold-btn { border-color:#e0a93a !important; background:linear-gradient(100deg,#fff4cc,#ffe08a) !important; color:#4a3000 !important; }
+    .page-head { margin:18px 0 12px; } .page-head h1 { margin:0; font-size:clamp(28px,5vw,44px); }
+    .loy-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; margin-top:14px; }
+    .loy-card { display:grid; gap:8px; padding:16px; border-radius:22px; border:1px solid var(--line); background:var(--surface); box-shadow:var(--card-shadow); }
+    .loy-card.ready { border:2px solid #f1cd74; background:linear-gradient(160deg,rgba(241,205,116,.22),transparent 60%), var(--surface); }
+    .loy-card-head { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; }
+    .loy-card-head .mc-icon { font-size:30px; } .loy-card-head small { display:block; color:var(--muted); font-size:12.5px; }
+    .loy-balance { display:flex; align-items:baseline; gap:8px; } .loy-balance strong { font-size:34px; line-height:1; } .loy-balance span { color:var(--muted); font-weight:700; }
+    .loy-bar { height:10px; border-radius:10px; background:var(--surface-2); overflow:hidden; }
+    .loy-bar i { display:block; height:100%; border-radius:10px; background:linear-gradient(90deg,#e0a93a,#ff9f6e,#ff4d8d); transition:width .4s; }
+    .loy-goal { margin:0; font-weight:800; } .loy-goal.ready { color:#8a5a00; font-size:17px; }
+    .loy-tiers { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0; }
+    .loy-tiers span { padding:5px 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface-2); font-size:12.5px; font-weight:800; }
+    .loy-tiers span.on { border-color:#f1cd74; background:#fff4cc; color:#5a3a00; }
+    .loy-more summary { cursor:pointer; font-weight:800; font-size:13.5px; color:var(--soft); }
+    .loy-more h4 { margin:10px 0 4px; font-size:13px; }
+    .loy-chart { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; align-items:end; height:120px; margin:10px 0 4px; }
+    .loy-col { display:grid; grid-template-rows:16px 1fr 16px; height:100%; text-align:center; }
+    .loy-col i { align-self:end; display:block; min-height:3px; border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,#ff9f6e,#e0a93a); }
+    .loy-col small, .loy-val { color:var(--muted); font-size:11px; font-weight:800; }
+    .loy-entries { display:grid; gap:4px; }
+    .loy-entry { display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:center; padding:6px 10px; border-radius:10px; background:var(--surface-2); font-size:13px; font-weight:700; }
+    .loy-entry time { color:var(--muted); font-size:11.5px; font-weight:600; } .loy-entry.claim { background:#fff4cc; color:#5a3a00; }
+    .owner-loy { display:grid; gap:8px; padding:12px 14px; border-radius:16px; border:1px solid var(--line); background:var(--surface); }
+    .owner-loy.ready { border:2px solid #f1cd74; background:linear-gradient(100deg,rgba(255,244,204,.6),var(--surface)); }
+    .owner-loy-top { display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+    .owner-loy-top small { display:block; color:var(--muted); font-size:12.5px; }
+    .owner-loy-balance { text-align:right; } .owner-loy-balance strong { font-size:22px; }
+    .owner-loy-add { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; }
+    .owner-loy-add:has(> button:only-child) { grid-template-columns:auto; justify-content:start; }
+    .owner-loy-add input { min-height:44px; padding:0 12px; border-radius:12px; border:1px solid var(--line); background:var(--input-bg); color:var(--text); font:inherit; }
+    .owner-loy small.given-today { color:var(--danger-text); font-weight:800; }
+    @media (max-width:520px) { .owner-loy-add { grid-template-columns:1fr 1fr; } .owner-loy-add button { grid-column:1/-1; } }
     .qr-choice { display:grid; justify-items:center; gap:4px; padding:18px 12px; border-radius:22px; border:2px solid var(--line); background:var(--surface); color:var(--text); cursor:pointer; box-shadow:var(--card-shadow); transition:transform .15s, border-color .2s; }
     .qr-choice:active { transform:scale(.97); }
     .qr-choice .qc-icon { font-size:38px; line-height:1; } .qr-choice strong { font-size:18px; } .qr-choice small { color:var(--muted); font-size:12px; font-weight:700; }
@@ -800,6 +838,7 @@
       <div class="top-actions">
         <div class="loc-slot" id="loc-slot"></div>
         <button class="theme-btn" id="theme" type="button" aria-pressed="false" aria-label="Night mode" title="Night mode">🌙</button>
+        <button class="pill-btn small" id="my-cards" type="button" hidden data-goto="cards">🎟️ <span data-t="navMyCards">My cards</span></button>
         <button class="pill-btn small" id="login" type="button" data-t="login">Sign in</button>
         <button class="pill-btn small ghost" id="logout" type="button" hidden data-t="logout">Sign out</button>
       </div>
@@ -852,6 +891,7 @@
     <section id="view-qr" hidden aria-live="polite"></section>
     <section id="view-about" hidden aria-label="About RightOffers"></section>
     <section id="view-contact" hidden aria-label="Contact us"></section>
+    <section id="view-cards" hidden aria-live="polite" aria-label="My loyalty cards"></section>
     <noscript><p class="oo-empty">This page needs JavaScript.</p></noscript>
   </main>
   <button class="to-top" id="to-top" type="button" aria-label="Back to top">↑</button>
@@ -867,7 +907,8 @@
         <a href="/pages/offers.html" data-goto="offers">🔥 Today's offers</a>
         <a href="/pages/offers.html?view=videos" data-goto="videos">▶️ Offer videos</a>
         <a href="/pages/offers.html?view=shops" data-goto="shops">🏪 Shops &amp; menu cards</a>
-        <a href="/pages/offers.html?view=about#how" data-goto="about">📱 How the table QR works</a></nav>
+        <a href="/pages/offers.html?view=about#how" data-goto="about">📱 How the table QR works</a>
+        <a href="/pages/offers.html?view=cards" data-goto="cards">🎟️ My loyalty cards</a></nav>
       <nav aria-label="For shop owners"><h4>For shop owners</h4>
         <a href="/pages/offers.html?view=business" data-goto="business">🏪 Add your shop — free</a>
         <a href="/pages/offers.html?view=poster" data-goto="poster">🎨 Free poster maker</a>

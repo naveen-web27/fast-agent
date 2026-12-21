@@ -34,6 +34,11 @@ class ShopInput(Strict):
     order_url: str | None = Field(default=None, max_length=500)
     # Shown to happy customers after a 4-5 star review on the table QR page (migration 043).
     google_review_url: str | None = Field(default=None, max_length=500)
+    # "Order on WhatsApp" sheet on the shop page (migration 047): pickup is always offered while takes_orders is on.
+    takes_orders: bool = True
+    home_delivery: bool = False
+    table_booking: bool = False
+    order_note: str = Field(default="", max_length=120)
     profile_id: UUID | None = None
     # Admins only: the owner's Google email. The shop moves to that owner when they sign in with it.
     owner_email: str | None = Field(default=None, max_length=254)
@@ -199,7 +204,7 @@ class EventInput(Strict):
 
 
 class ShopEventInput(Strict):
-    kind: Literal["view", "call", "whatsapp", "maps", "share", "scan"]
+    kind: Literal["view", "call", "whatsapp", "maps", "share", "scan", "order"]
 
 
 class ReviewInput(Strict):
@@ -233,6 +238,40 @@ class DrawInput(Strict):
     ends_on: date
 
 
+class LoyaltyTierInput(Strict):
+    need: int = Field(ge=1, le=rules.LOYALTY_NEED_RANGE["spend"][1])
+    reward: str = Field(max_length=80)
+
+
+class LoyaltyInput(Strict):
+    """Owner's loyalty card: per visit or per spend (None turns it off) and 1-3 rewards (need = visits or rupees)."""
+    mode: Literal["visits", "spend"] | None = None
+    tiers: list[LoyaltyTierInput] = Field(default_factory=list, max_length=rules.LOYALTY_MAX_TIERS)
+
+
+class JoinCardInput(Strict):
+    """A signed-in customer creates their loyalty card at a shop with their mobile (the owner finds it by mobile)."""
+    shop: str = Field(pattern=r"^[a-z0-9]{6,16}$")
+    mobile: str = Field(max_length=20)
+    name: str = Field(default="", max_length=40)
+
+    @field_validator("mobile")
+    @classmethod
+    def valid_mobile(cls, value: str) -> str:
+        return rules.phone_number(value, mobile=True)
+
+
+class EarnInput(Strict):
+    """Owner adds to a card: per visit = +1 (amount ignored); per spend = the bill in rupees. note = bill number (optional)."""
+    amount: int | None = Field(default=None, ge=1, le=rules.LOYALTY_MAX_BILL)
+    note: str = Field(default="", max_length=40)
+
+
+class ClaimInput(Strict):
+    """Owner gives one reward (picked by its need); that amount is taken off the card."""
+    need: int = Field(ge=1)
+
+
 class MemberInput(Strict):
     phone: str | None = Field(default=None, max_length=20)
     pincode: str | None = Field(default=None, pattern=r"^[1-9][0-9]{5}$")
@@ -253,6 +292,56 @@ class ShopBrief(BaseModel):
     area: str
     district: str
     pincode: str
+
+
+class LoyaltyTier(BaseModel):
+    need: int
+    reward: str
+
+
+class LoyaltyPublic(BaseModel):
+    """A shop's loyalty card for customers: per visit or per spend and its rewards (smallest first)."""
+    mode: str
+    tiers: list[LoyaltyTier]
+
+
+class LoyaltyEntryOut(BaseModel):
+    """earn: +1 visit or +bill rupees; claim: a reward given (amount is negative)."""
+    id: UUID
+    kind: str
+    amount: int
+    reward: str
+    note: str
+    created_at: datetime
+    can_undo: bool = False
+
+
+class CardProgress(BaseModel):
+    """balance = what counts now (6-month expiry, rewards deducted); ready = rewards that can be given now."""
+    balance: int
+    ready: list[LoyaltyTier]
+    next: LoyaltyTier | None
+    remaining: int | None
+    rewards_given: int
+
+
+class MonthTotal(BaseModel):
+    month: str
+    amount: int
+
+
+class MyCard(CardProgress):
+    """The signed-in customer's card at one shop, with monthly totals for the last 6 months."""
+    id: UUID
+    shop: ShopBrief
+    mode: str | None
+    tiers: list[LoyaltyTier]
+    name: str
+    mobile: str
+    open: bool
+    months: list[MonthTotal]
+    recent: list[LoyaltyEntryOut]
+    created_at: datetime
 
 
 class OfferImageOut(BaseModel):
@@ -336,6 +425,10 @@ class PublicShop(ShopBrief):
     address: str
     maps_url: str | None
     order_url: str | None
+    takes_orders: bool
+    home_delivery: bool
+    table_booking: bool
+    order_note: str
     profile_id: UUID | None
     plan_active: bool
     cover_url: str | None
@@ -353,6 +446,7 @@ class ShopDetail(PublicShop):
     offers: list[OfferCard]
     menu: list[MenuPageOut]
     videos: list[VideoCard]
+    loyalty: LoyaltyPublic | None = None
 
 
 class OfferDetail(OfferCard):
@@ -387,6 +481,7 @@ class QrShop(ShopBrief):
     reviews_open: bool
     draw: PublicDraw | None
     last_winner: DrawWinnerPublic | None
+    loyalty: LoyaltyPublic | None = None
 
 
 class ReviewResult(BaseModel):
@@ -528,6 +623,15 @@ class OwnerShop(BaseModel):
     draws: list[DrawOut]
     # Customers who left their mobile for offers (migration 045).
     contact_count: int
+    # WhatsApp orders and loyalty card (migration 047): orders are counted, not stored.
+    takes_orders: bool
+    home_delivery: bool
+    table_booking: bool
+    order_note: str
+    order_count: int
+    loyalty_mode: str | None
+    loyalty_tiers: list[LoyaltyTier]
+    loyalty_cards: int
     last_end_date: date | None
     packs: list[PackOut]
     offers: list[OwnerOffer]
@@ -574,6 +678,25 @@ class ContactPage(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class OwnerCard(CardProgress):
+    """A customer's card for the owner: found by mobile; recent entries with undo for the last 24 hours."""
+    id: UUID
+    mobile: str
+    name: str
+    last_reward_at: datetime | None
+    last_at: datetime
+    recent: list[LoyaltyEntryOut]
+
+
+class LoyaltyPage(BaseModel):
+    results: list[OwnerCard]
+    total: int
+    page: int
+    page_size: int
+    mode: str | None
+    tiers: list[LoyaltyTier]
 
 
 class ReviewOut(BaseModel):

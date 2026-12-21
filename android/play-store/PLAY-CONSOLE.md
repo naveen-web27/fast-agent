@@ -79,7 +79,7 @@ Email `rightconnect.co@gmail.com` · Phone `+91 63825 95243` · Website `https:/
 | --- | --- |
 | Privacy policy | `https://rightoffers.in/pages/privacy.html#rightoffers` |
 | Ads | **No, my app does not contain ads** (the app only shows RightOffers pages; RightConnect pages with AdSense open in the browser). |
-| App access | **All or some functionality is restricted.** Instructions: "Browsing offers, shops, menus and videos needs no sign-in. Liking/reporting offers and the shop-owner features (Shop owners tab → Add your shop) need Google sign-in with any Google account; a reviewer can use their own Google account. The first 3 offers of a new shop are free, so no payment is needed to test publishing." |
+| App access ("Sign in details") | **Yes, some parts are restricted** → **Add details**. Google reviewers do not use their own accounts, so create a separate Gmail for review (e.g. `rightoffers.review@gmail.com`, strong password, **no 2-step verification**), sign in with it once, add a demo shop with one offer (optionally grant it a pack from the admin console). Fill: Name `Google sign-in (shop owner)` · the Gmail and password · Other information: "Browsing offers, shops, menus and videos needs no sign-in. To test sign-in: tap Sign in, choose Use another account and sign in with the Google account above; sign-in opens in a Chrome tab and returns to the app. Shop owner features: open the Shop owners tab; the account has a demo shop with an offer, so publishing, poster maker, table QR and lucky draw can be tested without payment. Account deletion: footer > Delete my account." |
 | Content rating | Start questionnaire → category **All other app types** → see §3a. |
 | Target audience | **18 and over** only. The app is not designed for children. |
 | News app | No |
@@ -110,6 +110,7 @@ request deletion? **Yes** (URL above).
 | --- | --- | --- | --- | --- |
 | Personal info → Name | Yes | No | Optional (only when signing in) | App functionality, Account management |
 | Personal info → Email address | Yes | No | Optional | App functionality, Account management |
+| Personal info → User IDs | Yes (sign-in account ID) | No | Optional | App functionality, Account management |
 | Personal info → Phone number | Yes (shop phone, optional mobile, lucky-draw mobile) | No | Optional | App functionality |
 | Personal info → Address | Yes (shop address of owners) | No | Optional | App functionality |
 | Location → Approximate location | Yes (the area/PIN code the user picks; no GPS) | No | Optional | App functionality |
@@ -117,6 +118,7 @@ request deletion? **Yes** (URL above).
 | Photos and videos → Photos | Yes (posters, menu photos uploaded by owners) | No | Optional | App functionality |
 | Files and docs | Yes (menu PDFs) | No | Optional | App functionality |
 | App activity → App interactions | Yes (views, likes, calls on offers) | No | Required | App functionality, Analytics |
+| App activity → In-app search history | Yes (offer search text; processed ephemerally, not stored) | No | Optional | App functionality |
 | App activity → Other user-generated content | Yes (offer text, table QR reviews) | No | Optional | App functionality |
 | Device or other IDs | Yes (Firebase app-instance ID for notifications) | No | Required | App functionality |
 

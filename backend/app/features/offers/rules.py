@@ -25,7 +25,7 @@ FESTIVALS = (
 )
 REPORT_REASONS = ("adult", "abusive", "fake", "wrong_info", "other")
 EVENT_KINDS = ("view", "share", "click")
-SHOP_EVENT_KINDS = ("view", "call", "whatsapp", "maps", "share")
+SHOP_EVENT_KINDS = ("view", "call", "whatsapp", "maps", "share", "order")
 
 MAX_SHOPS_PER_OWNER = 5
 # Swipe images per offer card (the first one is the poster itself).
@@ -52,6 +52,18 @@ CONTACT_KEEP_DAYS = 730
 DRAW_KEEP_DAYS = 90
 WINNER_SHOW_DAYS = 7
 DRAW_ENTRY_PAGE_SIZE = 50
+# Loyalty card: per visit (+1 each) or per spend (+bill rupees); 1-3 rewards. Each earn counts for LOYALTY_EXPIRY_DAYS
+# (6 months); a reward given uses the oldest first. Owners may undo an entry for LOYALTY_UNDO_HOURS. Kept 2 years.
+LOYALTY_MODES = ("visits", "spend")
+LOYALTY_MAX_TIERS = 3
+LOYALTY_NEED_RANGE = {"visits": (2, 50), "spend": (100, 100_000)}
+LOYALTY_MAX_BILL = 200_000
+LOYALTY_EXPIRY_DAYS = 183
+LOYALTY_UNDO_HOURS = 24
+LOYALTY_PAGE_SIZE = 30
+LOYALTY_RECENT = 8
+LOYALTY_MONTHS = 6
+LOYALTY_KEEP_DAYS = 730
 TREND_WINDOW_HOURS = 72
 ENDING_SOON_DAYS = 3
 
@@ -380,6 +392,71 @@ MIN_START_DELAY_MINUTES, MAX_START_DELAY_MINUTES = 5, 12 * 60
 def india_now(now: datetime) -> tuple[date, time]:
     local = now.astimezone(IST)
     return local.date(), local.time().replace(tzinfo=None)
+
+
+def loyalty_tiers(mode: str | None, tiers: list[tuple[int, str]]) -> list[dict]:
+    """The owner's rewards, smallest first: [{"need": 1000, "reward": "Dessert"}]. need = visits or rupees."""
+    if mode is None:
+        return []
+    if mode not in LOYALTY_MODES:
+        raise RuleError("Choose per visit or per spend.")
+    if not 1 <= len(tiers) <= LOYALTY_MAX_TIERS:
+        raise RuleError(f"Add 1 to {LOYALTY_MAX_TIERS} rewards.")
+    low, high = LOYALTY_NEED_RANGE[mode]
+    cleaned = []
+    for need, reward in tiers:
+        reward = re.sub(r"\s+", " ", reward or "").strip()
+        if not low <= need <= high:
+            raise RuleError(f"Each reward needs {low} to {high} visits." if mode == "visits"
+                            else f"Each reward needs ₹{low} to ₹{high:,} spent.")
+        if not 3 <= len(reward) <= 80:
+            raise RuleError("Write each reward, e.g. Free dessert or 10% off the next bill.")
+        cleaned.append({"need": need, "reward": reward})
+    cleaned.sort(key=lambda tier: tier["need"])
+    if len({tier["need"] for tier in cleaned}) != len(cleaned):
+        raise RuleError("Two rewards cannot need the same amount.")
+    return cleaned
+
+
+def loyalty_balance(entries: list[tuple[datetime, int]], now: datetime, days: int = LOYALTY_EXPIRY_DAYS) -> int:
+    """What counts now: each earn (+) lasts `days`; each claim (-) uses up the oldest earns still valid at that time."""
+    lots: list[list] = []
+    for at, amount in sorted(entries, key=lambda entry: (entry[0], entry[1] < 0)):
+        lots = [lot for lot in lots if lot[0] > at - timedelta(days=days) and lot[1] > 0]
+        if amount > 0:
+            lots.append([at, amount])
+            continue
+        need = -amount
+        for lot in lots:
+            used = min(lot[1], need)
+            lot[1] -= used
+            need -= used
+            if not need:
+                break
+    cutoff = now - timedelta(days=days)
+    return sum(remaining for at, remaining in lots if at > cutoff)
+
+
+def loyalty_progress(balance: int, tiers: list[dict]) -> tuple[list[dict], dict | None, int | None]:
+    """(rewards that can be given now, the next reward not yet reached, how much more it needs)."""
+    ready = [tier for tier in tiers if balance >= tier["need"]]
+    upcoming = next((tier for tier in tiers if balance < tier["need"]), None)
+    return ready, upcoming, upcoming["need"] - balance if upcoming else None
+
+
+def loyalty_months(entries: list[tuple[datetime, int]], now: datetime, months: int = LOYALTY_MONTHS) -> list[tuple[str, int]]:
+    """Earned per India month for the last `months` months, oldest first: [("2026-07", 2400), ...]."""
+    year, month = now.astimezone(IST).year, now.astimezone(IST).month
+    keys = []
+    for _ in range(months):
+        keys.append(f"{year:04d}-{month:02d}")
+        year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+    totals = dict.fromkeys(reversed(keys), 0)
+    for at, amount in entries:
+        key = at.astimezone(IST).strftime("%Y-%m")
+        if amount > 0 and key in totals:
+            totals[key] += amount
+    return list(totals.items())
 
 
 def daily_hours(open_time: time | None, close_time: time | None) -> tuple[time | None, time | None]:

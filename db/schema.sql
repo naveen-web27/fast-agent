@@ -937,9 +937,19 @@ CREATE TABLE offer_shops (
     scan_count INTEGER NOT NULL DEFAULT 0,
     google_review_url VARCHAR(500),
     reviews_seen_at TIMESTAMPTZ,
+    -- WhatsApp orders (migration 047): orders are sent on WhatsApp and only counted, never stored.
+    takes_orders BOOLEAN NOT NULL DEFAULT true,
+    home_delivery BOOLEAN NOT NULL DEFAULT false,
+    table_booking BOOLEAN NOT NULL DEFAULT false,
+    order_note VARCHAR(120) NOT NULL DEFAULT '',
+    order_count INTEGER NOT NULL DEFAULT 0,
+    -- Loyalty card (migration 047): 'visits' or 'spend' (NULL = off) and 1-3 rewards [{"need": 1000, "reward": "Dessert"}].
+    loyalty_mode VARCHAR(6),
+    loyalty_tiers JSONB NOT NULL DEFAULT '[]'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT offer_shops_owner_check CHECK (owner_auth_id IS NOT NULL OR owner_email IS NOT NULL)
+    CONSTRAINT offer_shops_owner_check CHECK (owner_auth_id IS NOT NULL OR owner_email IS NOT NULL),
+    CONSTRAINT offer_shops_loyalty_mode_check CHECK (loyalty_mode IS NULL OR loyalty_mode IN ('visits', 'spend'))
 );
 CREATE INDEX offer_shops_owner_idx ON offer_shops(owner_auth_id);
 CREATE INDEX offer_shops_unclaimed_idx ON offer_shops (lower(owner_email)) WHERE owner_auth_id IS NULL;
@@ -1119,6 +1129,36 @@ CREATE TABLE offer_shop_contacts (
 );
 CREATE INDEX offer_shop_contacts_shop_idx ON offer_shop_contacts(shop_id, last_seen_at DESC);
 
+-- Loyalty cards (migration 047): a signed-in customer's card at a shop with their mobile (one per account and per
+-- mobile per shop); the owner finds it by mobile and adds entries (earn: +1 visit or +bill rupees; claim: -need when a
+-- reward is given). Earns count for 6 months, claims use the oldest first. Deleted after 2 years.
+CREATE TABLE offer_loyalty_cards (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    auth_user_id UUID NOT NULL,
+    mobile CHAR(10) NOT NULL CHECK (mobile ~ '^[6-9][0-9]{9}$'),
+    name VARCHAR(40) NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT offer_loyalty_cards_mobile_key UNIQUE (shop_id, mobile),
+    CONSTRAINT offer_loyalty_cards_user_key UNIQUE (shop_id, auth_user_id)
+);
+CREATE INDEX offer_loyalty_cards_user_idx ON offer_loyalty_cards(auth_user_id);
+CREATE INDEX offer_loyalty_cards_shop_idx ON offer_loyalty_cards(shop_id, updated_at DESC);
+
+CREATE TABLE offer_loyalty_entries (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    card_id UUID NOT NULL REFERENCES offer_loyalty_cards(id) ON DELETE CASCADE,
+    unit VARCHAR(6) NOT NULL CHECK (unit IN ('visits', 'spend')),
+    kind VARCHAR(5) NOT NULL CHECK (kind IN ('earn', 'claim')),
+    amount INTEGER NOT NULL CHECK (amount <> 0),
+    reward VARCHAR(80) NOT NULL DEFAULT '',
+    note VARCHAR(40) NOT NULL DEFAULT '',
+    created_by UUID,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_loyalty_entries_card_idx ON offer_loyalty_entries(card_id, created_at);
+
 CREATE TABLE offer_members (
     auth_user_id UUID PRIMARY KEY,
     phone VARCHAR(10) CHECK (phone IS NULL OR phone ~ '^[6-9][0-9]{9}$'),
@@ -1195,10 +1235,14 @@ ALTER TABLE offer_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_draws ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_draw_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_shop_contacts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_loyalty_cards ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_loyalty_entries ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts FROM anon, authenticated;
+    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
+    offer_loyalty_entries FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
-    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts TO service_role;
+    offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
+    offer_loyalty_entries TO service_role;
 
 -- ==================== 60_notifications.sql ====================
 -- RightOffers app notifications (migration 046). Phones subscribe to Firebase topics "everyone" and "area-<first 3 PIN

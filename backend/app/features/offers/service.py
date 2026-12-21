@@ -25,10 +25,14 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, 
                                          OwnerOffer, OwnerShop, OwnerVideo, PackOut, Pricing, PublicShop, QrShop, ReviewInput,
                                          ReviewOut, ReviewPage, ReviewResult, ShopBrief, ShopDetail, ContactOut, ContactPage,
                                          DrawEntryOut, DrawEntryPage, DrawInput, DrawOut, DrawWinnerPublic, PublicDraw,
+                                         ClaimInput, EarnInput, JoinCardInput, LoyaltyEntryOut, LoyaltyInput,
+                                         LoyaltyPage, LoyaltyPublic, LoyaltyTier, MonthTotal, MyCard, OwnerCard,
                                          ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
                                          VideoText)
-from app.models.offer import (Offer, OfferBanner, OfferDraw, OfferDrawEntry, OfferImage, OfferMember, OfferMenuPage, OfferPack,
-                              OfferReport, OfferReview, OfferShop, OfferShopContact, OfferVideo, OfferVote)
+from app.models.offer import (Offer, OfferBanner, OfferDraw, OfferDrawEntry, OfferImage, OfferLoyaltyCard, OfferLoyaltyEntry,
+                              OfferMember,
+                              OfferMenuPage, OfferPack, OfferReport, OfferReview, OfferShop, OfferShopContact, OfferVideo,
+                              OfferVote)
 
 logger = logging.getLogger(__name__)
 API = "/api/v1/offers"
@@ -231,7 +235,8 @@ async def _public_shop(session: AsyncSession, shop: OfferShop, now: datetime) ->
                                     .order_by(Offer.starts_at.desc()))).scalars().all()
     return PublicShop(
         **brief(shop).model_dump(), about=shop.about, phone=shop.phone, whatsapp=shop.whatsapp, address=shop.address,
-        maps_url=shop.maps_url, order_url=shop.order_url, profile_id=shop.profile_id, plan_active=bool(plan_active),
+        maps_url=shop.maps_url, order_url=shop.order_url, takes_orders=shop.takes_orders, home_delivery=shop.home_delivery,
+        table_booking=shop.table_booking, order_note=shop.order_note, profile_id=shop.profile_id, plan_active=bool(plan_active),
         cover_url=poster_url(latest[0], "thumb") if latest else None, offer_count=len(latest),
     )
 
@@ -299,7 +304,7 @@ async def list_shops(session: AsyncSession, page: int, page_size: int, near: str
     return ShopPage(results=results, total=total, page=page, page_size=page_size)
 
 
-async def shop_detail(session: AsyncSession, slug: str) -> ShopDetail:
+async def shop_detail(session: AsyncSession, slug: str, settings: Settings) -> ShopDetail:
     now = now_utc()
     shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active", ever_paid_clause()))
     if shop is None:
@@ -316,8 +321,9 @@ async def shop_detail(session: AsyncSession, slug: str) -> ShopDetail:
                                     .order_by(OfferVideo.starts_at.desc()))).all()
     public = await _public_shop(session, shop, now)
     extras = await extra_images(session, [offer.id for offer, _ in rows])
+    loyalty = _loyalty_public(shop) if shop.loyalty_mode and await _qr_open(session, settings, shop, now, start_trial=False) else None
     return ShopDetail(**public.model_dump(), offers=[card(offer, row_shop, now, extras) for offer, row_shop in rows],
-                      menu=[menu_out(page) for page in menu], videos=[video_card(video, shop) for video in videos])
+                      menu=[menu_out(page) for page in menu], videos=[video_card(video, shop) for video in videos], loyalty=loyalty)
 
 
 async def menu_bytes(session: AsyncSession, page_id: UUID) -> tuple[bytes, str, str]:
@@ -395,7 +401,8 @@ async def count_offer_event(session: AsyncSession, kind: str, offer_ids: list[UU
 
 async def count_shop_event(session: AsyncSession, slug: str, kind: str) -> None:
     column = {"view": OfferShop.view_count, "call": OfferShop.call_count, "whatsapp": OfferShop.whatsapp_count,
-              "maps": OfferShop.maps_count, "share": OfferShop.share_count, "scan": OfferShop.scan_count}[kind]
+              "maps": OfferShop.maps_count, "share": OfferShop.share_count, "scan": OfferShop.scan_count,
+              "order": OfferShop.order_count}[kind]
     await session.execute(update(OfferShop).where(OfferShop.slug == slug)
                           .values({column.key: column + 1}).execution_options(synchronize_session=False))
     await session.commit()
@@ -484,7 +491,7 @@ def _shop_fields(payload: ShopInput) -> dict:
 
 async def create_shop(session: AsyncSession, settings: Settings, actor: Actor, payload: ShopInput) -> OwnerShop:
     """Owners add their own shop. Admins can add one for an owner's Google email; it moves to them when they sign in."""
-    rules.check_text(settings.offer_blocked_words, payload.name, payload.about, payload.address)
+    rules.check_text(settings.offer_blocked_words, payload.name, payload.about, payload.address, payload.order_note)
     if payload.owner_email and not actor.is_admin:
         raise ForbiddenError("Only RightConnect admins can set the owner's email.")
     if not actor.is_admin:
@@ -501,7 +508,7 @@ async def create_shop(session: AsyncSession, settings: Settings, actor: Actor, p
 
 async def update_shop(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: ShopInput
                       ) -> OwnerShop:
-    rules.check_text(settings.offer_blocked_words, payload.name, payload.about, payload.address)
+    rules.check_text(settings.offer_blocked_words, payload.name, payload.about, payload.address, payload.order_note)
     if payload.owner_email and not actor.is_admin:
         raise ForbiddenError("Only RightConnect admins can change the owner's email.")
     shop = await _owned_shop(session, actor, shop_id, lock=True)
@@ -619,6 +626,11 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
         draws=await _shop_draws(session, shop.id, now),
         contact_count=await session.scalar(select(func.count()).select_from(OfferShopContact)
                                            .where(OfferShopContact.shop_id == shop.id)) or 0,
+        takes_orders=shop.takes_orders, home_delivery=shop.home_delivery, table_booking=shop.table_booking,
+        order_note=shop.order_note, order_count=shop.order_count, loyalty_mode=shop.loyalty_mode,
+        loyalty_tiers=[LoyaltyTier(**tier) for tier in shop.loyalty_tiers or []],
+        loyalty_cards=await session.scalar(select(func.count()).select_from(OfferLoyaltyCard)
+                                           .where(OfferLoyaltyCard.shop_id == shop.id)) or 0,
         packs=[PackOut(id=p.id, kind=p.kind, source=p.source, video_slots=p.video_slots, note=p.note, slots=p.slots,
                        used=used.get(p.id, 0), days=p.days, amount_paise=p.amount_paise,
                        paid_at=p.paid_at, expires_at=p.expires_at, offer_id=p.offer_id) for p in packs],
@@ -989,7 +1001,8 @@ async def qr_shop(session: AsyncSession, settings: Settings, slug: str) -> QrSho
                   draw=PublicDraw(id=draw.id, prize=draw.prize, details=draw.details, ends_at=draw.ends_at) if draw else None,
                   last_winner=DrawWinnerPublic(prize=winner[0].prize, name=(winner[1].name.split() or [""])[0],
                                                bill_hint=rules.bill_hint(winner[1].bill_no), picked_at=winner[0].picked_at)
-                  if winner else None)
+                  if winner else None,
+                  loyalty=_loyalty_public(shop) if is_open and shop.loyalty_mode else None)
 
 
 def review_client_key(shop_id: UUID, device: str | None, ip: str) -> str:
@@ -1103,6 +1116,217 @@ async def delete_review(session: AsyncSession, actor: Actor, review_id: UUID) ->
     if review is None:
         raise NotFoundError("Review not found")
     await session.delete(review)
+    await session.commit()
+
+
+# ---------- loyalty cards ----------
+
+
+def _loyalty_public(shop: OfferShop) -> LoyaltyPublic | None:
+    tiers = shop.loyalty_tiers or []
+    return LoyaltyPublic(mode=shop.loyalty_mode, tiers=[LoyaltyTier(**tier) for tier in tiers]) if shop.loyalty_mode and tiers else None
+
+
+async def _card_entries(session: AsyncSession, card_ids: list[UUID]) -> dict[UUID, list[OfferLoyaltyEntry]]:
+    grouped: dict[UUID, list[OfferLoyaltyEntry]] = {card_id: [] for card_id in card_ids}
+    if card_ids:
+        for entry in await session.scalars(select(OfferLoyaltyEntry).where(OfferLoyaltyEntry.card_id.in_(card_ids))
+                                           .order_by(OfferLoyaltyEntry.created_at, OfferLoyaltyEntry.id)):
+            grouped[entry.card_id].append(entry)
+    return grouped
+
+
+def _card_unit(shop: OfferShop, entries: list[OfferLoyaltyEntry]) -> str:
+    """The shop's current mode; if the owner turned the card off, the unit of the last entry."""
+    return shop.loyalty_mode or (entries[-1].unit if entries else "spend")
+
+
+def _progress(shop: OfferShop, entries: list[OfferLoyaltyEntry], now: datetime) -> dict:
+    unit = _card_unit(shop, entries)
+    mine = [entry for entry in entries if entry.unit == unit]
+    balance = rules.loyalty_balance([(entry.created_at, entry.amount) for entry in mine], now)
+    ready, upcoming, remaining = rules.loyalty_progress(balance, (shop.loyalty_tiers or []) if shop.loyalty_mode else [])
+    return {"balance": balance, "ready": [LoyaltyTier(**tier) for tier in ready],
+            "next": LoyaltyTier(**upcoming) if upcoming else None, "remaining": remaining,
+            "rewards_given": sum(1 for entry in mine if entry.kind == "claim")}
+
+
+def _entry_out(entry: OfferLoyaltyEntry, now: datetime, owner: bool) -> LoyaltyEntryOut:
+    return LoyaltyEntryOut(id=entry.id, kind=entry.kind, amount=entry.amount, reward=entry.reward, note=entry.note,
+                           created_at=entry.created_at,
+                           can_undo=owner and now - entry.created_at < timedelta(hours=rules.LOYALTY_UNDO_HOURS))
+
+
+def _recent(shop: OfferShop, entries: list[OfferLoyaltyEntry], now: datetime, owner: bool) -> list[LoyaltyEntryOut]:
+    unit = _card_unit(shop, entries)
+    return [_entry_out(entry, now, owner) for entry in reversed([e for e in entries if e.unit == unit][-rules.LOYALTY_RECENT:])]
+
+
+def _owner_card(card: OfferLoyaltyCard, shop: OfferShop, entries: list[OfferLoyaltyEntry], now: datetime) -> OwnerCard:
+    unit = _card_unit(shop, entries)
+    claims = [entry.created_at for entry in entries if entry.unit == unit and entry.kind == "claim"]
+    return OwnerCard(**_progress(shop, entries, now), id=card.id, mobile=card.mobile, name=card.name,
+                     last_reward_at=max(claims, default=None), last_at=card.updated_at, recent=_recent(shop, entries, now, True))
+
+
+async def _my_card(session: AsyncSession, settings: Settings, card: OfferLoyaltyCard, shop: OfferShop,
+                   entries: list[OfferLoyaltyEntry], now: datetime) -> MyCard:
+    unit = _card_unit(shop, entries)
+    is_open = bool(shop.status == "active" and shop.loyalty_mode
+                   and await _qr_open(session, settings, shop, now, start_trial=False))
+    months = rules.loyalty_months([(entry.created_at, entry.amount) for entry in entries if entry.unit == unit], now)
+    return MyCard(**_progress(shop, entries, now), id=card.id, shop=brief(shop), mode=shop.loyalty_mode,
+                  tiers=[LoyaltyTier(**tier) for tier in shop.loyalty_tiers or []] if shop.loyalty_mode else [],
+                  name=card.name, mobile=card.mobile, open=is_open,
+                  months=[MonthTotal(month=month, amount=amount) for month, amount in months],
+                  recent=_recent(shop, entries, now, False), created_at=card.created_at)
+
+
+async def my_cards(session: AsyncSession, settings: Settings, user: UUID) -> list[MyCard]:
+    """All of the signed-in customer's cards, most recently used first."""
+    now = now_utc()
+    rows = (await session.execute(select(OfferLoyaltyCard, OfferShop).join(OfferShop, OfferShop.id == OfferLoyaltyCard.shop_id)
+                                  .where(OfferLoyaltyCard.auth_user_id == user)
+                                  .order_by(OfferLoyaltyCard.updated_at.desc()))).all()
+    entries = await _card_entries(session, [card.id for card, _ in rows])
+    return [await _my_card(session, settings, card, shop, entries[card.id], now) for card, shop in rows]
+
+
+async def join_card(session: AsyncSession, settings: Settings, user: UUID, payload: JoinCardInput) -> MyCard:
+    """The customer creates their card at a shop (one per account and one per mobile at that shop)."""
+    now = now_utc()
+    shop = await session.scalar(select(OfferShop).where(OfferShop.slug == payload.shop, OfferShop.status == "active"))
+    if shop is None:
+        raise NotFoundError("Shop not found")
+    mine = await session.scalar(select(OfferLoyaltyCard).where(OfferLoyaltyCard.shop_id == shop.id,
+                                                               OfferLoyaltyCard.auth_user_id == user))
+    if mine is not None:
+        return await _my_card(session, settings, mine, shop, (await _card_entries(session, [mine.id]))[mine.id], now)
+    if not shop.loyalty_mode or not await _qr_open(session, settings, shop, now, start_trial=False):
+        raise ConflictError("This shop has no loyalty card right now.")
+    name = payload.name.strip()
+    rules.check_text(settings.offer_blocked_words, name)
+    if await session.scalar(select(exists().where(OfferLoyaltyCard.shop_id == shop.id, OfferLoyaltyCard.mobile == payload.mobile))):
+        raise ConflictError("This mobile number already has a card at this shop. If it is yours, ask the shop to remove it.")
+    card = OfferLoyaltyCard(shop_id=shop.id, auth_user_id=user, mobile=payload.mobile, name=name)
+    session.add(card)
+    try:
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        raise ConflictError("You or this mobile number already have a card at this shop.") from exc
+    return await _my_card(session, settings, card, shop, [], now)
+
+
+async def leave_card(session: AsyncSession, user: UUID, card_id: UUID) -> None:
+    card = await session.scalar(select(OfferLoyaltyCard).where(OfferLoyaltyCard.id == card_id,
+                                                               OfferLoyaltyCard.auth_user_id == user))
+    if card is None:
+        raise NotFoundError("Card not found")
+    await session.delete(card)
+    await session.commit()
+
+
+async def set_loyalty(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: LoyaltyInput) -> OwnerShop:
+    """Turn the loyalty card on (per visit or per spend, 1-3 rewards) or off. Customers' cards and entries are kept."""
+    tiers = rules.loyalty_tiers(payload.mode, [(tier.need, tier.reward) for tier in payload.tiers])
+    rules.check_text(settings.offer_blocked_words, *(tier["reward"] for tier in tiers))
+    shop = await _owned_shop(session, actor, shop_id, lock=True)
+    shop.loyalty_mode, shop.loyalty_tiers = payload.mode, tiers
+    shop.updated_at = now_utc()
+    await session.commit()
+    return await _owner_shop(session, shop, now_utc(), settings)
+
+
+async def owner_loyalty(session: AsyncSession, actor: Actor, shop_id: UUID, page: int, search: str | None = None) -> LoyaltyPage:
+    """The shop's cards, most recently used first; `search` (4-10 digits) finds mobiles ending with them."""
+    shop = await _owned_shop(session, actor, shop_id)
+    query = select(OfferLoyaltyCard).where(OfferLoyaltyCard.shop_id == shop.id)
+    if search:
+        query = query.where(OfferLoyaltyCard.mobile.like(f"%{search}"))
+    total = await session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    cards = (await session.scalars(query.order_by(OfferLoyaltyCard.updated_at.desc(), OfferLoyaltyCard.id)
+                                   .offset((page - 1) * rules.LOYALTY_PAGE_SIZE).limit(rules.LOYALTY_PAGE_SIZE))).all()
+    entries = await _card_entries(session, [card.id for card in cards])
+    now = now_utc()
+    return LoyaltyPage(results=[_owner_card(card, shop, entries[card.id], now) for card in cards], total=total, page=page,
+                       page_size=rules.LOYALTY_PAGE_SIZE, mode=shop.loyalty_mode,
+                       tiers=[LoyaltyTier(**tier) for tier in shop.loyalty_tiers or []])
+
+
+async def _owned_card(session: AsyncSession, actor: Actor, card_id: UUID, lock: bool = False
+                      ) -> tuple[OfferLoyaltyCard, OfferShop]:
+    query = (select(OfferLoyaltyCard, OfferShop).join(OfferShop, OfferShop.id == OfferLoyaltyCard.shop_id)
+             .where(OfferLoyaltyCard.id == card_id, owner_clause(actor)))
+    row = (await session.execute(query.with_for_update(of=OfferLoyaltyCard) if lock else query)).first()
+    if row is None:
+        raise NotFoundError("Card not found")
+    return row[0], row[1]
+
+
+async def _fresh_owner_card(session: AsyncSession, card: OfferLoyaltyCard, shop: OfferShop) -> OwnerCard:
+    return _owner_card(card, shop, (await _card_entries(session, [card.id]))[card.id], now_utc())
+
+
+async def add_loyalty_entry(session: AsyncSession, settings: Settings, actor: Actor, card_id: UUID, payload: EarnInput) -> OwnerCard:
+    """Owner adds +1 visit or the bill amount. Needs the table QR plan (its unused free trial starts by itself)."""
+    now = now_utc()
+    card, shop = await _owned_card(session, actor, card_id, lock=True)
+    if not shop.loyalty_mode:
+        raise ConflictError("Turn on the loyalty card first.")
+    if shop.status != "active":
+        raise ConflictError("This shop is hidden by RightConnect. Please contact support.")
+    if not await _qr_open(session, settings, shop, now, start_trial=True):
+        raise PaymentNeededError("Loyalty cards need the table QR plan. Renew it to keep adding visits and bills.")
+    amount = 1 if shop.loyalty_mode == "visits" else payload.amount
+    if not amount:
+        raise rules.RuleError("Enter the bill amount in rupees.")
+    note = payload.note.strip()
+    rules.check_text(settings.offer_blocked_words, note)
+    session.add(OfferLoyaltyEntry(card_id=card.id, unit=shop.loyalty_mode, kind="earn", amount=amount, note=note,
+                                  created_by=actor.auth_id))
+    card.updated_at = now
+    await session.commit()
+    return await _fresh_owner_card(session, card, shop)
+
+
+async def claim_loyalty_reward(session: AsyncSession, actor: Actor, card_id: UUID, payload: ClaimInput) -> OwnerCard:
+    """Owner gives one reward: its amount is taken off the card (oldest bills first). Works even if the plan ended."""
+    card, shop = await _owned_card(session, actor, card_id, lock=True)
+    tier = next((tier for tier in shop.loyalty_tiers or [] if tier["need"] == payload.need), None) if shop.loyalty_mode else None
+    if tier is None:
+        raise NotFoundError("This reward is not on the shop's loyalty card any more.")
+    progress = _progress(shop, (await _card_entries(session, [card.id]))[card.id], now_utc())
+    if progress["balance"] < tier["need"]:
+        raise ConflictError(f"Not ready yet: {progress['balance']} of {tier['need']} visits." if shop.loyalty_mode == "visits"
+                            else f"Not ready yet: ₹{progress['balance']} of ₹{tier['need']}.")
+    session.add(OfferLoyaltyEntry(card_id=card.id, unit=shop.loyalty_mode, kind="claim", amount=-tier["need"],
+                                  reward=tier["reward"], created_by=actor.auth_id))
+    card.updated_at = now_utc()
+    await session.commit()
+    return await _fresh_owner_card(session, card, shop)
+
+
+async def undo_loyalty_entry(session: AsyncSession, actor: Actor, entry_id: UUID) -> OwnerCard:
+    """Remove a visit, bill or reward added by mistake, within LOYALTY_UNDO_HOURS."""
+    row = (await session.execute(select(OfferLoyaltyEntry, OfferLoyaltyCard, OfferShop)
+                                 .join(OfferLoyaltyCard, OfferLoyaltyCard.id == OfferLoyaltyEntry.card_id)
+                                 .join(OfferShop, OfferShop.id == OfferLoyaltyCard.shop_id)
+                                 .where(OfferLoyaltyEntry.id == entry_id, owner_clause(actor)))).first()
+    if row is None:
+        raise NotFoundError("Entry not found")
+    entry, card, shop = row
+    if now_utc() - entry.created_at > timedelta(hours=rules.LOYALTY_UNDO_HOURS):
+        raise ConflictError(f"Entries can only be undone within {rules.LOYALTY_UNDO_HOURS} hours.")
+    await session.delete(entry)
+    await session.commit()
+    return await _fresh_owner_card(session, card, shop)
+
+
+async def remove_loyalty_card(session: AsyncSession, actor: Actor, card_id: UUID) -> None:
+    """Owner removes a card made with a wrong mobile, so the right customer can create theirs."""
+    card, _ = await _owned_card(session, actor, card_id, lock=True)
+    await session.delete(card)
     await session.commit()
 
 
@@ -1501,8 +1725,8 @@ async def admin_set_shop(session: AsyncSession, shop_id: UUID, status: str, note
 async def purge(session: AsyncSession) -> dict[str, int]:
     """Delete posters and videos that ended more than ENDED_KEEP_DAYS ago (hidden ones after 30 days, for admin review),
     banners that ended 30 days ago, checkouts never paid within two days, reviews older than REVIEW_KEEP_DAYS and lucky
-    draws (with their mobile numbers) DRAW_KEEP_DAYS after they ended, and customer contacts CONTACT_KEEP_DAYS after their
-    last visit."""
+    draws (with their mobile numbers) DRAW_KEEP_DAYS after they ended, customer contacts CONTACT_KEEP_DAYS after their
+    last visit, and loyalty entries (and cards idle that long) after LOYALTY_KEEP_DAYS."""
     now = now_utc()
     keep, review = now - timedelta(days=rules.ENDED_KEEP_DAYS), now - timedelta(days=30)
     offers = await session.execute(delete(Offer).where(or_(and_(Offer.status == "active", Offer.ends_at < keep),
@@ -1516,7 +1740,11 @@ async def purge(session: AsyncSession) -> dict[str, int]:
     draws = await session.execute(delete(OfferDraw).where(OfferDraw.ends_at < now - timedelta(days=rules.DRAW_KEEP_DAYS)))
     contacts = await session.execute(delete(OfferShopContact).where(
         OfferShopContact.last_seen_at < now - timedelta(days=rules.CONTACT_KEEP_DAYS)))
+    loyalty_cutoff = now - timedelta(days=rules.LOYALTY_KEEP_DAYS)
+    stamps = await session.execute(delete(OfferLoyaltyEntry).where(OfferLoyaltyEntry.created_at < loyalty_cutoff))
+    cards = await session.execute(delete(OfferLoyaltyCard).where(OfferLoyaltyCard.updated_at < loyalty_cutoff))
     await session.commit()
     return {"posters": offers.rowcount or 0, "videos": videos.rowcount or 0, "banners": banners.rowcount or 0,
             "unpaid checkouts": packs.rowcount or 0, "old reviews": reviews.rowcount or 0, "old lucky draws": draws.rowcount or 0,
-            "old customer contacts": contacts.rowcount or 0}
+            "old customer contacts": contacts.rowcount or 0, "old loyalty entries": stamps.rowcount or 0,
+            "idle loyalty cards": cards.rowcount or 0}
