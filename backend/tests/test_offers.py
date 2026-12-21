@@ -377,6 +377,8 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-events", names("POST", "/offers/shops/abc123xyz/events"))
         self.assertIn("offer-payments", names("POST", "/offers/owner/packs/order"))
         self.assertIn("offer-events", names("POST", "/offers/videos/7c1f/play"))
+        self.assertIn("offer-events", names("POST", "/offers/videos/7c1f/share"))
+        self.assertIn("offer-vote", names("PUT", "/offers/videos/7c1f/like"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/videos"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/packs/grant"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/offers/7c1f/banners"))

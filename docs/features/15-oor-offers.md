@@ -120,6 +120,19 @@ flowchart LR
 - **Policies:** [`pages/terms.html`](../../frontend/pages/terms.html) (owner rules, plans, lucky draws, reviews, liability) and [`pages/refunds.html`](../../frontend/pages/refunds.html) (one-time plans, no auto-renewal; full refund when not activated, charged twice or removed by mistake; ask within 7 days; refund in 5–7 working days via Razorpay). The payment step links both. **Review the wording before relying on it.**
 - **Account deletion:** [`pages/delete-account.html`](../../frontend/pages/delete-account.html) (footer → Delete my account; also the Google Play deletion URL). Requests come by email/WhatsApp from the Google account and are handled by an admin within 30 days: remove the member row, votes/reports, and owned shops with their offers, videos, menu, reviews, draws and contacts; payment records are kept for tax law. The privacy policy has a RightOffers section (`privacy.html#rightoffers`).
 
+## Video cards, likes and shares (migration 047)
+
+- A shop that posted a video but no poster shows its video as a feed card (cover + ▶, title, shop) on the Trending, New
+  and Live tabs (without a category or search), after the shop's posters. Videos have **❤ like** (signed in;
+  `offer_video_likes`, `offer_videos.like_count`) and **↗ share** (`/v/<video id>` WhatsApp preview → opens the offers
+  page and plays it; `share_count`). The video player, the feed card and the owner's video row all have both; the owner
+  row shows plays · likes · shares. Endpoints: `GET /offers/videos/{id}`, `PUT /offers/videos/{id}/like`,
+  `GET /offers/video-likes?ids=`, `POST /offers/videos/{id}/share`.
+- **End dates and new packs:** an offer or video can run until its pack ends (max 30 days from its start). The date
+  picker now allows a later date when a newer pack has a free slot; saving it moves the item to that pack
+  (`OwnerOffer.max_end_date`, `OwnerVideo.max_end_date`, `OwnerShop.video_last_end_date`). When the plan is what stops
+  the date, the form says so ("Buy a new pack to extend it").
+
 ## WhatsApp orders and loyalty card (migration 047)
 
 - **Order on WhatsApp (0% commission):** the shop page shows **🛍️ Order on WhatsApp** when the shop takes orders (on by

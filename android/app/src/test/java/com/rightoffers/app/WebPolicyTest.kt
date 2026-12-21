@@ -20,7 +20,7 @@ class WebPolicyTest {
 
     @Test
     fun onlyRightOffersPagesStayInTheApp() {
-        for (path in listOf("/", "", null, "/pages/offers.html", "/o/abc", "/s/shop1", "/m/shop1", "/pages/privacy.html",
+        for (path in listOf("/", "", null, "/pages/offers.html", "/o/abc", "/s/shop1", "/m/shop1", "/v/0f8c2d6e-1b2a-4c3d-9e8f-123456789abc", "/pages/privacy.html",
             "/pages/terms.html", "/pages/refunds.html", "/pages/delete-account.html", "/api/v1/offers/menu/x.pdf")) {
             assertEquals(path.toString(), Route.STAY, main("https", "rightoffers.in", path))
         }

@@ -193,6 +193,10 @@ class VoteInput(Strict):
     value: Literal[-1, 0, 1]
 
 
+class VideoLikeInput(Strict):
+    liked: bool
+
+
 class ReportInput(Strict):
     reason: Literal[rules.REPORT_REASONS]  # type: ignore[valid-type]
     note: str = Field(default="", max_length=300)
@@ -402,6 +406,7 @@ class VideoCard(BaseModel):
     cover_url: str
     ends_at: datetime
     shop: ShopBrief
+    like_count: int = 0
 
 
 class VideoPage(BaseModel):
@@ -514,7 +519,10 @@ class OwnerVideo(VideoCard):
     hidden_reason: str | None
     live: bool
     play_count: int
+    share_count: int = 0
     starts_at: datetime
+    # Latest end date the owner can pick (its pack, or a newer pack with a free video slot; max days from the start).
+    max_end_date: date | None = None
 
 
 class PackOut(BaseModel):
@@ -543,6 +551,8 @@ class OwnerOffer(OfferCard):
     pack_id: UUID
     banners: list[BannerOut]
     paused: bool
+    # Latest end date the owner can pick (its pack, or a newer pack with a free poster slot; max days from the start).
+    max_end_date: date | None = None
 
 
 class DrawEntryOut(BaseModel):
@@ -633,6 +643,8 @@ class OwnerShop(BaseModel):
     loyalty_tiers: list[LoyaltyTier]
     loyalty_cards: int
     last_end_date: date | None
+    # Latest end date for a new video (the pack with a free video slot that runs longest).
+    video_last_end_date: date | None = None
     packs: list[PackOut]
     offers: list[OwnerOffer]
     videos: list[OwnerVideo]

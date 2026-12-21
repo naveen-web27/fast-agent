@@ -248,6 +248,9 @@ class OfferVideo(Base):
     status: Mapped[str] = mapped_column(String(8), nullable=False, default="active", server_default="active")
     hidden_reason: Mapped[str | None] = mapped_column(String(200))
     play_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    # Likes and shares (migration 047): videos show in the feed like posters.
+    like_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    share_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
 
@@ -412,4 +415,15 @@ class OfferLoyaltyEntry(Base):
     reward: Mapped[str] = mapped_column(String(80), nullable=False, default="", server_default=text("''"))
     note: Mapped[str] = mapped_column(String(40), nullable=False, default="", server_default=text("''"))
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferVideoLike(Base):
+    """One like per signed-in visitor per offer video. Migration 047."""
+    __tablename__ = "offer_video_likes"
+    __table_args__ = (Index("offer_video_likes_user_idx", "auth_user_id"),)
+
+    video_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_videos.id", ondelete="CASCADE"),
+                                                primary_key=True)
+    auth_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())

@@ -5,6 +5,7 @@ The static page cannot set per-offer Open Graph tags, so these tiny HTML pages c
 """
 from html import escape
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, Request
 from fastapi.responses import HTMLResponse
@@ -15,8 +16,8 @@ from sqlalchemy.orm import defer
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.features.offers import rules
-from app.features.offers.service import live_offer, now_utc
-from app.models.offer import Offer, OfferShop
+from app.features.offers.service import live_offer, live_video, now_utc, video_cover_url
+from app.models.offer import Offer, OfferShop, OfferVideo
 
 router = APIRouter()
 Slug = Annotated[str, Path(min_length=6, max_length=16, pattern=r"^[a-z0-9]+$")]
@@ -43,9 +44,12 @@ def preview_page(base: str, target: str, title: str, description: str, image: st
         '<meta name="twitter:card" content="summary_large_image">',
     ]
     if image:
-        tags += [f'<meta property="og:image" content="{escape(base + image)}">',
-                 '<meta property="og:image:type" content="image/jpeg">',
-                 '<meta property="og:image:width" content="540">', '<meta property="og:image:height" content="675">']
+        # Video covers may be YouTube thumbnails (absolute https links); posters are our own paths.
+        absolute = image.startswith("https://")
+        tags += [f'<meta property="og:image" content="{escape(image if absolute else base + image)}">']
+        if not absolute:
+            tags += ['<meta property="og:image:type" content="image/jpeg">',
+                     '<meta property="og:image:width" content="540">', '<meta property="og:image:height" content="675">']
     html = (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -90,6 +94,22 @@ async def shop_link(slug: Slug, request: Request, session: AsyncSession = Depend
     place = ", ".join(part for part in (shop.area, shop.district) if part)
     return preview_page(base, f"{page}?shop={shop.slug}", f"{shop.name} — offers & menu",
                         f"{place} · RightOffers" if place else "RightOffers", image)
+
+
+@router.get("/v/{video_id}", include_in_schema=False)
+async def video_link(video_id: UUID, request: Request, session: AsyncSession = Depends(get_db),
+                     settings: Settings = Depends(get_settings)) -> HTMLResponse:
+    """A shared offer video: WhatsApp preview with its cover, then the offers page opens and plays it."""
+    base, page = site(request, settings)
+    row = (await session.execute(
+        select(OfferVideo, OfferShop).join(OfferShop, OfferShop.id == OfferVideo.shop_id)
+        .where(OfferVideo.id == video_id, live_video(now_utc())).options(defer(OfferVideo.cover)))).first()
+    if row is None:
+        return preview_page(base, page, "This video has ended", "See today's offers from shops near you.", None)
+    video, shop = row
+    place = ", ".join(part for part in (shop.area, shop.district) if part)
+    return preview_page(base, f"{page}?video={video.id}", f"▶ {video.title} — {shop.name}",
+                        f"{place} · RightOffers" if place else "RightOffers", video_cover_url(video))
 
 
 @router.get("/m/{slug}", include_in_schema=False)

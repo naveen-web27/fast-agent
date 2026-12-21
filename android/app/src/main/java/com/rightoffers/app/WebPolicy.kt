@@ -36,7 +36,7 @@ object WebPolicy {
         "/", "/index.html", "/pages/offers.html", "/pages/privacy.html", "/pages/terms.html", "/pages/refunds.html",
         "/pages/delete-account.html",
     )
-    private val APP_PREFIXES = listOf("/o/", "/s/", "/m/", "/api/")
+    private val APP_PREFIXES = listOf("/o/", "/s/", "/m/", "/v/", "/api/")
 
     fun isAppPath(path: String?): Boolean {
         val clean = path?.takeIf { it.isNotEmpty() } ?: "/"

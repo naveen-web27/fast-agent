@@ -1183,6 +1183,9 @@ CREATE TABLE offer_videos (
     status VARCHAR(8) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'hidden')),
     hidden_reason VARCHAR(200),
     play_count INTEGER NOT NULL DEFAULT 0,
+    -- Likes and shares (migration 047): videos show in the feed like posters.
+    like_count INTEGER NOT NULL DEFAULT 0,
+    share_count INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CHECK (ends_at > starts_at),
@@ -1191,6 +1194,15 @@ CREATE TABLE offer_videos (
 CREATE INDEX offer_videos_live_idx ON offer_videos(status, ends_at);
 CREATE INDEX offer_videos_shop_idx ON offer_videos(shop_id, ends_at);
 CREATE INDEX offer_videos_pack_idx ON offer_videos(pack_id);
+
+-- One like per signed-in visitor per offer video (migration 047).
+CREATE TABLE offer_video_likes (
+    video_id UUID NOT NULL REFERENCES offer_videos(id) ON DELETE CASCADE,
+    auth_user_id UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (video_id, auth_user_id)
+);
+CREATE INDEX offer_video_likes_user_idx ON offer_video_likes(auth_user_id);
 
 -- Paid big-banner (migration 040) (spotlight) placements for one PIN code, set by an admin who collects the fee offline.
 CREATE TABLE offer_banners (
@@ -1237,12 +1249,13 @@ ALTER TABLE offer_draw_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_shop_contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_loyalty_cards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_loyalty_entries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_video_likes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
     offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
-    offer_loyalty_entries FROM anon, authenticated;
+    offer_loyalty_entries, offer_video_likes FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
     offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
-    offer_loyalty_entries TO service_role;
+    offer_loyalty_entries, offer_video_likes TO service_role;
 
 -- ==================== 60_notifications.sql ====================
 -- RightOffers app notifications (migration 046). Phones subscribe to Firebase topics "everyone" and "area-<first 3 PIN

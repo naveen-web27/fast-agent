@@ -122,6 +122,9 @@
       loyMyReady: '{n} reward(s) ready to claim', loyMySignIn: 'Sign in to see your loyalty cards.', loyMonthly: 'Last 6 months', loyRecent: 'Recent', loyOpenShop: 'Open shop',
       loyTotalSpend: 'spent (last 6 months)', loyTotalVisits: 'visits (last 6 months)', loyBalanceSpend: 'on your card', loyBalanceVisits: 'on your card',
       navMyCards: 'My cards',
+      videoCardFlag: '▶ Video', videoWatch: 'Watch video', videoShareText: '▶ {t} — {s}', videoMoreOffers: 'Videos from shops near you',
+      endsPlanNote: 'Your plan ends {d}, so this cannot run longer. Buy a new pack to extend it into the next month.',
+      sharesLabel: '{n} shares', likesLabel: '{n} likes',
     },
   };
   const CATEGORY_ICONS = { food: '🍛', bakery: '🍰', grocery: '🛒', textiles: '🧵', fashion: '👟', jewellery: '💍', mobile: '📱', electronics: '📺', home: '🏠', beauty: '💇', health: '💊', education: '📚', auto: '🚗', hardware: '🔧', services: '🛠️', other: '✨' };
@@ -134,7 +137,7 @@
     lang: 'en',
     view: 'offers', tab: 'trending', category: '', q: '', page: 1, total: 0, offers: [], loading: false,
     videos: [], videoPage: 1, videoTotal: 0, shops: [], shopPage: 1, shopTotal: 0, shopCategory: '', shopQ: '',
-    votes: {}, client: null, session: null, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null, myCards: null,
+    votes: {}, client: null, session: null, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null, myCards: null, videoLikes: new Set(),
   };
 
   // ---------- helpers ----------
@@ -293,6 +296,9 @@
     $('#my-cards').hidden = !session;
     if (!changed) return;
     state.myCards = null;
+    state.videoLikes = new Set();
+    if (session) loadVideoLikes($$('[data-video-like]').map((button) => button.dataset.videoLike));
+    else refreshVideoLikes();
     if (state.view === 'cards') renderMyCards();
     // Back from Google sign-in on the table QR's loyalty panel: show the card form now.
     if (state.view === 'qr' && $('.qr-choice[data-qr-go="loyalty"][aria-pressed="true"]')) showQrPanel('loyalty', false);
@@ -380,6 +386,9 @@
     showView(PAGE_VIEWS.includes(view) ? view : 'offers', { push: false });
     if (location.hash && ['about', 'contact'].includes(view)) requestAnimationFrame(() => $(location.hash)?.scrollIntoView({ block: 'start' }));
     if (params.get('o')) openOfferBySlug(params.get('o'));
+    if (/^[0-9a-f-]{36}$/i.test(params.get('video') || '')) {
+      api(`/offers/videos/${params.get('video')}`).then(playVideo).catch((problem) => toast(errorText(problem), true));
+    }
   }
   // ---------- feed ----------
   function renderFilters() {
@@ -409,10 +418,10 @@
       const start = state.offers.length;
       state.offers.push(...data.results);
       if (reset) $('#grid').innerHTML = '';
-      await appendCards(data.results, start);
+      const videoCards = await appendCards(data.results, start);
       if (state.session) { await loadVotes(data.results.map((offer) => offer.id)); refreshVoteButtons(); }
       if (reset && state.tab === 'trending' && !state.category && !state.q) { renderTicker(data.results); loadSpotlight(); renderHeroStats(data.total); }
-      if (!state.offers.length) renderEmptyFeed();
+      if (!state.offers.length && !videoCards) renderEmptyFeed();
       state.page += 1;
     } catch (problem) {
       if (reset) $('#grid').innerHTML = `<div class="oo-empty"><strong>${esc(t('error'))}</strong>${esc(errorText(problem))}</div>`;
@@ -472,18 +481,83 @@
         <button class="icon-btn" type="button" data-share="${esc(offer.id)}" aria-label="${esc(t('share'))}">↗</button>
       </div></article>`;
   }
+  // A shop's video as a poster-style card (for shops that posted a video but no poster), with like and share.
+  function videoCardHtml(video) {
+    const shop = video.shop;
+    const liked = state.videoLikes.has(video.id);
+    return `<article class="card video-card" data-video-card="${esc(video.id)}">
+      <div class="poster" role="button" tabindex="0" data-video="${esc(video.id)}" aria-label="${esc(t('videoWatch'))}: ${esc(video.title)}">
+        <img src="${esc(safeUrl(video.cover_url))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+        <span class="play-badge" aria-hidden="true">▶</span>
+        <span class="flags"><span class="flag video">${esc(t('videoCardFlag'))}</span></span>
+      </div>
+      <div class="info" data-video="${esc(video.id)}"><h3>${esc(video.title)}</h3><div class="ends">⏳ ${esc(endsText(video.ends_at))}</div></div>
+      <div class="meta">
+        <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
+          <span><strong>${esc(shop.name)}</strong><small>📍 ${esc(shop.area || shop.district || shop.pincode)}</small></span></button>
+        <button class="icon-btn${liked ? ' liked' : ''}" type="button" data-video-like="${esc(video.id)}" aria-label="${esc(t('like'))}" aria-pressed="${liked}">❤ <span>${video.like_count || ''}</span></button>
+        <button class="icon-btn" type="button" data-video-share="${esc(video.id)}" aria-label="${esc(t('share'))}">↗</button>
+      </div></article>`;
+  }
+  async function loadVideoLikes(ids) {
+    if (!state.session || !ids.length) return;
+    try {
+      const liked = await api(`/offers/video-likes?ids=${ids.slice(0, 30).join(',')}`, { auth: true });
+      liked.forEach((id) => state.videoLikes.add(id));
+      refreshVideoLikes();
+    } catch (_) { /* Hearts just stay empty. */ }
+  }
+  function refreshVideoLikes() {
+    $$('[data-video-like]').forEach((button) => {
+      const video = findVideo(button.dataset.videoLike);
+      const liked = state.videoLikes.has(button.dataset.videoLike);
+      button.classList.toggle('liked', liked);
+      button.setAttribute('aria-pressed', String(liked));
+      if (video) $('span', button).textContent = video.like_count || '';
+    });
+  }
+  async function likeVideo(id, button) {
+    if (!state.session) { askLogin('signInLike'); return; }
+    const video = findVideo(id);
+    const liked = !state.videoLikes.has(id);
+    button.disabled = true;
+    try {
+      const result = await api(`/offers/videos/${id}/like`, { method: 'PUT', auth: true, body: { liked } });
+      if (liked) state.videoLikes.add(id); else state.videoLikes.delete(id);
+      if (video) video.like_count = result.like_count;
+      refreshVideoLikes();
+      if (liked) { button.classList.remove('heart-pop'); void button.offsetWidth; button.classList.add('heart-pop'); }
+    } catch (problem) { toast(errorText(problem), true); }
+    button.disabled = false;
+  }
+  function shareVideo(video) {
+    shareLink(`/v/${video.id}`, t('videoShareText', { t: video.title, s: video.shop.name }),
+      () => fetch(`${API}/offers/videos/${encodeURIComponent(video.id)}/share`, { method: 'POST', keepalive: true }).catch(() => {}));
+  }
+  // Videos from shops that have no poster in the loaded feed show as cards, so a video-only shop is not invisible.
+  const VIDEO_CARD_TABS = ['trending', 'new', 'live'];
+  function videoOnlyCards(videos) {
+    if (!VIDEO_CARD_TABS.includes(state.tab) || state.category || state.q) return [];
+    if (state.offers.length < state.total) return [];
+    const withPoster = new Set(state.offers.map((offer) => offer.shop.slug));
+    return videos.filter((video) => !withPoster.has(video.shop.slug));
+  }
   async function appendCards(offers, start) {
     const grid = $('#grid');
-    const videos = offers.length && state.view === 'offers' ? await stripVideos() : [];
+    const videos = state.view === 'offers' ? await stripVideos() : [];
     const html = [];
     offers.forEach((offer, index) => {
       html.push(cardHtml(offer));
       const position = start + index + 1;
       if (videos.length && position % VIDEO_EVERY === 0) html.push(videoStripHtml(videos, position / VIDEO_EVERY - 1));
     });
-    if (start === 0 && offers.length < VIDEO_EVERY && videos.length) html.push(videoStripHtml(videos, 0));
+    const extra = videoOnlyCards(videos);
+    html.push(...extra.map(videoCardHtml));
+    if (start === 0 && offers.length && offers.length < VIDEO_EVERY && videos.length > extra.length) html.push(videoStripHtml(videos, 0));
     grid.insertAdjacentHTML('beforeend', html.join(''));
     $$('.card:not([data-ready])', grid).forEach(prepareCard);
+    if (extra.length) loadVideoLikes(extra.map((video) => video.id));
+    return extra.length;
   }
 
   // Cards fade in on scroll, tilt toward the pointer, and count a view once per browser session.
@@ -721,11 +795,15 @@
   }
   function playVideo(video) {
     const src = embedUrl(video.source_url);
+    if (!findVideo(video.id)) state.videos.push(video);
+    loadVideoLikes([video.id]);
     fetch(`${API}/offers/videos/${encodeURIComponent(video.id)}/play`, { method: 'POST', keepalive: true }).catch(() => {});
     const sheet = openSheet(`<h2>${esc(video.title)}</h2><p>🏪 ${esc(video.shop.name)} · ⏳ ${esc(endsText(video.ends_at))}</p>
       ${src ? `<div class="video-frame"><iframe src="${esc(src)}" title="${esc(video.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : ''}
       ${video.description ? `<p style="margin-top:12px">${esc(video.description)}</p>` : ''}
       <div class="actions"><a class="pill-btn" href="${esc(safeUrl(video.source_url))}" target="_blank" rel="noopener">↗ ${video.platform === 'instagram' ? 'Instagram' : 'YouTube'}</a>
+      <button class="icon-btn${state.videoLikes.has(video.id) ? ' liked' : ''}" type="button" data-video-like="${esc(video.id)}" aria-label="${esc(t('like'))}" aria-pressed="${state.videoLikes.has(video.id)}">❤ <span>${video.like_count || ''}</span></button>
+      <button class="pill-btn" type="button" data-video-share="${esc(video.id)}">↗ ${esc(t('share'))}</button>
       <button class="pill-btn" type="button" data-shop="${esc(video.shop.slug)}">${esc(t('viewShopBtn'))}</button>
       <button class="pill-btn glow" type="button" data-close>${esc(t('close'))}</button></div>`);
     return sheet;
@@ -1511,16 +1589,19 @@
 
   // ---------- offer form ----------
   const isoDay = (date) => date.toLocaleDateString('en-CA');
+  // Under an end-date field: when the plan (not the 30-day limit) stops the date, say so and how to go further.
+  function planLimitNote(maxDay, startsAt) {
+    if (!maxDay || !state.config) return '';
+    const start = startsAt ? new Date(startsAt) : new Date();
+    const fullRun = isoDay(new Date(start.getTime() + state.config.max_days * 86_400_000));
+    return maxDay < fullRun ? ` ${esc(t('endsPlanNote', { d: fmtDate(maxDay) }))}` : '';
+  }
   function offerForm(shop, offer) {
     const config = state.config;
     // Without a plan yet, the new pack (bought at publish) allows up to max_days from today.
     let maxDay = shop.last_end_date || isoDay(new Date(Date.now() + config.max_days * 86_400_000));
     if (!offer && !state.payNext && freeReady(shop)) maxDay = isoDay(new Date(Date.now() + Math.min(config.free_days, config.max_days) * 86_400_000));
-    if (offer) {
-      const pack = shop.packs.find((item) => item.id === offer.pack_id);
-      const limit = Math.min(new Date(offer.starts_at).getTime() + config.max_days * 86_400_000, pack?.expires_at ? new Date(pack.expires_at).getTime() : Infinity);
-      maxDay = isoDay(new Date(limit));
-    }
+    if (offer) maxDay = offer.max_end_date || maxDay;
     const text = (name, label, value, attrs = '') => `<div class="field"><label for="offer-${name}">${esc(t(label))}</label><input id="offer-${name}" name="${name}" value="${esc(value ?? '')}" ${attrs}></div>`;
     const sheet = openSheet(`<form novalidate><h2>${esc(offer ? t('editOffer') : t('newOffer'))} · ${esc(shop.name)}</h2>
       ${offer ? '' : `<div class="field"><span>${esc(t('poster'))}</span><label class="poster-drop" id="poster-drop"><span>${esc(t('choosePoster'))}<br><small>${esc(t('posterHelp'))}</small></span><input type="file" accept="image/*" name="poster" multiple></label>
@@ -1537,7 +1618,7 @@
       <div class="row2"><div class="field"><label for="offer-festival">${esc(t('festival'))}</label><select id="offer-festival" name="festival"><option value="">${esc(t('none'))}</option>
         ${FESTIVALS.map((key) => `<option value="${key}" ${offer?.festival === key ? 'selected' : ''}>${esc(t(`fest_${key}`))}</option>`).join('')}</select></div>
         <div class="field"><label for="offer-ends">${esc(t('endsOnLabel'))}</label><input id="offer-ends" name="ends_on" type="date" min="${isoDay(new Date())}" ${maxDay ? `max="${esc(maxDay)}"` : ''} value="${offer ? esc(isoDay(new Date(offer.ends_at))) : ''}">
-        <small>${esc(t('endsHelp', { x: config.default_days, d: maxDay ? fmtDate(maxDay) : '—' }))}</small></div></div>
+        <small>${esc(t('endsHelp', { x: config.default_days, d: maxDay ? fmtDate(maxDay) : '—' }))}${planLimitNote(maxDay, offer?.starts_at)}</small></div></div>
       <fieldset class="field hours-field"><legend>${esc(t('hoursLabel'))}</legend>
         <div class="hours-mode">
           <label><input type="radio" name="hours_mode" value="all" ${offer?.open_time ? '' : 'checked'}> ${esc(t('allDay'))}</label>
@@ -2368,10 +2449,11 @@
       return `<div class="owner-offer owner-video"><div class="pic"><img src="${esc(safeUrl(video.cover_url))}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>
         <div><h3>${esc(video.title)}</h3>
           <span class="status ${status}">${esc(status === 'live' ? t('live') : status === 'ended' ? t('ended') : t('hidden'))}</span>
-          <span class="nums">${esc(status === 'live' ? endsText(video.ends_at) : fmtDate(video.ends_at))} · ▶ ${esc(t('playsLabel', { n: video.play_count }))}</span>
+          <span class="nums">${esc(status === 'live' ? endsText(video.ends_at) : fmtDate(video.ends_at))} · ▶ ${esc(t('playsLabel', { n: video.play_count }))} · ❤ ${esc(t('likesLabel', { n: video.like_count || 0 }))} · ↗ ${esc(t('sharesLabel', { n: video.share_count || 0 }))}</span>
           ${video.hidden_reason ? `<div class="nums" style="color:var(--danger-text)">${esc(video.hidden_reason)}</div>` : ''}
           <div class="actions">${status === 'live' ? `<button class="pill-btn small" type="button" data-video="${esc(video.id)}" data-owner-video="1">▶</button>
-            <button class="pill-btn small" type="button" data-edit-video="${esc(video.id)}" data-shop-id="${esc(shop.id)}">✎ ${esc(t('edit'))}</button>` : ''}
+            <button class="pill-btn small" type="button" data-edit-video="${esc(video.id)}" data-shop-id="${esc(shop.id)}">✎ ${esc(t('edit'))}</button>
+            <button class="pill-btn small" type="button" data-video-share="${esc(video.id)}">↗ ${esc(t('share'))}</button>` : ''}
             ${status !== 'hidden' || state.dashboard?.is_admin ? `<button class="pill-btn small danger" type="button" data-del-video="${esc(video.id)}">🗑 ${esc(t('remove'))}</button>` : ''}</div>
         </div></div>`;
     }).join('');
@@ -2391,12 +2473,13 @@
     return null;
   }
   function videoForm(shop, video) {
+    const maxDay = video ? video.max_end_date : shop.video_last_end_date;
     const sheet = openSheet(`<form novalidate><h2>${esc(video ? t('editVideo') : t('newVideo'))} · ${esc(shop.name)}</h2>
       ${video ? '' : `<div class="field"><label for="video-url">${esc(t('videoLink'))}</label><input id="video-url" name="source_url" type="url" required maxlength="500" placeholder="https://youtube.com/shorts/…"></div>`}
       <div class="field"><label for="video-title">${esc(t('videoTitle'))}</label><input id="video-title" name="title" required maxlength="80" value="${esc(video?.title || '')}"></div>
       <div class="field"><label for="video-desc">${esc(t('videoDesc'))}</label><textarea id="video-desc" name="description" maxlength="300">${esc(video?.description || '')}</textarea></div>
-      <div class="field"><label for="video-ends">${esc(t('endsOnLabel'))}</label><input id="video-ends" name="ends_on" type="date" min="${isoDay(new Date())}" ${shop.last_end_date ? `max="${esc(shop.last_end_date)}"` : ''} value="${video ? esc(isoDay(new Date(video.ends_at))) : ''}">
-        <small>${esc(t('endsHelp', { x: state.config.default_days, d: shop.last_end_date ? fmtDate(shop.last_end_date) : '—' }))}</small></div>
+      <div class="field"><label for="video-ends">${esc(t('endsOnLabel'))}</label><input id="video-ends" name="ends_on" type="date" min="${isoDay(new Date())}" ${maxDay ? `max="${esc(maxDay)}"` : ''} value="${video ? esc(isoDay(new Date(video.ends_at))) : ''}">
+        <small>${esc(t('endsHelp', { x: state.config.default_days, d: maxDay ? fmtDate(maxDay) : '—' }))}${planLimitNote(maxDay, video?.starts_at)}</small></div>
       ${video ? '' : `<div class="field"><span>${esc(t('videoCover'))}</span><label class="poster-drop video-drop"><span>📷</span><input type="file" accept="image/*" name="cover"></label></div>`}
       <p class="error" hidden></p>
       <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button><button class="pill-btn glow" type="submit">${esc(video ? t('save') : t('publish'))}</button></div></form>`);
@@ -3358,7 +3441,7 @@
     }
     // The publish preview card is for looking only (its swipe dots are handled above).
     if (event.target.closest('.preview-card')) return;
-    const target = event.target.closest('button, a, label, [data-open]');
+    const target = event.target.closest('button, a, label, [data-open], [data-video]');
     if (!target) return;
     const data = target.dataset;
     if (data.open) {
@@ -3371,6 +3454,8 @@
     } else if (data.like) vote(data.like, 1, target);
     else if (data.dislike) vote(data.dislike, -1, target);
     else if (data.share) { const offer = findOffer(data.share); if (offer) shareOffer(offer); }
+    else if (data.videoLike) likeVideo(data.videoLike, target);
+    else if (data.videoShare) { const video = findVideo(data.videoShare) || ownerVideo(data.videoShare); if (video) shareVideo(video); }
     else if (data.report) openReport(data.report);
     else if (data.coupon) {
       navigator.clipboard?.writeText(data.coupon).then(() => toast(t('copied')), () => toast(data.coupon));
@@ -3448,7 +3533,7 @@
     renderBusiness();
   });
   document.addEventListener('keydown', (event) => {
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('.poster[data-open]')) {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('.poster[data-open], .poster[data-video]')) {
       event.preventDefault();
       event.target.click();
     }

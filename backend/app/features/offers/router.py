@@ -24,7 +24,7 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput,
                                          QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryPage, DrawInput, DrawOut,
                                          ContactPage, ClaimInput, EarnInput, JoinCardInput, LoyaltyInput, LoyaltyPage, MyCard,
-                                         OwnerCard)
+                                         OwnerCard, VideoCard, VideoLikeInput)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import bearer_scheme, get_current_auth_user_id
 
@@ -159,6 +159,17 @@ async def video_play(video_id: UUID, session: AsyncSession = Depends(get_db)) ->
     await service.count_video_play(session, video_id)
 
 
+@router.post("/videos/{video_id}/share", status_code=status.HTTP_204_NO_CONTENT)
+async def video_share(video_id: UUID, session: AsyncSession = Depends(get_db)) -> None:
+    await service.count_video_share(session, video_id)
+
+
+@router.get("/videos/{video_id}", response_model=VideoCard)
+async def video_detail(video_id: UUID, session: AsyncSession = Depends(get_db)) -> VideoCard:
+    """One live video (opened from a shared link)."""
+    return await _run(service.get_video(session, video_id))
+
+
 @router.get("/shops", response_model=ShopPage)
 async def shops(
     page: int = Query(default=1, ge=1, le=200),
@@ -213,6 +224,23 @@ async def qr_review(slug: Slug, payload: ReviewInput, request: Request, session:
 
 
 # ---------- signed-in visitors ----------
+
+
+@router.get("/video-likes")
+async def video_likes(ids: str = Query(max_length=1200, description="Comma-separated video ids (max 30)"),
+                      user: UUID = Depends(get_current_auth_user_id), session: AsyncSession = Depends(get_db)) -> list[str]:
+    """Which of these videos the signed-in visitor liked."""
+    try:
+        video_ids = [UUID(value) for value in ids.split(",") if value.strip()][:30]
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid video id") from exc
+    return await service.my_video_likes(session, user, video_ids)
+
+
+@router.put("/videos/{video_id}/like")
+async def like_video(video_id: UUID, payload: VideoLikeInput, user: UUID = Depends(get_current_auth_user_id),
+                     session: AsyncSession = Depends(get_db)) -> dict:
+    return await _run(service.set_video_like(session, user, video_id, payload.liked))
 
 
 @router.get("/loyalty/cards", response_model=list[MyCard])

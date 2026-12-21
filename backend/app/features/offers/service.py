@@ -5,7 +5,7 @@ import hashlib
 import logging
 import re
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import Select, and_, case, delete, exists, extract, func, literal, or_, select, true, update
@@ -30,7 +30,7 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, 
                                          ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
                                          VideoText)
 from app.models.offer import (Offer, OfferBanner, OfferDraw, OfferDrawEntry, OfferImage, OfferLoyaltyCard, OfferLoyaltyEntry,
-                              OfferMember,
+                              OfferMember, OfferVideoLike,
                               OfferMenuPage, OfferPack, OfferReport, OfferReview, OfferShop, OfferShopContact, OfferVideo,
                               OfferVote)
 
@@ -604,6 +604,17 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
     live_packs = [rules.PackSlots(p.id, p.expires_at, p.slots, used.get(p.id, 0)) for p in live]
     best = rules.pick_pack(live_packs, now)
     last_end = rules.latest_end(now, best.expires_at, settings.offer_max_days).astimezone(rules.IST).date() if best else None
+    video_packs = [rules.PackSlots(p.id, p.expires_at, p.video_slots, used_videos.get(p.id, 0)) for p in live]
+    best_video = rules.pick_pack(video_packs, now)
+    video_last_end = (rules.latest_end(now, best_video.expires_at, settings.offer_max_days).astimezone(rules.IST).date()
+                      if best_video else None)
+    pack_ends = {p.id: p.expires_at for p in packs if p.expires_at}
+
+    def max_end(item: Offer | OfferVideo, slots: list[rules.PackSlots]) -> date | None:
+        """Latest end the owner can pick for a running item: its own pack or a newer one with a free slot."""
+        ends = [pack_ends.get(item.pack_id)] + [slot.expires_at for slot in slots if slot.pack_id != item.pack_id and slot.free > 0]
+        latest = max((end for end in ends if end), default=None)
+        return rules.latest_end(item.starts_at, latest, settings.offer_max_days).astimezone(rules.IST).date() if latest else None
     by_offer: dict[UUID, list[BannerOut]] = {}
     for banner in banners:
         by_offer.setdefault(banner.offer_id, []).append(BannerOut(
@@ -618,6 +629,7 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
         whatsapp_count=shop.whatsapp_count, maps_count=shop.maps_count, share_count=shop.share_count,
         ever_paid=any(p.kind == "posters" for p in packs), free_slots=sum(p.free for p in live_packs),
         free_video_slots=sum(max(p.video_slots - used_videos.get(p.id, 0), 0) for p in live), last_end_date=last_end,
+        video_last_end_date=video_last_end,
         free_used=free_used, free_left=free_left, free_running=free_running,
         google_review_url=shop.google_review_url, scan_count=shop.scan_count, qr_until=qr_until,
         qr_trial_available=not await _qr_trial_used(session, shop),
@@ -638,11 +650,13 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
                            live=offer.status == "active" and offer.paused_at is None and offer.starts_at <= now < offer.ends_at,
                            paused=offer.paused_at is not None,
                            view_count=offer.view_count, share_count=offer.share_count, click_count=offer.click_count,
-                           boosted_until=offer.boosted_until, pack_id=offer.pack_id, banners=by_offer.get(offer.id, []))
+                           boosted_until=offer.boosted_until, pack_id=offer.pack_id, banners=by_offer.get(offer.id, []),
+                           max_end_date=max_end(offer, live_packs))
                 for offer in offers],
         videos=[OwnerVideo(**video_card(video, shop).model_dump(), status=video.status, hidden_reason=video.hidden_reason,
                            live=video.status == "active" and video.starts_at <= now < video.ends_at,
-                           play_count=video.play_count, starts_at=video.starts_at) for video in videos],
+                           play_count=video.play_count, share_count=video.share_count, starts_at=video.starts_at,
+                           max_end_date=max_end(video, video_packs)) for video in videos],
         menu=[menu_out(page) for page in menu],
     )
 
@@ -730,6 +744,22 @@ async def _start_free_pack(session: AsyncSession, settings: Settings, shop: Offe
     return rules.PackSlots(pack.id, pack.expires_at, pack.slots, 0)
 
 
+async def _set_end(session: AsyncSession, settings: Settings, shop_id: UUID, item: Offer | OfferVideo, ends_on, now: datetime,
+                   videos: bool) -> None:
+    """New end date for a running offer or video. A date past its pack moves it to a newer live pack with a free slot
+    (e.g. after buying a new pack), so it can keep running; never more than max_days after it started."""
+    pack = await session.get(OfferPack, item.pack_id)
+    expires = pack.expires_at if pack else now
+    if rules.end_of_day(ends_on) > expires:
+        later = [slot for slot in await _pack_slots(session, shop_id, now, lock=True, exclude=item.id, videos=videos)
+                 if slot.free > 0 and slot.expires_at > expires]
+        best = max(later, key=lambda slot: slot.expires_at, default=None)
+        if best is not None:
+            item.pack_id, expires = best.pack_id, best.expires_at
+    item.ends_at = rules.offer_window(now, expires, ends_on, settings.offer_default_days, settings.offer_max_days,
+                                      start=item.starts_at)
+
+
 async def update_offer(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, payload: OfferText
                        ) -> OwnerShop:
     rules.check_text(settings.offer_blocked_words, payload.title, payload.details, payload.discount_label, payload.coupon_code)
@@ -738,9 +768,7 @@ async def update_offer(session: AsyncSession, settings: Settings, actor: Actor, 
     if offer.ends_at <= now:
         raise ConflictError("This offer has ended. Use “Run again” to post it again.")
     if payload.ends_on is not None:
-        pack = await session.get(OfferPack, offer.pack_id)
-        offer.ends_at = rules.offer_window(now, pack.expires_at, payload.ends_on, settings.offer_default_days,
-                                           settings.offer_max_days, start=offer.starts_at)
+        await _set_end(session, settings, shop.id, offer, payload.ends_on, now, videos=False)
     for key, value in _offer_fields(payload).items():
         setattr(offer, key, value)
     offer.updated_at = now
@@ -1488,7 +1516,8 @@ def video_cover_url(video: OfferVideo) -> str:
 
 def video_card(video: OfferVideo, shop: OfferShop) -> VideoCard:
     return VideoCard(id=video.id, title=video.title, description=video.description, source_url=video.source_url,
-                     platform=video.platform, cover_url=video_cover_url(video), ends_at=video.ends_at, shop=brief(shop))
+                     platform=video.platform, cover_url=video_cover_url(video), ends_at=video.ends_at, shop=brief(shop),
+                     like_count=video.like_count)
 
 
 def live_video(now: datetime):
@@ -1525,6 +1554,45 @@ async def count_video_play(session: AsyncSession, video_id: UUID) -> None:
     await session.execute(update(OfferVideo).where(OfferVideo.id == video_id)
                           .values(play_count=OfferVideo.play_count + 1).execution_options(synchronize_session=False))
     await session.commit()
+
+
+async def count_video_share(session: AsyncSession, video_id: UUID) -> None:
+    await session.execute(update(OfferVideo).where(OfferVideo.id == video_id)
+                          .values(share_count=OfferVideo.share_count + 1).execution_options(synchronize_session=False))
+    await session.commit()
+
+
+async def get_video(session: AsyncSession, video_id: UUID) -> VideoCard:
+    """One live video (opened from a shared /v/ link)."""
+    row = (await session.execute(select(OfferVideo, OfferShop).join(OfferShop, OfferShop.id == OfferVideo.shop_id)
+                                 .where(OfferVideo.id == video_id, live_video(now_utc())).options(defer(OfferVideo.cover)))).first()
+    if row is None:
+        raise NotFoundError("This video has ended")
+    return video_card(row[0], row[1])
+
+
+async def set_video_like(session: AsyncSession, auth_user_id: UUID, video_id: UUID, liked: bool) -> dict:
+    video = await session.scalar(select(OfferVideo).join(OfferShop, OfferShop.id == OfferVideo.shop_id)
+                                 .where(OfferVideo.id == video_id, live_video(now_utc())).with_for_update(of=OfferVideo))
+    if video is None:
+        raise NotFoundError("This video has ended")
+    like = await session.get(OfferVideoLike, (video_id, auth_user_id), with_for_update=True)
+    if liked and like is None:
+        session.add(OfferVideoLike(video_id=video_id, auth_user_id=auth_user_id))
+        video.like_count += 1
+    elif not liked and like is not None:
+        await session.delete(like)
+        video.like_count = max(video.like_count - 1, 0)
+    await session.commit()
+    return {"liked": liked, "like_count": video.like_count}
+
+
+async def my_video_likes(session: AsyncSession, auth_user_id: UUID, video_ids: list[UUID]) -> list[str]:
+    if not video_ids:
+        return []
+    rows = await session.scalars(select(OfferVideoLike.video_id).where(OfferVideoLike.auth_user_id == auth_user_id,
+                                                                      OfferVideoLike.video_id.in_(video_ids)))
+    return [str(video_id) for video_id in rows]
 
 
 async def _owned_video(session: AsyncSession, actor: Actor, video_id: UUID) -> tuple[OfferVideo, OfferShop]:
@@ -1572,9 +1640,7 @@ async def update_video(session: AsyncSession, settings: Settings, actor: Actor, 
     if video.ends_at <= now:
         raise ConflictError("This video has ended. Add it again to run it.")
     if payload.ends_on is not None:
-        pack = await session.get(OfferPack, video.pack_id)
-        video.ends_at = rules.offer_window(now, pack.expires_at, payload.ends_on, settings.offer_default_days,
-                                           settings.offer_max_days, start=video.starts_at)
+        await _set_end(session, settings, shop.id, video, payload.ends_on, now, videos=True)
     video.title, video.description, video.updated_at = payload.title, payload.description, now
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
