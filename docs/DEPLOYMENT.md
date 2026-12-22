@@ -163,6 +163,7 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
   5. Customer: top bar **🎟️ My cards** shows the card, the next reward, the monthly chart and the entries.
   6. A shop with a video but no poster: its video shows as a card on the Trending tab; like it (signed in) and share it — the WhatsApp link (`/v/…`) opens and plays the video.
   7. With a plan ending this month, edit a video/offer: the date note says the plan ends; buy a new pack, then pick a date next month and save (it moves to the new pack).
+  8. On a running offer ending within 10 days, tap **⏩ Extend 30 days · ₹99** and pay (test keys): the toast shows the new end date (about 30 days from today), likes/views are unchanged, and a free poster slot appears on the old plan.
 - **Namma Ooru Offers review → lucky draw + customer list:** apply `045_offer_review_draw_contacts.sql` after 044 (links entries to reviews, one entry per mobile per draw, adds `offer_shop_contacts`) before deploying. Test:
   1. With a draw running, open the table QR. Check there is a Lucky draw banner and only Menu + Rate & review buttons.
   2. Rate, write a review, add a bill and mobile, tick consent, and send. Check "You are in the lucky draw".

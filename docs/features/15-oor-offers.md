@@ -132,6 +132,10 @@ flowchart LR
   picker now allows a later date when a newer pack has a free slot; saving it moves the item to that pack
   (`OwnerOffer.max_end_date`, `OwnerVideo.max_end_date`, `OwnerShop.video_last_end_date`). When the plan is what stops
   the date, the form says so ("Buy a new pack to extend it").
+- **⏩ Extend (₹99):** running or turned-off offers ending within 10 days show **Extend 30 days · ₹99**. It buys a normal
+  poster pack linked to the offer (`offer_packs.offer_id` on a `posters` pack); once paid, the same offer moves onto the
+  new pack and starts a new run from today (up to 30 days, never past the pack). Likes, views and the share link stay;
+  the old pack's poster slot becomes free. If the offer ended meanwhile, the pack stays a normal pack. No migration.
 
 ## WhatsApp orders and loyalty card (migration 047)
 

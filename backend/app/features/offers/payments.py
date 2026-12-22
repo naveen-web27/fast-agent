@@ -29,7 +29,7 @@ async def create_order(session: AsyncSession, settings: Settings, actor: service
     pack.razorpay_order_id = order_id
     await session.commit()
     return {"order_id": order_id, "amount": pack.amount_paise, "currency": "INR", "key_id": settings.razorpay_key_id,
-            "kind": pack.kind, "slots": pack.slots, "days": pack.days}
+            "kind": pack.kind, "slots": pack.slots, "days": pack.days, "extend": pack.kind == "posters" and pack.offer_id is not None}
 
 
 async def verify(session: AsyncSession, settings: Settings, auth_user_id: UUID, proof: PaymentProof) -> dict:
@@ -48,14 +48,15 @@ async def verify(session: AsyncSession, settings: Settings, auth_user_id: UUID, 
             raise HTTPException(status_code=400, detail="Payment details do not match")
         if captured["status"] != "captured":
             return {"status": "pending", "detail": "Payment authorized; awaiting capture. Do not pay again."}
-        await service.activate_pack(session, pack, proof.razorpay_payment_id)
+        await service.activate_pack(session, pack, proof.razorpay_payment_id, settings)
         await session.commit()
     shop = await session.get(OfferShop, pack.shop_id)
     result: OwnerShop = await service._owner_shop(session, shop, service.now_utc(), settings)
     return {"status": "paid", "expires_at": pack.expires_at.isoformat(), "shop": result.model_dump(mode="json")}
 
 
-async def activate_from_webhook(session: AsyncSession, pack_id: str, order: dict, captured: dict) -> dict[str, str]:
+async def activate_from_webhook(session: AsyncSession, pack_id: str, order: dict, captured: dict,
+                                settings: Settings | None = None) -> dict[str, str]:
     try:
         pack = await session.get(OfferPack, UUID(pack_id), with_for_update=True)
     except (ValueError, TypeError):
@@ -68,6 +69,6 @@ async def activate_from_webhook(session: AsyncSession, pack_id: str, order: dict
             or not matching_payment(captured, pack.razorpay_order_id, pack.amount_paise, provider_payment_id) \
             or captured.get("status") != "captured":
         raise HTTPException(status_code=400, detail="Payment details do not match")
-    await service.activate_pack(session, pack, provider_payment_id)
+    await service.activate_pack(session, pack, provider_payment_id, settings)
     await session.commit()
     return {"status": "ok"}

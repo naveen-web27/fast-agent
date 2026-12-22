@@ -272,6 +272,11 @@ def latest_end(start: datetime, pack_expires_at: datetime, max_days: int) -> dat
     return min(start + timedelta(days=max_days), pack_expires_at)
 
 
+def extended_end(now: datetime, pack_expires_at: datetime, max_days: int) -> datetime:
+    """A paid extension starts a new run from now: up to max_days, never past the new pack."""
+    return latest_end(now, pack_expires_at, max_days)
+
+
 def offer_window(now: datetime, pack_expires_at: datetime, ends_on: date | None, default_days: int, max_days: int,
                  start: datetime | None = None) -> datetime:
     """When an offer ends: the chosen date (end of day, India time) or the default, never past the pack or

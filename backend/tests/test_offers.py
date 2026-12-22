@@ -297,6 +297,14 @@ class LuckyDrawTests(unittest.TestCase):
         self.assertIn(rules.pick_winner(["a", "b", "c"]), {"a", "b", "c"})
 
 
+class ExtendTests(unittest.TestCase):
+    def test_extension_runs_a_new_period_from_today_within_the_new_pack(self):
+        pack_end = NOW + timedelta(days=30)
+        self.assertEqual(rules.extended_end(NOW, pack_end, 30), pack_end)
+        self.assertEqual(rules.extended_end(NOW, NOW + timedelta(days=45), 30), NOW + timedelta(days=30))
+        self.assertEqual(rules.extended_end(NOW, NOW + timedelta(days=10), 30), NOW + timedelta(days=10))
+
+
 class LoyaltyTests(unittest.TestCase):
     DAY = timedelta(days=1)
 

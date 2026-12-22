@@ -1480,6 +1480,12 @@ async def new_pack(session: AsyncSession, settings: Settings, actor: Actor, shop
                                      .where(Offer.id == offer_id, Offer.shop_id == shop_id, live_offer(now)))
         if offer is None:
             raise ConflictError("Choose a running offer to boost.")
+    elif kind == "posters" and offer_id is not None:
+        # Extend: a normal pack that, once paid, carries this running (or turned-off) offer for another run.
+        offer = await session.scalar(select(Offer.id).where(Offer.id == offer_id, Offer.shop_id == shop_id,
+                                                            Offer.status == "active", Offer.ends_at > now_utc()))
+        if offer is None:
+            raise ConflictError("This offer has ended or is hidden. Use “Run again” instead.")
     else:
         offer_id = None
     pack = OfferPack(shop_id=shop_id, owner_auth_id=actor.auth_id, kind=kind, offer_id=offer_id, amount_paise=amount,
@@ -1491,8 +1497,9 @@ async def new_pack(session: AsyncSession, settings: Settings, actor: Actor, shop
     return pack
 
 
-async def activate_pack(session: AsyncSession, pack: OfferPack, payment_id: str) -> None:
-    """Idempotent: marks the pack paid and, for a boost, lifts the offer. The caller commits."""
+async def activate_pack(session: AsyncSession, pack: OfferPack, payment_id: str, settings: Settings | None = None) -> None:
+    """Idempotent: marks the pack paid; for a boost, lifts the offer; for an extension (posters pack with an offer),
+    moves that offer onto the new pack for a new run of up to max days. The caller commits."""
     if pack.status == "paid":
         return
     now = now_utc()
@@ -1505,6 +1512,15 @@ async def activate_pack(session: AsyncSession, pack: OfferPack, payment_id: str)
         offer = await session.get(Offer, pack.offer_id, options=NO_IMAGES, with_for_update=True)
         if offer is not None:
             offer.boosted_until = rules.boost_until(now, offer.boosted_until, pack.days)
+    elif pack.kind == "posters" and pack.offer_id:
+        offer = await session.get(Offer, pack.offer_id, options=NO_IMAGES, with_for_update=True)
+        # If the offer ended or was hidden meanwhile, the pack simply stays a normal pack with its slot free.
+        if offer is not None and offer.shop_id == pack.shop_id and offer.status == "active" and offer.ends_at > now:
+            max_days = settings.offer_max_days if settings else pack.days
+            offer.pack_id = pack.id
+            offer.starts_at = now
+            offer.ends_at = rules.extended_end(now, pack.expires_at, max_days)
+            offer.updated_at = now
 
 
 # ---------- videos ----------

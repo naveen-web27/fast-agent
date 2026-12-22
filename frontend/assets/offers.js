@@ -125,6 +125,9 @@
       videoCardFlag: '▶ Video', videoWatch: 'Watch video', videoShareText: '▶ {t} — {s}', videoMoreOffers: 'Videos from shops near you',
       endsPlanNote: 'Your plan ends {d}, so this cannot run longer. Buy a new pack to extend it into the next month.',
       sharesLabel: '{n} shares', likesLabel: '{n} likes',
+      extendBtn: '⏩ Extend {d} days · ₹{p}', extendTitle: 'Extend offer · {d} days',
+      extendConfirm: 'Extend "{o}" for {d} more days from today for ₹{p}? Likes, views and the share link stay the same.',
+      extendPaid: 'Offer extended till {d} ✓', endsPlanNoteOffer: 'Your plan ends {d}. Use ⏩ Extend on this offer to run it {n} more days.',
     },
   };
   const CATEGORY_ICONS = { food: '🍛', bakery: '🍰', grocery: '🛒', textiles: '🧵', fashion: '👟', jewellery: '💍', mobile: '📱', electronics: '📺', home: '🏠', beauty: '💇', health: '💊', education: '📚', auto: '🚗', hardware: '🔧', services: '🛠️', other: '✨' };
@@ -1454,6 +1457,8 @@
           ${status === 'off' ? `<button class="pill-btn small glow" type="button" data-pause="${esc(offer.id)}" data-paused="false">${esc(t('turnOn'))}</button>
             <button class="pill-btn small" type="button" data-edit-offer="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">✎ ${esc(t('edit'))}</button>` : ''}
           ${status === 'live' ? `<button class="pill-btn small" type="button" data-pause="${esc(offer.id)}" data-paused="true">${esc(t('turnOff'))}</button>` : ''}
+          ${(status === 'live' || status === 'off') && !state.dashboard?.is_admin && config.available && new Date(offer.ends_at).getTime() - Date.now() < 10 * 86_400_000
+            ? `<button class="pill-btn small glow" type="button" data-extend="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">${esc(t('extendBtn', { d: config.pack_days, p: rupees(config.pack_amount_paise) }))}</button>` : ''}
           ${status === 'ended' && shop.free_slots > 0 ? `<button class="pill-btn small glow" type="button" data-relaunch="${esc(offer.id)}">↻ ${esc(t('runAgain'))}</button>` : ''}
           ${status !== 'hidden' ? `<button class="pill-btn small danger" type="button" data-del-offer="${esc(offer.id)}">🗑 ${esc(t('remove'))}</button>` : ''}
         </div></div></div>`;
@@ -1590,11 +1595,12 @@
   // ---------- offer form ----------
   const isoDay = (date) => date.toLocaleDateString('en-CA');
   // Under an end-date field: when the plan (not the 30-day limit) stops the date, say so and how to go further.
-  function planLimitNote(maxDay, startsAt) {
+  function planLimitNote(maxDay, startsAt, isOffer = false) {
     if (!maxDay || !state.config) return '';
     const start = startsAt ? new Date(startsAt) : new Date();
     const fullRun = isoDay(new Date(start.getTime() + state.config.max_days * 86_400_000));
-    return maxDay < fullRun ? ` ${esc(t('endsPlanNote', { d: fmtDate(maxDay) }))}` : '';
+    if (maxDay >= fullRun) return '';
+    return ` ${esc(isOffer ? t('endsPlanNoteOffer', { d: fmtDate(maxDay), n: state.config.pack_days }) : t('endsPlanNote', { d: fmtDate(maxDay) }))}`;
   }
   function offerForm(shop, offer) {
     const config = state.config;
@@ -1618,7 +1624,7 @@
       <div class="row2"><div class="field"><label for="offer-festival">${esc(t('festival'))}</label><select id="offer-festival" name="festival"><option value="">${esc(t('none'))}</option>
         ${FESTIVALS.map((key) => `<option value="${key}" ${offer?.festival === key ? 'selected' : ''}>${esc(t(`fest_${key}`))}</option>`).join('')}</select></div>
         <div class="field"><label for="offer-ends">${esc(t('endsOnLabel'))}</label><input id="offer-ends" name="ends_on" type="date" min="${isoDay(new Date())}" ${maxDay ? `max="${esc(maxDay)}"` : ''} value="${offer ? esc(isoDay(new Date(offer.ends_at))) : ''}">
-        <small>${esc(t('endsHelp', { x: config.default_days, d: maxDay ? fmtDate(maxDay) : '—' }))}${planLimitNote(maxDay, offer?.starts_at)}</small></div></div>
+        <small>${esc(t('endsHelp', { x: config.default_days, d: maxDay ? fmtDate(maxDay) : '—' }))}${planLimitNote(maxDay, offer?.starts_at, Boolean(offer))}</small></div></div>
       <fieldset class="field hours-field"><legend>${esc(t('hoursLabel'))}</legend>
         <div class="hours-mode">
           <label><input type="radio" name="hours_mode" value="all" ${offer?.open_time ? '' : 'checked'}> ${esc(t('allDay'))}</label>
@@ -2758,7 +2764,7 @@
       const checkout = new window.Razorpay({
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect · RightOffers',
         description: kind === 'boost' ? t('boost', { p: rupees(order.amount) })
-          : `${shop?.name || ''} · ${kind === 'qr' ? t('qrPerPack', { d: order.days }) : t('perPack', { n: order.slots, d: order.days })}`,
+          : `${shop?.name || ''} · ${kind === 'qr' ? t('qrPerPack', { d: order.days }) : order.extend ? t('extendTitle', { d: order.days }) : t('perPack', { n: order.slots, d: order.days })}`,
         theme: { color: '#ff4d8d' }, prefill: state.session.user?.email ? { email: state.session.user.email } : {},
         // Inside the RightOffers Android app, let checkout hand UPI payments to installed UPI apps.
         ...(/\bRightOffersAndroid\//.test(navigator.userAgent) ? { webview_intent: true } : {}),
@@ -2768,6 +2774,15 @@
       checkout.on('payment.failed', () => toast(t('payFailed'), true));
       checkout.open();
     } catch (problem) { toast(errorText(problem), true); opts.onDismiss?.(); }
+  }
+  function extendOffer(shopId, offerId) {
+    const config = state.config;
+    const offer = ownerShop(shopId)?.offers.find((item) => item.id === offerId);
+    if (!offer || !confirm(t('extendConfirm', { o: offer.title, d: config.pack_days, p: rupees(config.pack_amount_paise) }))) return;
+    buy(shopId, 'posters', offerId, { onPaid: (shop) => {
+      const moved = shop.offers.find((item) => item.id === offerId);
+      toast(moved ? t('extendPaid', { d: fmtDate(moved.ends_at) }) : t('paid'));
+    } });
   }
   async function confirmPayment(response, kind, opts = {}) {
     toast(t('payVerifying'));
@@ -3485,6 +3500,7 @@
     else if (data.editOffer) { const shop = ownerShop(data.shopId); offerForm(shop, shop.offers.find((offer) => offer.id === data.editOffer)); }
     else if (data.buy) buy(data.buy);
     else if (data.boost) buy(data.shopId, 'boost', data.boost);
+    else if (data.extend) extendOffer(data.shopId, data.extend);
     else if (data.today) setToday(data.offerId, data.today);
     else if (data.pause) ownerAction(() => api(`/offers/owner/offers/${data.pause}/pause`, { method: 'PUT', auth: true, body: { paused: data.paused === 'true' } }));
     else if (data.delImage) { if (confirm(t('confirmImage'))) ownerAction(() => api(`/offers/owner/offers/${data.offerId}/images/${data.delImage}`, { method: 'DELETE', auth: true })); }
