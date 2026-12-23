@@ -57,8 +57,13 @@ Running it again (or for another PIN code) only adds new shops. Existing statuse
 
 ## 2. Check the message
 
-Edit [message_templates.txt](message_templates.txt). It has 3 variants (2 Tanglish, 1 English). Each shop gets one at
-random, and the `variant` column shows which one, so you can see which variant gets more replies.
+Edit [message_templates.txt](message_templates.txt). It has 4 variants (2 Tanglish, 1 English, 1 Tamil). Each shop gets
+one at random, and the `variant` column shows which one, so you can see which variant gets more replies. Use
+`--variant 4` to always send one block (here the Tamil one).
+
+**Poster:** save the image as `rightoffers_poster.png` in this folder. Every message is then sent as that photo with the
+text as its caption (if the text is over 1,000 characters, the photo goes first and the text after it). Use `--image other.png` for a different
+file, or `--no-image` for text only. If attaching fails, the text is still sent and `notes` says `poster not sent`.
 
 ```bash
 node send_whatsapp.mjs --dry-run --pincode 637101 --limit 5 --sender-name "Naveen"

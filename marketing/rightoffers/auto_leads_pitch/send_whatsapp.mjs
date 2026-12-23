@@ -6,6 +6,8 @@
 //   node send_whatsapp.mjs --test-number 9198xxxxxxxx   send one sample to yourself
 //   node send_whatsapp.mjs --pincode 637101 --limit 20  send for real
 //   node send_whatsapp.mjs --check-replies              mark replied / STOP leads
+//   node send_whatsapp.mjs --pincode 637101 --variant 4 always send message block 4
+// If rightoffers_poster.png is in this folder, it is sent with every message (the message becomes the photo caption).
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -18,6 +20,13 @@ import {
 const LOGGED_IN = '#pane-side, div[aria-label="Chat list"], [data-icon="new-chat-outline"]';
 const COMPOSE = 'footer div[contenteditable="true"][role="textbox"], footer div[contenteditable="true"]';
 const SEND_BTN = 'button[aria-label="Send"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]';
+const ATTACH_BTN = 'button[title="Attach"], div[title="Attach"], button[aria-label="Attach"], '
+  + 'span[data-icon="plus-rounded"], span[data-icon="plus"], span[data-icon="clip"]';
+const IMAGE_INPUT = 'input[type="file"][accept*="image"]';
+const CAPTION = 'div[contenteditable="true"][aria-label*="caption" i]';
+const MEDIA_SEND_BTN = 'div[aria-label="Send"], button[aria-label="Send"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]';
+const CAPTION_LIMIT = 1000; // WhatsApp allows 1024 characters in a photo caption
+const DEFAULT_IMAGE = path.join(HERE, 'rightoffers_poster.png');
 const INVALID_TEXT = 'text=/phone number shared via url is invalid/i';
 const STOP_RE = /\b(stop|unsubscribe|venda|vendaam|venam|vendam|no thanks)\b|வேண்டாம்|நிறுத்து/i;
 
@@ -29,8 +38,9 @@ export function loadTemplates(file) {
 /** Drop SEO tails such as 'Sri Bakery - Best Cakes in Salem | Order now'. */
 export const cleanName = (name) => (name.split(/\s+[|\-–]\s+/)[0] || name).trim();
 
-export function render(templates, lead, sender) {
-  const idx = Math.floor(Math.random() * templates.length);
+/** variant 0 = pick a random block; otherwise use block number `variant` (1-based). */
+export function render(templates, lead, sender, variant = 0) {
+  const idx = variant ? variant - 1 : Math.floor(Math.random() * templates.length);
   const values = {
     shop_name: cleanName(lead.name || '') || 'Sir/Madam',
     area: lead.area || lead.pincode || 'unga ooru',
@@ -92,6 +102,77 @@ async function sendPrefilled(page) {
   throw new Error('could not confirm the message was sent');
 }
 
+class ImageNotSent extends Error {}
+
+/** Attach the poster in the open chat and send it, with `caption` as the photo caption. */
+export async function sendImage(page, image, caption) {
+  let before;
+  try {
+    await page.locator(ATTACH_BTN).first().click({ timeout: 10000 });
+    await page.waitForTimeout(800);
+    const input = page.locator(IMAGE_INPUT);
+    if (await input.count()) {
+      await input.first().setInputFiles(image);
+    } else {
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser', { timeout: 10000 }),
+        page.getByText(/photos\s*(&|and)\s*videos/i).first().click(),
+      ]);
+      await chooser.setFiles(image);
+    }
+    const box = page.locator(CAPTION).last();
+    await box.waitFor({ state: 'visible', timeout: 20000 });
+    if (caption) {
+      await box.click();
+      const lines = caption.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        if (i) await page.keyboard.press('Shift+Enter');
+        if (lines[i]) await page.keyboard.insertText(lines[i]);
+      }
+    }
+    await page.waitForTimeout(rand(800, 1500));
+    before = await page.locator('div.message-out').count();
+  } catch (e) {
+    for (let i = 0; i < 2; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
+    throw new ImageNotSent(String(e.message || e).split('\n')[0].slice(0, 150));
+  }
+  await page.locator(MEDIA_SEND_BTN).last().click();
+  const deadline = Date.now() + 60000;
+  while (Date.now() < deadline) {
+    if ((await page.locator('div.message-out').count()) > before && !(await page.locator(CAPTION).count())) {
+      await page.waitForTimeout(2500);
+      return;
+    }
+    await page.waitForTimeout(500);
+  }
+  throw new Error('could not confirm the poster was sent – check this chat before retrying');
+}
+
+/** Send the pitch to one number. Returns 'sent', 'sent-text-only' or 'invalid'. */
+async function sendPitch(page, phone, text, image) {
+  if (!image) {
+    if ((await openChat(page, phone, text)) === 'invalid') return 'invalid';
+    await sendPrefilled(page);
+    return 'sent';
+  }
+  if ((await openChat(page, phone)) === 'invalid') return 'invalid';
+  const caption = text.length <= CAPTION_LIMIT ? text : '';
+  try {
+    await sendImage(page, image, caption);
+  } catch (e) {
+    if (!(e instanceof ImageNotSent)) throw e;
+    console.log(`   ⚠️  poster not attached (${e.message}); sending the text only`);
+    await openChat(page, phone, text);
+    await sendPrefilled(page);
+    return 'sent-text-only';
+  }
+  if (!caption) {
+    await openChat(page, phone, text);
+    await sendPrefilled(page);
+  }
+  return 'sent';
+}
+
 const sentToday = (rows) => rows.filter((r) => r.sent_at.startsWith(today())).length;
 
 function eligible(rows, args, optOut) {
@@ -146,6 +227,9 @@ const HELP = `Usage: node send_whatsapp.mjs [options]
   --batch-size 10 --batch-break 600   long break after this many messages
   --any-time               allow sending outside 10:00–19:00
   --sender-name "Naveen"   used in the message
+  --variant 4              always use this message block (1 = first in message_templates.txt); default random
+  --image poster.png       poster to send with the message (default: rightoffers_poster.png if it exists)
+  --no-image               send the text only, even if the poster exists
   --templates file --leads file
   --dry-run                print the messages, send nothing
   --test-number 9198...    send one sample to this number only (no CSV change)
@@ -168,6 +252,9 @@ async function main() {
       'batch-break': { type: 'string', default: '600' },
       'any-time': { type: 'boolean', default: false },
       'sender-name': { type: 'string', default: 'RightOffers team' },
+      variant: { type: 'string', default: '0' },
+      image: { type: 'string' },
+      'no-image': { type: 'boolean', default: false },
       templates: { type: 'string', default: path.join(HERE, 'message_templates.txt') },
       leads: { type: 'string', default: LEADS_CSV },
       'dry-run': { type: 'boolean', default: false },
@@ -185,6 +272,19 @@ async function main() {
   const templates = loadTemplates(args.templates);
   if (!templates.length) throw new Error('No message templates found.');
   const optOut = loadOptOut();
+  const variant = num('variant');
+  if (!Number.isInteger(variant) || variant < 0 || variant > templates.length) {
+    throw new Error(`--variant must be 1–${templates.length} (message_templates.txt has ${templates.length} messages).`);
+  }
+  let image = null;
+  if (!args['no-image']) {
+    image = args.image ? path.resolve(args.image) : DEFAULT_IMAGE;
+    if (!fs.existsSync(image)) {
+      if (args.image) throw new Error(`Image not found: ${image}`);
+      image = null;
+    }
+  }
+  console.log(`Poster: ${image ? path.basename(image) : 'none (text only)'}`);
 
   let queue = [];
   if (args['test-number']) {
@@ -208,8 +308,9 @@ async function main() {
 
   if (args['dry-run']) {
     for (const lead of queue) {
-      const [v, text] = render(templates, lead, sender);
-      console.log(`\n──── ${lead.name}  +${lead.phone}  (variant ${v}) ────\n${text}`);
+      const [v, text] = render(templates, lead, sender, variant);
+      const how = !image ? 'text only' : text.length <= CAPTION_LIMIT ? 'poster + caption' : 'poster, then text';
+      console.log(`\n──── ${lead.name}  +${lead.phone}  (variant ${v}, ${how}, ${text.length} chars) ────\n${text}`);
     }
     return;
   }
@@ -238,16 +339,18 @@ async function main() {
     let sent = 0;
     for (let i = 0; i < queue.length && !stopping; i++) {
       const lead = queue[i];
-      const [variant, text] = render(templates, lead, sender);
+      const [usedVariant, text] = render(templates, lead, sender, variant);
       const label = `[${i + 1}/${queue.length}] ${lead.name.slice(0, 35).padEnd(35)} +${lead.phone}`;
       try {
-        if ((await openChat(page, lead.phone, text)) === 'invalid') {
+        const result = await sendPitch(page, lead.phone, text, image);
+        if (result === 'invalid') {
           console.log(`${label}  ✖ not on WhatsApp`);
           lead.status = 'invalid';
         } else {
-          await sendPrefilled(page);
-          console.log(`${label}  ✔ sent (variant ${variant})`);
-          Object.assign(lead, { status: 'sent', variant: String(variant), sent_at: now() });
+          const textOnly = result === 'sent-text-only';
+          console.log(`${label}  ✔ sent (variant ${usedVariant})${textOnly ? ' – text only, poster failed' : ''}`);
+          Object.assign(lead, { status: 'sent', variant: String(usedVariant), sent_at: now() });
+          if (textOnly) lead.notes = ['poster not sent', lead.notes].filter(Boolean).join(' | ');
           sent++;
         }
       } catch (e) {

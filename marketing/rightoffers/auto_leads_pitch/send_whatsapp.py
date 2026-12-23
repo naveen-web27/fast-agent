@@ -7,6 +7,9 @@ Usage:
     .venv/bin/python send_whatsapp.py --dry-run                   # preview messages, sends nothing
     .venv/bin/python send_whatsapp.py --test-number 9198xxxxxxxx  # send one sample to yourself
     .venv/bin/python send_whatsapp.py --pincode 637101 --limit 20 # send for real
+    .venv/bin/python send_whatsapp.py --pincode 637101 --variant 4 # always send message block 4
+
+If rightoffers_poster.png is in this folder, it is sent with every message (the message becomes the photo caption).
     .venv/bin/python send_whatsapp.py --check-replies             # mark replied / STOP leads
 """
 
@@ -31,6 +34,13 @@ from common import (
 LOGGED_IN = '#pane-side, div[aria-label="Chat list"], [data-icon="new-chat-outline"]'
 COMPOSE = 'footer div[contenteditable="true"][role="textbox"], footer div[contenteditable="true"]'
 SEND_BTN = 'button[aria-label="Send"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]'
+ATTACH_BTN = ('button[title="Attach"], div[title="Attach"], button[aria-label="Attach"], '
+              'span[data-icon="plus-rounded"], span[data-icon="plus"], span[data-icon="clip"]')
+IMAGE_INPUT = 'input[type="file"][accept*="image"]'
+CAPTION = 'div[contenteditable="true"][aria-label*="caption" i]'
+MEDIA_SEND_BTN = 'div[aria-label="Send"], button[aria-label="Send"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]'
+CAPTION_LIMIT = 1000  # WhatsApp allows 1024 characters in a photo caption
+DEFAULT_IMAGE = HERE / "rightoffers_poster.png"
 INVALID_TEXT = "text=/phone number shared via url is invalid/i"
 STOP_RE = re.compile(r"\b(stop|unsubscribe|venda|vendaam|venam|vendam|no thanks)\b|வேண்டாம்|நிறுத்து", re.I)
 
@@ -52,8 +62,9 @@ def clean_name(name: str) -> str:
     return short or name.strip()
 
 
-def render(templates: list[str], lead: dict, sender: str) -> tuple[int, str]:
-    idx = random.randrange(len(templates))
+def render(templates: list[str], lead: dict, sender: str, variant: int = 0) -> tuple[int, str]:
+    """variant 0 = pick a random block; otherwise use block number `variant` (1-based)."""
+    idx = variant - 1 if variant else random.randrange(len(templates))
     text = templates[idx].format_map(SafeDict(
         shop_name=clean_name(lead.get("name", "")) or "Sir/Madam",
         area=lead.get("area") or lead.get("pincode") or "unga ooru",
@@ -110,6 +121,73 @@ def send_prefilled(page: Page) -> None:
             return
         page.wait_for_timeout(500)
     raise RuntimeError("could not confirm the message was sent")
+
+
+class ImageNotSent(Exception):
+    """The poster could not be attached; nothing was sent yet, so the text can still go alone."""
+
+
+def send_image(page: Page, image: Path, caption: str) -> None:
+    """Attach the poster in the open chat and send it, with `caption` as the photo caption."""
+    try:
+        page.locator(ATTACH_BTN).first.click(timeout=10000)
+        page.wait_for_timeout(800)
+        file_input = page.locator(IMAGE_INPUT)
+        if file_input.count():
+            file_input.first.set_input_files(str(image))
+        else:
+            with page.expect_file_chooser(timeout=10000) as chooser:
+                page.get_by_text(re.compile(r"photos\s*(&|and)\s*videos", re.I)).first.click()
+            chooser.value.set_files(str(image))
+        box = page.locator(CAPTION).last
+        box.wait_for(state="visible", timeout=20000)
+        if caption:
+            box.click()
+            for i, line in enumerate(caption.split("\n")):
+                if i:
+                    page.keyboard.press("Shift+Enter")
+                if line:
+                    page.keyboard.insert_text(line)
+        page.wait_for_timeout(random.randint(800, 1500))
+        before = page.locator("div.message-out").count()
+    except Exception as e:
+        for _ in range(2):
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(400)
+        raise ImageNotSent(str(e).splitlines()[0][:150]) from e
+
+    page.locator(MEDIA_SEND_BTN).last.click()
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        if page.locator("div.message-out").count() > before and not page.locator(CAPTION).count():
+            page.wait_for_timeout(2500)
+            return
+        page.wait_for_timeout(500)
+    raise RuntimeError("could not confirm the poster was sent – check this chat before retrying")
+
+
+def send_pitch(page: Page, phone: str, text: str, image: Path | None) -> str:
+    """Send the pitch to one number. Returns 'sent', 'sent-text-only' or 'invalid'."""
+    if not image:
+        if open_chat(page, phone, text) == "invalid":
+            return "invalid"
+        send_prefilled(page)
+        return "sent"
+
+    if open_chat(page, phone) == "invalid":
+        return "invalid"
+    caption = text if len(text) <= CAPTION_LIMIT else ""
+    try:
+        send_image(page, image, caption)
+    except ImageNotSent as e:
+        print(f"   ⚠️  poster not attached ({e}); sending the text only")
+        open_chat(page, phone, text)
+        send_prefilled(page)
+        return "sent-text-only"
+    if not caption:
+        open_chat(page, phone, text)
+        send_prefilled(page)
+    return "sent"
 
 
 def sent_today(rows: list[dict]) -> int:
@@ -178,6 +256,10 @@ def main() -> None:
     ap.add_argument("--batch-break", type=int, default=600, help="long break length in seconds")
     ap.add_argument("--any-time", action="store_true", help="allow sending outside 10:00–19:00")
     ap.add_argument("--sender-name", default="RightOffers team")
+    ap.add_argument("--variant", type=int, default=0,
+                    help="always use this message block (1 = first in message_templates.txt); default: random")
+    ap.add_argument("--image", help=f"poster to send with the message (default: {DEFAULT_IMAGE.name} if it exists)")
+    ap.add_argument("--no-image", action="store_true", help="send the text only, even if the poster exists")
     ap.add_argument("--templates", default=str(HERE / "message_templates.txt"))
     ap.add_argument("--leads", default=str(LEADS_CSV))
     ap.add_argument("--dry-run", action="store_true", help="print the messages, send nothing")
@@ -192,6 +274,16 @@ def main() -> None:
     if not templates:
         sys.exit("No message templates found.")
     opt_out = load_opt_out()
+    if not 0 <= args.variant <= len(templates):
+        sys.exit(f"--variant must be 1–{len(templates)} (message_templates.txt has {len(templates)} messages).")
+    image = None
+    if not args.no_image:
+        image = Path(args.image).expanduser().resolve() if args.image else DEFAULT_IMAGE
+        if not image.exists():
+            if args.image:
+                sys.exit(f"Image not found: {image}")
+            image = None
+    print(f"Poster: {image.name if image else 'none (text only)'}")
 
     if args.test_number:
         sample = next(iter(eligible(rows, args, opt_out)), None) or {
@@ -211,8 +303,9 @@ def main() -> None:
 
     if args.dry_run:
         for lead in queue:
-            v, text = render(templates, lead, args.sender_name)
-            print(f"\n──── {lead['name']}  +{lead['phone']}  (variant {v}) ────\n{text}")
+            v, text = render(templates, lead, args.sender_name, args.variant)
+            how = "text only" if not image else ("poster + caption" if len(text) <= CAPTION_LIMIT else "poster, then text")
+            print(f"\n──── {lead['name']}  +{lead['phone']}  (variant {v}, {how}, {len(text)} chars) ────\n{text}")
         return
     if not queue and not args.check_replies:
         print("Nothing to send. Run find_leads.py first or relax the filters.")
@@ -229,16 +322,19 @@ def main() -> None:
 
             sent = 0
             for i, lead in enumerate(queue, 1):
-                variant, text = render(templates, lead, args.sender_name)
+                variant, text = render(templates, lead, args.sender_name, args.variant)
                 label = f"[{i}/{len(queue)}] {lead['name'][:35]:35} +{lead['phone']}"
                 try:
-                    if open_chat(page, lead["phone"], text) == "invalid":
+                    result = send_pitch(page, lead["phone"], text, image)
+                    if result == "invalid":
                         print(f"{label}  ✖ not on WhatsApp")
                         lead["status"] = "invalid"
                     else:
-                        send_prefilled(page)
-                        print(f"{label}  ✔ sent (variant {variant})")
+                        extra = " – text only, poster failed" if result == "sent-text-only" else ""
+                        print(f"{label}  ✔ sent (variant {variant}){extra}")
                         lead.update(status="sent", variant=str(variant), sent_at=now())
+                        if extra:
+                            lead["notes"] = ("poster not sent | " + lead["notes"]).strip(" |")
                         sent += 1
                 except Exception as e:
                     print(f"{label}  ⚠️  failed: {e}")

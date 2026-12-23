@@ -74,11 +74,25 @@ Open the results (close Excel again before you send messages):
 start data\leads.csv
 ```
 
-## Step 4 – Preview the messages (sends nothing)
+## Step 4 – Add the poster and preview the message (sends nothing)
+
+Copy your poster into this folder with the exact name **`rightoffers_poster.png`**:
 
 ```powershell
-.venv\Scripts\python send_whatsapp.py --dry-run --sender-name "Naveen"
+copy $HOME\Downloads\rightoffers_poster.png .
 ```
+
+When this file exists, every shop gets the poster with the message as its caption (one WhatsApp message). Without the
+file, only the text is sent. Use `--no-image` to skip the poster for a run.
+
+`--variant 4` = always send the 4th message in `message_templates.txt` (the Tamil one). Without `--variant`, each shop
+gets a random one of the 4.
+
+```powershell
+.venv\Scripts\python send_whatsapp.py --dry-run --variant 4 --sender-name "Naveen"
+```
+
+The header must say `Poster: rightoffers_poster.png` and `(variant 4, poster + caption, …)`.
 
 To change the text, edit the message file and preview again:
 
@@ -92,11 +106,14 @@ Use a number that is **not** the WhatsApp you will log in with (e.g. a family me
 Write it as 91 + 10 digits.
 
 ```powershell
-.venv\Scripts\python send_whatsapp.py --test-number 91XXXXXXXXXX --sender-name "Naveen"
+.venv\Scripts\python send_whatsapp.py --test-number 91XXXXXXXXXX --variant 4 --sender-name "Naveen"
 ```
 
 The first time, Chrome shows a **QR code**. On your phone: WhatsApp → ⋮ → **Linked devices** → **Link a device** →
-scan it. The login is saved in `data\wa-profile`, so you only scan once. Check that the message arrived.
+scan it. The login is saved in `data\wa-profile`, so you only scan once.
+
+Check on that phone that **the poster arrived with the Tamil text under it**. If you see `poster not attached …
+sending the text only`, WhatsApp's attach button has changed. Send me the output; meanwhile `--no-image` sends text only.
 
 ## Step 6 – Find all shops for the PIN code
 
@@ -110,7 +127,7 @@ This searches about 20 shop types and takes a while (roughly 20–40 min). Run i
 ## Step 7 – Send the pitch
 
 ```powershell
-.venv\Scripts\python send_whatsapp.py --pincode 637101 --limit 10 --sender-name "Naveen"
+.venv\Scripts\python send_whatsapp.py --pincode 637101 --limit 10 --variant 4 --sender-name "Naveen"
 ```
 
 - First week: keep `--limit 10`. Later go up to 20 (max 30 per day).
@@ -121,13 +138,13 @@ Useful variations:
 
 ```powershell
 # only "hot" shops (no website / few reviews)
-.venv\Scripts\python send_whatsapp.py --pincode 637101 --only-hot --limit 10 --sender-name "Naveen"
+.venv\Scripts\python send_whatsapp.py --pincode 637101 --only-hot --limit 10 --variant 4 --sender-name "Naveen"
 
 # only one shop type
-.venv\Scripts\python send_whatsapp.py --pincode 637101 --category bakery --limit 10 --sender-name "Naveen"
+.venv\Scripts\python send_whatsapp.py --pincode 637101 --category bakery --limit 10 --variant 4 --sender-name "Naveen"
 
 # retry shops where sending failed earlier
-.venv\Scripts\python send_whatsapp.py --pincode 637101 --retry-failed --limit 10 --sender-name "Naveen"
+.venv\Scripts\python send_whatsapp.py --pincode 637101 --retry-failed --limit 10 --variant 4 --sender-name "Naveen"
 
 # all options
 .venv\Scripts\python send_whatsapp.py --help
@@ -150,7 +167,7 @@ Reply to interested shops yourself and help them add their shop on rightoffers.i
 ```powershell
 cd C:\rightoffers\fast-agent\marketing\rightoffers\auto_leads_pitch
 .venv\Scripts\python send_whatsapp.py --check-replies
-.venv\Scripts\python send_whatsapp.py --pincode 637101 --limit 10 --sender-name "Naveen"
+.venv\Scripts\python send_whatsapp.py --pincode 637101 --limit 10 --variant 4 --sender-name "Naveen"
 ```
 
 ## Problems
@@ -163,6 +180,8 @@ cd C:\rightoffers\fast-agent\marketing\rightoffers\auto_leads_pitch
 | `No module named 'playwright'` | Run Step 2 again, and use `.venv\Scripts\python`, not plain `python` |
 | `Executable doesn't exist` / Chrome not found | `.venv\Scripts\python -m playwright install chromium` |
 | `leads.csv is open in another program` | Close the CSV in Excel; the script saves automatically once it is closed |
+| `Poster: none (text only)` | The file must be named exactly `rightoffers_poster.png` and be in this folder (`dir` to check) |
+| `poster not attached … sending the text only` | WhatsApp changed its attach button. Send me the output; use `--no-image` until it is fixed |
 | `Outside 10:00–19:00` | Send in the daytime, or add `--any-time` |
 | `Daily cap of 30 reached` | Wait until tomorrow |
 | QR code timed out | Run the command again and scan within 3 minutes |
