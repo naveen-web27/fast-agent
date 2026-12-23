@@ -25,8 +25,8 @@ android {
         applicationId = "in.rightoffers.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.1.1"
         manifestPlaceholders["authScheme"] = "in.rightoffers.app"
         buildConfigField("String", "START_URL", "\"https://rightoffers.in/\"")
         buildConfigField("String", "AUTH_SCHEME", "\"in.rightoffers.app\"")
