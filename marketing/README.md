@@ -9,6 +9,7 @@ Marketing materials for RightConnect (trust marketplace for verified experts & c
 | `astrology/` | Tamil Thirumana porutham & Jathagam ads: vector poster, image prompts (ChatGPT), video prompts (Gemini/Veo) |
 | [rightconnect digital marketing/](<rightconnect digital marketing/README.md>) | Current AI-team handoff: separate Tamil/English video scripts for customers, experts, and companies; 15s/30s cuts, hooks, storyboards, captions, and production/release guidance |
 | [rightconnect-marketing/](rightconnect-marketing/README.md) | Our agency, RightConnect Marketing (posters, ads, websites): poster prompts for getting our own leads, and the digital business card |
+| [rightoffers/auto_leads_pitch/](rightoffers/auto_leads_pitch/README.md) | RightOffers shop outreach: find shops by PIN code on Google Maps (CSV), then send the pitch automatically on WhatsApp Web (Playwright, Node.js or Python) |
 
 ## Brand quick reference
 

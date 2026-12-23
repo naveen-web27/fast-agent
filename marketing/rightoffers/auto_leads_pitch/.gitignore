@@ -1,0 +1,5 @@
+# Leads (shop phone numbers) and the WhatsApp Web login must never be committed.
+.venv/
+data/
+__pycache__/
+node_modules/

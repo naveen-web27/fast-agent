@@ -1,0 +1,14 @@
+{
+  "name": "rightoffers-auto-leads-pitch",
+  "private": true,
+  "description": "Find shops by PIN code on Google Maps and pitch RightOffers on WhatsApp Web",
+  "type": "module",
+  "engines": { "node": ">=18.3" },
+  "scripts": {
+    "leads": "node find_leads.mjs",
+    "send": "node send_whatsapp.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.45.0"
+  }
+}

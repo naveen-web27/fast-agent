@@ -1,0 +1,32 @@
+# RightOffers pitch messages. One message per block; blocks are separated by a line with only ---
+# Each shop gets one block at random (saved in the CSV "variant" column, 1 = first block) so you can see which gets more replies.
+# Placeholders: {shop_name} {area} {category} {sender_name}
+# Lines starting with # are ignored. Check prices in the app (Shop owners → Pricing) before changing offers below.
+
+Vanakkam {shop_name} 🙏
+Naan {sender_name}, *RightOffers* (rightoffers.in) la irundhu.
+
+{area} makkal pakkathula irukura shops-oda offers-a ore place-la paakuranga. Unga shop offers-um podalaam:
+✅ First 3 offers *FREE* (15 naal each)
+✅ Customers direct-a Call / WhatsApp / Google Maps – zero commission
+✅ Unga shop-ku oru page + share link
+
+Interest irundha *YES* nu reply pannunga – 5 nimishathula setup panni tharen.
+(Message venaam na STOP nu reply pannunga.)
+---
+Hi {shop_name} 👋
+{area}-la *RightOffers* nu oru offers page start pannirukom. Customers pakkathula irukura shop offers paathu direct-a call / visit panranga.
+
+Unga shop-oda first 3 offers *FREE*-a podalaam 🎁
+Paarunga: rightoffers.in
+
+Setup help venum na *YES* nu reply pannunga.
+(Message venaam na STOP.)
+---
+Hello {shop_name} 🙏
+This is {sender_name} from *RightOffers* (rightoffers.in) – a free page where people in {area} find offers from nearby shops.
+
+Post your shop's first 3 offers *FREE*. Customers call, WhatsApp or get directions to you directly – no commission.
+
+Reply *YES* and I'll set up your shop page in 5 minutes.
+(Reply STOP if you don't want messages.)
