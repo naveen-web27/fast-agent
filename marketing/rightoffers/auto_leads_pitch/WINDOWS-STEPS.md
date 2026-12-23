@@ -76,11 +76,25 @@ start data\leads.csv
 
 ## Step 4 – Add the poster and preview the message (sends nothing)
 
-Copy your poster into this folder with the exact name **`rightoffers_poster.png`**:
+Put your poster in the same folder as `send_whatsapp.py`, with the exact name **`rightoffers_poster.png`**:
+
+```
+C:\rightoffers\fast-agent\marketing\rightoffers\auto_leads_pitch\rightoffers_poster.png
+```
+
+**Option A – File Explorer:** paste `C:\rightoffers\fast-agent\marketing\rightoffers\auto_leads_pitch` in the address
+bar, drag the poster into that window and rename it. Windows hides `.png`, so type only `rightoffers_poster`, or it
+becomes `rightoffers_poster.png.png`.
+
+**Option B – PowerShell** (poster is in Downloads; `.` means "this folder"):
 
 ```powershell
+cd C:\rightoffers\fast-agent\marketing\rightoffers\auto_leads_pitch
 copy $HOME\Downloads\rightoffers_poster.png .
+dir
 ```
+
+`dir` must list `rightoffers_poster.png`.
 
 When this file exists, every shop gets the poster with the message as its caption (one WhatsApp message). Without the
 file, only the text is sent. Use `--no-image` to skip the poster for a run.
