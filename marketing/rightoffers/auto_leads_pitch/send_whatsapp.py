@@ -134,6 +134,27 @@ def compose_text(page: Page) -> str:
     )
 
 
+def press_enter(page: Page, box_selector: str) -> None:
+    try:
+        page.locator(box_selector).last.press("Enter", timeout=5000)
+    except Exception:
+        page.keyboard.press("Enter")
+
+
+def click_send(page: Page, button_selector: str, box_selector: str) -> None:
+    """Click a *visible* Send button (WhatsApp keeps hidden/covered copies); otherwise press Enter in the box."""
+    buttons = page.locator(button_selector)
+    for i in reversed(range(buttons.count())):
+        btn = buttons.nth(i)
+        try:
+            if btn.is_visible():
+                btn.click(timeout=3000)
+                return
+        except Exception:
+            continue
+    press_enter(page, box_selector)
+
+
 def send_prefilled(page: Page) -> bool:
     """Send the text already typed in the chat box. True = confirmed in the chat, False = box emptied but not confirmed."""
     deadline = time.time() + 15
@@ -143,11 +164,7 @@ def send_prefilled(page: Page) -> bool:
         page.wait_for_timeout(500)
     page.wait_for_timeout(random.randint(800, 1800))
     before = outgoing_counts(page)
-    btn = page.locator(SEND_BTN).last
-    if btn.count():
-        btn.click()
-    else:
-        page.locator(COMPOSE).last.press("Enter")
+    click_send(page, SEND_BTN, COMPOSE)
 
     start = time.time()
     emptied_at = None
@@ -161,7 +178,7 @@ def send_prefilled(page: Page) -> bool:
             if time.time() - emptied_at > 6:
                 return False
         elif not pressed_enter and time.time() - start > 5:
-            page.locator(COMPOSE).last.press("Enter")
+            press_enter(page, COMPOSE)
             pressed_enter = True
         page.wait_for_timeout(500)
     if not compose_text(page):
@@ -192,7 +209,10 @@ def send_image(page: Page, image: Path, caption: str) -> bool:
         box = page.locator(CAPTION).last
         box.wait_for(state="visible", timeout=20000)
         if caption:
-            box.click()
+            try:
+                box.click(timeout=5000)
+            except Exception:
+                box.focus()
             for i, line in enumerate(caption.split("\n")):
                 if i:
                     page.keyboard.press("Shift+Enter")
@@ -207,9 +227,10 @@ def send_image(page: Page, image: Path, caption: str) -> bool:
             page.wait_for_timeout(400)
         raise ImageNotSent(str(e).splitlines()[0][:150]) from e
 
-    page.locator(MEDIA_SEND_BTN).last.click()
+    click_send(page, MEDIA_SEND_BTN, CAPTION)
     start = time.time()
     closed_at = None
+    pressed_enter = False
     while time.time() < start + 60:
         if grew(page, before) and not page.locator(CAPTION).count():
             page.wait_for_timeout(2500)
@@ -219,6 +240,9 @@ def send_image(page: Page, image: Path, caption: str) -> bool:
             closed_at = closed_at or time.time()
             if time.time() - closed_at > 8:
                 return False
+        elif not pressed_enter and time.time() - start > 5:
+            press_enter(page, CAPTION)
+            pressed_enter = True
         page.wait_for_timeout(500)
     if not page.locator(CAPTION).count():
         return False

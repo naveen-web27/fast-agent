@@ -107,6 +107,29 @@ const composeText = (page) => page.evaluate(
   COMPOSE,
 );
 
+async function pressEnter(page, boxSelector) {
+  try {
+    await page.locator(boxSelector).last().press('Enter', { timeout: 5000 });
+  } catch {
+    await page.keyboard.press('Enter');
+  }
+}
+
+/** Click a *visible* Send button (WhatsApp keeps hidden/covered copies); otherwise press Enter in the box. */
+async function clickSend(page, buttonSelector, boxSelector) {
+  const buttons = page.locator(buttonSelector);
+  for (let i = (await buttons.count()) - 1; i >= 0; i--) {
+    const btn = buttons.nth(i);
+    try {
+      if (await btn.isVisible()) {
+        await btn.click({ timeout: 3000 });
+        return;
+      }
+    } catch { /* hidden or covered: try the next one */ }
+  }
+  await pressEnter(page, boxSelector);
+}
+
 /** Send the text already typed in the chat box. true = confirmed in the chat, false = box emptied but not confirmed. */
 export async function sendPrefilled(page) {
   const deadline = Date.now() + 15000;
@@ -116,9 +139,7 @@ export async function sendPrefilled(page) {
   }
   await page.waitForTimeout(rand(800, 1800));
   const before = await outgoingCounts(page);
-  const btn = page.locator(SEND_BTN).last();
-  if (await btn.count()) await btn.click();
-  else await page.locator(COMPOSE).last().press('Enter');
+  await clickSend(page, SEND_BTN, COMPOSE);
 
   const start = Date.now();
   let emptiedAt = 0, pressedEnter = false;
@@ -131,7 +152,7 @@ export async function sendPrefilled(page) {
       emptiedAt ||= Date.now();
       if (Date.now() - emptiedAt > 6000) return false;
     } else if (!pressedEnter && Date.now() - start > 5000) {
-      await page.locator(COMPOSE).last().press('Enter');
+      await pressEnter(page, COMPOSE);
       pressedEnter = true;
     }
     await page.waitForTimeout(500);
@@ -166,7 +187,7 @@ export async function sendImage(page, image, caption) {
     const box = page.locator(CAPTION).last();
     await box.waitFor({ state: 'visible', timeout: 20000 });
     if (caption) {
-      await box.click();
+      await box.click({ timeout: 5000 }).catch(() => box.focus());
       const lines = caption.split('\n');
       for (let i = 0; i < lines.length; i++) {
         if (i) await page.keyboard.press('Shift+Enter');
@@ -180,9 +201,9 @@ export async function sendImage(page, image, caption) {
     for (let i = 0; i < 2; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
     throw new ImageNotSent(String(e.message || e).split('\n')[0].slice(0, 150));
   }
-  await page.locator(MEDIA_SEND_BTN).last().click();
+  await clickSend(page, MEDIA_SEND_BTN, CAPTION);
   const start = Date.now();
-  let closedAt = 0;
+  let closedAt = 0, pressedEnter = false;
   while (Date.now() < start + 60000) {
     const editorOpen = await page.locator(CAPTION).count();
     if (!editorOpen && (await grew(page, before))) {
@@ -193,6 +214,9 @@ export async function sendImage(page, image, caption) {
       // The photo screen closed, so WhatsApp took the poster; give the chat a moment to show it.
       closedAt ||= Date.now();
       if (Date.now() - closedAt > 8000) return false;
+    } else if (!pressedEnter && Date.now() - start > 5000) {
+      await pressEnter(page, CAPTION);
+      pressedEnter = true;
     }
     await page.waitForTimeout(500);
   }
