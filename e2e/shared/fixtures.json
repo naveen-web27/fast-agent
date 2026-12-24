@@ -1,0 +1,80 @@
+{
+  "_comment": "Mock data for the RightOffers UI tests (Node and Python share it). Values like \"@days:5\" / \"@hours:6\" become an ISO time that many days/hours from now when loaded, so offers are always live.",
+  "providerConfig": { "supabase_url": "https://e2e-auth.invalid", "supabase_publishable_key": "e2e-publishable-key" },
+  "users": {
+    "customer": { "id": "c0000000-0000-4000-8000-000000000001", "email": "customer.e2e@example.com", "token": "e2e-token-customer" },
+    "owner": { "id": "c0000000-0000-4000-8000-000000000002", "email": "owner.e2e@example.com", "token": "e2e-token-owner" },
+    "admin": { "id": "c0000000-0000-4000-8000-000000000003", "email": "admin.e2e@example.com", "token": "e2e-token-admin" }
+  },
+  "places": [
+    { "pincode": "636001", "area": "Salem Town", "taluk": "Salem", "district": "Salem", "state": "Tamil Nadu", "matched_on": "area" }
+  ],
+  "config": {
+    "available": true, "pack_amount_paise": 9900, "pack_posters": 1, "pack_days": 30, "pack_videos": 3, "free_publishes": 3,
+    "free_days": 15, "free_videos": 1, "qr_amount_paise": 9900, "qr_days": 90, "qr_trial_days": 30, "max_draw_days": 60,
+    "boost_amount_paise": 4900, "boost_days": 3, "default_days": 15, "max_days": 30,
+    "categories": ["food", "bakery", "grocery", "textiles", "fashion", "jewellery", "mobile", "electronics", "home", "beauty", "health", "education", "auto", "hardware", "services", "other"],
+    "festivals": ["pongal", "tamil_new_year", "aadi", "vinayagar", "ayudha_pooja", "diwali", "christmas", "ramzan", "new_year", "other"],
+    "max_poster_kb": 450, "max_menu_image_kb": 300, "max_menu_images": 6, "max_menu_pdf_kb": 2000
+  },
+  "shops": {
+    "anbu": {
+      "id": "11111111-1111-4111-8111-111111111111", "slug": "anbubakery1", "name": "Anbu Bakery", "category": "bakery",
+      "area": "Salem Town", "district": "Salem", "pincode": "636001", "about": "Fresh cakes and snacks every day.",
+      "phone": "9876543210", "whatsapp": "9876543210", "address": "12 Cherry Road", "maps_url": "https://maps.app.goo.gl/e2e",
+      "order_url": null, "takes_orders": true, "home_delivery": true, "table_booking": false, "order_note": "",
+      "profile_id": null, "plan_active": true, "cover_url": null, "offer_count": 2
+    },
+    "kumar": {
+      "id": "22222222-2222-4222-8222-222222222222", "slug": "kumartex01", "name": "Kumar Textiles", "category": "textiles",
+      "area": "Fairlands", "district": "Salem", "pincode": "636016", "about": "Sarees and dhotis.",
+      "phone": "9123456780", "whatsapp": null, "address": "4 Main Bazaar", "maps_url": null,
+      "order_url": null, "takes_orders": false, "home_delivery": false, "table_booking": false, "order_note": "",
+      "profile_id": null, "plan_active": true, "cover_url": null, "offer_count": 1
+    }
+  },
+  "offers": [
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000001", "slug": "cakefest01", "title": "Christmas plum cake festival",
+      "details": "Buy 1 kg plum cake, get 250 g free.", "discount_label": "25% OFF", "coupon_code": "XMAS25",
+      "order_url": null, "video_url": null, "festival": "christmas", "shopKey": "anbu",
+      "starts_at": "@days:-1", "ends_at": "@days:6", "created_at": "@days:-1", "boosted": true, "like_count": 12,
+      "open_time": null, "close_time": null, "live_state": "live", "live_time": null, "extraImages": 1
+    },
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000002", "slug": "puffs0002", "title": "Evening egg puffs combo",
+      "details": "2 egg puffs + tea for Rs 40.", "discount_label": "Rs 40 combo", "coupon_code": null,
+      "order_url": null, "video_url": null, "festival": null, "shopKey": "anbu",
+      "starts_at": "@hours:-3", "ends_at": "@hours:6", "created_at": "@hours:-3", "boosted": false, "like_count": 3,
+      "open_time": null, "close_time": null, "live_state": "live", "live_time": null, "extraImages": 0
+    },
+    {
+      "id": "aaaaaaaa-0000-4000-8000-000000000003", "slug": "saree0003", "title": "Pongal silk saree sale",
+      "details": "Flat 30% off on silk sarees.", "discount_label": "30% OFF", "coupon_code": null,
+      "order_url": null, "video_url": null, "festival": "pongal", "shopKey": "kumar",
+      "starts_at": "@days:-2", "ends_at": "@days:10", "created_at": "@days:-2", "boosted": false, "like_count": 0,
+      "open_time": null, "close_time": null, "live_state": "live", "live_time": null, "extraImages": 0
+    }
+  ],
+  "videos": [
+    {
+      "id": "bbbbbbbb-0000-4000-8000-000000000001", "title": "Fresh cakes video", "description": "Watch our bakers.",
+      "source_url": "https://youtube.com/shorts/e2eVideo01", "platform": "youtube",
+      "cover_url": "/api/v1/offers/video-covers/bbbbbbbb-0000-4000-8000-000000000001", "ends_at": "@days:9",
+      "shopKey": "anbu", "like_count": 4
+    }
+  ],
+  "menu": [
+    { "id": "dddddddd-0000-4000-8000-000000000001", "kind": "image", "url": "/api/v1/offers/menu/dddddddd-0000-4000-8000-000000000001", "size_bytes": 120000 }
+  ],
+  "qr": { "shopKey": "anbu", "reviews_open": true, "draw": null, "last_winner": null, "loyalty": null },
+  "ownerShopExtras": {
+    "status": "active", "admin_note": null, "owner_email": null, "claimed": true,
+    "view_count": 140, "call_count": 9, "whatsapp_count": 6, "maps_count": 4, "share_count": 2,
+    "ever_paid": true, "free_slots": 0, "free_video_slots": 0, "free_used": 1, "free_left": 2, "free_running": true,
+    "google_review_url": null, "scan_count": 25, "qr_until": null, "qr_trial_available": true, "menu_allowed": true,
+    "review_count": 0, "review_avg": null, "reviews_new": 0, "draws": [], "contact_count": 0,
+    "order_count": 0, "loyalty_mode": null, "loyalty_tiers": [], "loyalty_cards": 0,
+    "last_end_date": null, "video_last_end_date": null, "packs": [], "videos": []
+  }
+}

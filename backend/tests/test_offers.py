@@ -430,5 +430,34 @@ class WiringTests(unittest.TestCase):
                 self.assertRegex(models, rf"\b{column}: Mapped")
 
 
+class ResponseModelTests(unittest.TestCase):
+    """Every PublicShop(...) built in the service passes all its required fields (a missing one is a 500)."""
+
+    @staticmethod
+    def _required_fields(tree, name):
+        import ast
+        classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+        required, node = set(), classes[name]
+        while node is not None:
+            for item in node.body:
+                if isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name) and item.value is None:
+                    required.add(item.target.id)
+            parents = [base.id for base in node.bases if isinstance(base, ast.Name) and base.id in classes]
+            node = classes[parents[0]] if parents else None
+        return required
+
+    def test_public_shop_calls_pass_every_required_field(self):
+        import ast
+        schemas = ast.parse((ROOT / "app/features/offers/schemas.py").read_text())
+        service = ast.parse((ROOT / "app/features/offers/service.py").read_text())
+        required = self._required_fields(schemas, "PublicShop") - self._required_fields(schemas, "ShopBrief")
+        calls = [node for node in ast.walk(service)
+                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "PublicShop"]
+        self.assertGreaterEqual(len(calls), 2)
+        for call in calls:
+            with self.subTest(line=call.lineno):
+                self.assertEqual(required - {kw.arg for kw in call.keywords if kw.arg}, set())
+
+
 if __name__ == "__main__":
     unittest.main()

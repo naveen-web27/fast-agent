@@ -16,16 +16,28 @@ READ_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 @dataclass(frozen=True)
 class Rule:
-    """At most `limit` requests per `window` seconds, counted per client IP or per signed-in user."""
+    """At most `limit` requests per `window` seconds, counted per client IP or per signed-in user.
+
+    `strike=False` answers 429 without counting toward an IP ban: for harmless, high-volume traffic (images, view
+    counters) where many real visitors can share one IP (mobile carrier NAT) and a ban would lock all of them out."""
 
     name: str
     limit: int
     window: float
     per: str  # "ip" or "user"
+    strike: bool = True
 
 
-# Paths are relative to the API prefix (/api/v1). Every API request also counts toward API_RULE.
+# Paths are relative to the API prefix (/api/v1). Every API request except IMAGE_PATH also counts toward API_RULE.
 API_RULE = Rule("api", 300, 60, "ip")
+# RightOffers posters, swipe images, video covers and menu pages: one feed page shows 20-30 of them, so they get their
+# own bucket instead of API_RULE. They are cacheable (Cache-Control: public), so a CDN should answer most of them.
+IMAGE_RULE = Rule("images", 600, 60, "ip", strike=False)
+IMAGE_PATH = re.compile(r"^/offers/(posters|offer-images|video-covers|menu)/[^/]+$")
+# RightOffers view/click/share counters: anonymous, fire-and-forget from every visitor's browser. They use this rule
+# instead of WRITE_RULES, and a busy shared IP only loses some counts (429) instead of being banned.
+COUNTER_RULE = Rule("offer-events", 60, 60, "ip", strike=False)
+COUNTER_PATH = re.compile(r"^/offers/events$|^/offers/shops/[^/]+/events$|^/offers/videos/[^/]+/(play|share)$")
 WRITE_RULES = (Rule("write-ip", 60, 60, "ip"), Rule("write-user", 30, 60, "user"))
 EXEMPT = (re.compile(r"^/health(/db)?$"), re.compile(r"^/payments/webhook$"))
 PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
@@ -52,9 +64,7 @@ PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     ("POST", re.compile(r"^/matrimony/applications/[^/]+/photos$"), (Rule("matrimony-photo", 40, 3600, "ip"),)),
     # Customer shortlist and profile links carry a secret code; limit guessing (photo requests are not counted here).
     ("GET", re.compile(r"^/matrimony/(share|shared-profile)/[^/]+$"), (Rule("matrimony-link", 60, 600, "ip"),)),
-    # Namma Ooru Offers: anonymous counters, likes, reports, poster/menu uploads and pack checkouts.
-    ("POST", re.compile(r"^/offers/events$|^/offers/shops/[^/]+/events$|^/offers/videos/[^/]+/(play|share)$"),
-     (Rule("offer-events", 60, 60, "ip"),)),
+    # Namma Ooru Offers: likes, reports, poster/menu uploads and pack checkouts (counters: COUNTER_RULE above).
     ("PUT", re.compile(r"^/offers/[^/]+/vote$|^/offers/videos/[^/]+/like$"),
      (Rule("offer-vote", 60, 600, "user"), Rule("offer-vote-ip", 120, 600, "ip"))),
     ("POST", re.compile(r"^/offers/[^/]+/report$"), (Rule("offer-report", 10, 3600, "user"),)),
@@ -81,6 +91,10 @@ def rules_for(method: str, api_path: str) -> tuple[Rule, ...]:
     """The rate-limit rules for one API call; `api_path` has the /api/v1 prefix removed."""
     if any(pattern.match(api_path) for pattern in EXEMPT):
         return ()
+    if method in READ_METHODS and IMAGE_PATH.match(api_path):
+        return (IMAGE_RULE,)
+    if method == "POST" and COUNTER_PATH.match(api_path):
+        return (API_RULE, COUNTER_RULE)
     rules: list[Rule] = [API_RULE]
     if method not in READ_METHODS:
         rules.extend(WRITE_RULES)
@@ -252,7 +266,8 @@ class ProtectionMiddleware:
                 key = f"{rule.name}:{ip if rule.per == 'ip' else user_key}"
                 wait = self.limiter.hit(key, rule.limit, rule.window)
                 if wait:
-                    self.bans.strike(ip)
+                    if rule.strike:
+                        self.bans.strike(ip)
                     self.log(f"rate limited rule={rule.name} ip={ip} path={path}")
                     await _json(send, 429, "Too many requests. Please slow down and try again shortly.", _retry_after(wait))
                     return

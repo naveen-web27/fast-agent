@@ -1,0 +1,6 @@
+node/node_modules/
+node/playwright-report/
+node/test-results/
+python/.pytest_cache/
+python/test-results/
+__pycache__/

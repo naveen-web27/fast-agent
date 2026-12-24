@@ -91,6 +91,21 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(rules_for("GET", "/health"), ())
         self.assertEqual(rules_for("POST", "/payments/webhook"), ())
 
+    def test_offer_images_have_their_own_bucket_outside_the_api_limit(self):
+        image_id = "aaaaaaaa-0000-4000-8000-000000000001"
+        for path in (f"/offers/posters/{image_id}", f"/offers/offer-images/{image_id}", f"/offers/video-covers/{image_id}",
+                     f"/offers/menu/{image_id}"):
+            with self.subTest(path=path):
+                self.assertEqual(names(rules_for("GET", path)), {"images"})
+        self.assertIn("api", names(rules_for("GET", "/offers")))
+        self.assertIn("api", names(rules_for("POST", f"/offers/owner/shops/{image_id}/menu")))
+
+    def test_offer_counters_use_their_own_rule_instead_of_the_write_limits(self):
+        for path in ("/offers/events", "/offers/shops/anbubakery1/events", "/offers/videos/abc/play", "/offers/videos/abc/share"):
+            with self.subTest(path=path):
+                self.assertEqual(names(rules_for("POST", path)), {"api", "offer-events"})
+        self.assertIn("write-user", names(rules_for("PUT", "/offers/abc/vote")))
+
 
 class RateLimiterTests(unittest.TestCase):
     def test_sliding_window(self):
@@ -150,6 +165,20 @@ class ProtectionMiddlewareTests(unittest.TestCase):
         for fake in range(6):
             status, _, _ = run(call(self.app, "/api/v1/claims/code", "POST", {"user-agent": "x", "x-forwarded-for": f"7.7.7.{fake}, 9.9.9.9"}))
         self.assertEqual(status, 429)
+
+    def test_busy_shared_ip_is_limited_but_not_banned_for_view_counters(self):
+        # Many shoppers behind one mobile-carrier IP: counters answer 429 when busy, but the IP must not get banned.
+        headers = {"user-agent": "Mozilla/5.0", "x-forwarded-for": "9.9.9.9"}
+        statuses = [run(call(self.app, "/api/v1/offers/events", "POST", headers))[0] for _ in range(70)]
+        self.assertEqual(statuses.count(429), 10)
+        self.assertEqual(run(call(self.app, "/api/v1/offers", headers=headers))[0], 200)
+
+    def test_abusive_limits_still_lead_to_a_ban(self):
+        headers = {"user-agent": "Mozilla/5.0", "x-forwarded-for": "9.9.9.9"}
+        # 5 allowed, then each 429 is a strike; the 6th strike bans the IP (BanList(strikes=5) in setUp).
+        statuses = [run(call(self.app, "/api/v1/claims/code", "POST", headers))[0] for _ in range(12)]
+        self.assertEqual(statuses, [200] * 5 + [429] * 6 + [403])
+        self.assertEqual(run(call(self.app, "/api/v1/offers", headers=headers))[0], 403)
 
     def test_scanner_paths_404_and_repeat_offenders_are_banned(self):
         for _ in range(5):

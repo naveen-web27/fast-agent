@@ -186,7 +186,7 @@ flowchart LR
 | `POST /owner/shops/{id}/packs/grant` (`kind: posters\|qr`) · `POST /owner/offers/{id}/banners` · `DELETE /owner/banners/{id}` | Platform admin | Give pack or QR plan (offline payment) · paid PIN-code banner |
 | `/api/v1/admin/offers` (`GET`, `GET /summary`, `GET /{id}/poster`, `GET /{id}/reports`, `POST /{id}/status`, `POST /shops/{id}/status`) | Platform admin | Moderation |
 
-Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 min per user, reports 10/hour, reviews (and draw entries) 20/hour per IP, uploads 30/hour, checkout 20 per 10 min.
+Rate limits (`app/core/protection.py`): counters 60/min per IP (instead of the general write limits), poster/cover/menu images 600/min per IP (outside the general 300/min API limit), votes 60 per 10 min per user, reports 10/hour, reviews (and draw entries) 20/hour per IP, uploads 30/hour, checkout 20 per 10 min. Hitting the counter or image limit only answers 429; it never counts toward an IP ban, because many shoppers can share one mobile-carrier IP.
 
 ## Code
 
@@ -200,6 +200,7 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP, votes 60 per 10 
 - Models: [`backend/app/models/offer.py`](../../backend/app/models/offer.py). Migrations: [`038_local_offers.sql`](../../db/migrations/038_local_offers.sql), [`039_offer_daily_status.sql`](../../db/migrations/039_offer_daily_status.sql) [`040_offer_admin_videos_banners.sql`](../../db/migrations/040_offer_admin_videos_banners.sql) [`041_offer_images_pause.sql`](../../db/migrations/041_offer_images_pause.sql) [`042_offer_free_publishes.sql`](../../db/migrations/042_offer_free_publishes.sql) [`043_offer_qr_reviews.sql`](../../db/migrations/043_offer_qr_reviews.sql) [`044_offer_lucky_draw.sql`](../../db/migrations/044_offer_lucky_draw.sql) and [`045_offer_review_draw_contacts.sql`](../../db/migrations/045_offer_review_draw_contacts.sql) (all in `db/schema/50_offers.sql`, built into `db/schema.sql`).
 - Frontend: [`frontend/pages/offers.html`](../../frontend/pages/offers.html) and [`frontend/assets/offers.js`](../../frontend/assets/offers.js). Admin: [`backend/admin/offers.html`](../../backend/admin/offers.html).
 - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_offers.py' -v`. These are standard-library only and cover the rules, the rate limits, and migration/schema/ORM agreement.
+- End-to-end (Playwright, Node and Python, by role: customer, shop owner, admin, plus live API/security checks): [`e2e/README.md`](../../e2e/README.md).
 
 ## App notifications (migration 046)
 

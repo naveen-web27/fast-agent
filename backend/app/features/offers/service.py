@@ -299,7 +299,8 @@ async def list_shops(session: AsyncSession, page: int, page_size: int, near: str
         cover_url = f"{API}/posters/{cover[0]}?size=thumb&v={int(cover[1].timestamp())}" if cover else None
         results.append(PublicShop(
             **brief(shop).model_dump(), about=shop.about, phone=shop.phone, whatsapp=shop.whatsapp, address=shop.address,
-            maps_url=shop.maps_url, order_url=shop.order_url, profile_id=shop.profile_id, plan_active=bool(active),
+            maps_url=shop.maps_url, order_url=shop.order_url, takes_orders=shop.takes_orders, home_delivery=shop.home_delivery,
+            table_booking=shop.table_booking, order_note=shop.order_note, profile_id=shop.profile_id, plan_active=bool(active),
             cover_url=cover_url, offer_count=live or 0))
     return ShopPage(results=results, total=total, page=page, page_size=page_size)
 

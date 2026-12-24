@@ -1,0 +1,19 @@
+{
+  "name": "rightoffers-e2e",
+  "private": true,
+  "description": "Playwright end-to-end tests for RightOffers (customer, shop owner and admin) plus live API/security checks",
+  "scripts": {
+    "test": "playwright test",
+    "test:desktop": "playwright test --project=desktop",
+    "test:mobile": "playwright test --project=mobile",
+    "test:customer": "playwright test tests/customer",
+    "test:owner": "playwright test tests/shop-owner",
+    "test:admin": "playwright test tests/admin",
+    "test:live": "playwright test --project=live --workers=1",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  },
+  "engines": { "node": ">=18" }
+}
