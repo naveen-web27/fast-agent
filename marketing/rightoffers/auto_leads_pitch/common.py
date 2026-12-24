@@ -31,6 +31,54 @@ FIELDS = [
 # Statuses the sender treats as "never contacted".
 NEW_STATUSES = {"", "new"}
 
+# Shop groups for --categories. Each word is a Google Maps search ("<word> near <pincode>").
+# Mix group names and your own words: --categories "food,textile,saree shop". "all" = every group.
+CATEGORY_GROUPS = {
+    "food": ["restaurant", "biryani hotel", "bakery", "sweet shop", "tea shop", "juice shop",
+             "ice cream shop", "fast food", "mess", "caterers"],
+    "textile": ["textile shop", "saree shop", "readymade showroom", "kids wear shop", "mens wear shop"],
+    "mobile": ["mobile shop", "electronics shop", "computer shop"],
+    "grocery": ["supermarket", "grocery store", "departmental store", "fruit shop"],
+    "beauty": ["beauty parlour", "salon", "bridal makeup"],
+    "jewellery": ["jewellery shop", "fancy store", "gift shop"],
+    "home": ["furniture shop", "hardware shop", "electrical shop", "paint shop"],
+    "others": ["footwear shop", "optical shop", "stationery shop", "bike showroom"],
+}
+DEFAULT_CATEGORIES = "food"
+
+
+def expand_categories(text: str) -> list[str] | None:
+    """'food,saree shop' -> search words. None = no filter ('all' when sending)."""
+    words: list[str] = []
+    for part in (p.strip().lower() for p in (text or "").split(",")):
+        if not part:
+            continue
+        if part == "all":
+            return None
+        words.extend(CATEGORY_GROUPS.get(part, [part]))
+    return list(dict.fromkeys(words))
+
+
+def all_category_words() -> list[str]:
+    return list(dict.fromkeys(w for ws in CATEGORY_GROUPS.values() for w in ws))
+
+
+def lead_matches(lead: dict, words: list[str] | None) -> bool:
+    """True if the lead was found with one of these search words or its Google category contains one."""
+    if words is None:
+        return True
+    searched = lead.get("search_category", "").lower()
+    google_cat = lead.get("category", "").lower()
+    return any(w == searched or w in google_cat or w in searched for w in words)
+
+
+def categories_help() -> str:
+    lines = ["Category groups (use the group name, your own words, or both, comma-separated):"]
+    lines += [f"  {name:<10} {', '.join(words)}" for name, words in CATEGORY_GROUPS.items()]
+    lines.append(f"  {'all':<10} every group above")
+    lines.append(f"Default: {DEFAULT_CATEGORIES}")
+    return "\n".join(lines)
+
 
 def now() -> str:
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")

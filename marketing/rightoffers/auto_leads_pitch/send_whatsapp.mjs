@@ -13,7 +13,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
-  HERE, LEADS_CSV, NEW_STATUSES, WA_PROFILE_DIR, addOptOut, emptyLead, launchPersistent, loadLeads,
+  DATA_DIR, DEFAULT_CATEGORIES, categoriesHelp, expandCategories, leadMatches, HERE, LEADS_CSV, NEW_STATUSES, WA_PROFILE_DIR, addOptOut, emptyLead, launchPersistent, loadLeads,
   loadOptOut, normalizePhone, now, rand, saveLeads, sleep, today,
 } from './lib.mjs';
 
@@ -22,11 +22,27 @@ const COMPOSE = 'footer div[contenteditable="true"][role="textbox"], footer div[
 const SEND_BTN = 'button[aria-label="Send"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]';
 const ATTACH_BTN = 'button[title="Attach"], div[title="Attach"], button[aria-label="Attach"], '
   + 'span[data-icon="plus-rounded"], span[data-icon="plus"], span[data-icon="clip"]';
-const IMAGE_INPUT = 'input[type="file"][accept*="image"]';
+// "Photos & videos" accepts video too; the sticker input accepts only images, so prefer the video one.
+const IMAGE_INPUTS = ['input[type="file"][accept*="video"]', 'input[type="file"][accept*="image"]'];
 const CAPTION = 'div[contenteditable="true"][aria-label*="caption" i]';
 const MEDIA_SEND_BTN = 'div[aria-label="Send"], button[aria-label="Send"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]';
+// Signs of an outgoing message. WhatsApp renames classes now and then, so any one growing counts.
+const OUTGOING = [
+  'div.message-out',
+  '[data-id^="true_"]',
+  'span[data-icon="msg-time"], span[data-icon="msg-check"], span[data-icon="msg-dblcheck"]',
+];
 const CAPTION_LIMIT = 1000; // WhatsApp allows 1024 characters in a photo caption
 const DEFAULT_IMAGE = path.join(HERE, 'rightoffers_poster.png');
+const IMAGE_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp']);
+
+/** rightoffers_poster.png, also when Windows saved it as .png.png, .jpg or .PNG. */
+function findDefaultImage() {
+  if (fs.existsSync(DEFAULT_IMAGE)) return DEFAULT_IMAGE;
+  const hit = fs.readdirSync(HERE).sort().find((f) => f.toLowerCase().startsWith('rightoffers_poster')
+    && IMAGE_EXTS.has(path.extname(f).toLowerCase()) && fs.statSync(path.join(HERE, f)).isFile());
+  return hit ? path.join(HERE, hit) : null;
+}
 const INVALID_TEXT = 'text=/phone number shared via url is invalid/i';
 const STOP_RE = /\b(stop|unsubscribe|venda|vendaam|venam|vendam|no thanks)\b|வேண்டாம்|நிறுத்து/i;
 
@@ -79,46 +95,73 @@ async function openChat(page, phone, text = '') {
   throw new Error('chat did not open in 90 s');
 }
 
-async function sendPrefilled(page) {
-  const box = page.locator(COMPOSE).last();
-  let deadline = Date.now() + 15000;
-  while (!(await box.innerText()).trim()) {
+const outgoingCounts = (page) => Promise.all(OUTGOING.map((sel) => page.locator(sel).count()));
+
+async function grew(page, before) {
+  const counts = await outgoingCounts(page);
+  return counts.some((n, i) => n > before[i]);
+}
+
+const composeText = (page) => page.evaluate(
+  (sel) => { const els = document.querySelectorAll(sel); return els.length ? els[els.length - 1].innerText.trim() : ''; },
+  COMPOSE,
+);
+
+/** Send the text already typed in the chat box. true = confirmed in the chat, false = box emptied but not confirmed. */
+export async function sendPrefilled(page) {
+  const deadline = Date.now() + 15000;
+  while (!(await composeText(page))) {
     if (Date.now() > deadline) throw new Error('message text did not load into the chat box');
     await page.waitForTimeout(500);
   }
   await page.waitForTimeout(rand(800, 1800));
-  const before = await page.locator('div.message-out').count();
+  const before = await outgoingCounts(page);
   const btn = page.locator(SEND_BTN).last();
   if (await btn.count()) await btn.click();
-  else await box.press('Enter');
-  deadline = Date.now() + 30000;
-  while (Date.now() < deadline) {
-    if ((await page.locator('div.message-out').count()) > before && !(await box.innerText()).trim()) {
+  else await page.locator(COMPOSE).last().press('Enter');
+
+  const start = Date.now();
+  let emptiedAt = 0, pressedEnter = false;
+  while (Date.now() < start + 30000) {
+    if (await grew(page, before)) {
       await page.waitForTimeout(1500);
-      return;
+      return true;
+    }
+    if (!(await composeText(page))) {
+      emptiedAt ||= Date.now();
+      if (Date.now() - emptiedAt > 6000) return false;
+    } else if (!pressedEnter && Date.now() - start > 5000) {
+      await page.locator(COMPOSE).last().press('Enter');
+      pressedEnter = true;
     }
     await page.waitForTimeout(500);
   }
-  throw new Error('could not confirm the message was sent');
+  if (!(await composeText(page))) return false;
+  throw new Error('message is still in the chat box – it was not sent');
 }
 
 class ImageNotSent extends Error {}
 
-/** Attach the poster in the open chat and send it, with `caption` as the photo caption. */
+/** Attach the poster and send it with `caption`. true = confirmed in the chat, false = sent but not confirmed. */
 export async function sendImage(page, image, caption) {
   let before;
   try {
     await page.locator(ATTACH_BTN).first().click({ timeout: 10000 });
     await page.waitForTimeout(800);
-    const input = page.locator(IMAGE_INPUT);
-    if (await input.count()) {
-      await input.first().setInputFiles(image);
-    } else {
+    const menuItem = page.getByText(/photos\s*(&|and)\s*videos/i).first();
+    if (await menuItem.count()) {
       const [chooser] = await Promise.all([
         page.waitForEvent('filechooser', { timeout: 10000 }),
-        page.getByText(/photos\s*(&|and)\s*videos/i).first().click(),
+        menuItem.click(),
       ]);
       await chooser.setFiles(image);
+    } else {
+      let input = null;
+      for (const sel of IMAGE_INPUTS) {
+        if (await page.locator(sel).count()) { input = page.locator(sel).first(); break; }
+      }
+      if (!input) throw new Error("no 'Photos & videos' option in the attach menu");
+      await input.setInputFiles(image);
     }
     const box = page.locator(CAPTION).last();
     await box.waitFor({ state: 'visible', timeout: 20000 });
@@ -131,46 +174,79 @@ export async function sendImage(page, image, caption) {
       }
     }
     await page.waitForTimeout(rand(800, 1500));
-    before = await page.locator('div.message-out').count();
+    before = await outgoingCounts(page);
   } catch (e) {
+    console.log(`   🐞 poster details saved: ${await saveDebug(page, 'poster')}`);
     for (let i = 0; i < 2; i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
     throw new ImageNotSent(String(e.message || e).split('\n')[0].slice(0, 150));
   }
   await page.locator(MEDIA_SEND_BTN).last().click();
-  const deadline = Date.now() + 60000;
-  while (Date.now() < deadline) {
-    if ((await page.locator('div.message-out').count()) > before && !(await page.locator(CAPTION).count())) {
+  const start = Date.now();
+  let closedAt = 0;
+  while (Date.now() < start + 60000) {
+    const editorOpen = await page.locator(CAPTION).count();
+    if (!editorOpen && (await grew(page, before))) {
       await page.waitForTimeout(2500);
-      return;
+      return true;
+    }
+    if (!editorOpen) {
+      // The photo screen closed, so WhatsApp took the poster; give the chat a moment to show it.
+      closedAt ||= Date.now();
+      if (Date.now() - closedAt > 8000) return false;
     }
     await page.waitForTimeout(500);
   }
-  throw new Error('could not confirm the poster was sent – check this chat before retrying');
+  if (!(await page.locator(CAPTION).count())) return false;
+  await page.keyboard.press('Escape');
+  throw new Error('poster is still on the send screen – it was not sent');
 }
 
-/** Send the pitch to one number. Returns 'sent', 'sent-text-only' or 'invalid'. */
+/** Send the pitch to one number. Returns [status: 'sent' | 'invalid', notes]. */
 async function sendPitch(page, phone, text, image) {
+  const notes = [];
+  const textOnly = async () => {
+    if ((await openChat(page, phone, text)) === 'invalid') throw new Error('chat did not open for the text');
+    if (!(await sendPrefilled(page))) notes.push('text not confirmed');
+  };
   if (!image) {
-    if ((await openChat(page, phone, text)) === 'invalid') return 'invalid';
-    await sendPrefilled(page);
-    return 'sent';
+    if ((await openChat(page, phone, text)) === 'invalid') return ['invalid', notes];
+    if (!(await sendPrefilled(page))) notes.push('not confirmed');
+    return ['sent', notes];
   }
-  if ((await openChat(page, phone)) === 'invalid') return 'invalid';
+  if ((await openChat(page, phone)) === 'invalid') return ['invalid', notes];
   const caption = text.length <= CAPTION_LIMIT ? text : '';
   try {
-    await sendImage(page, image, caption);
+    if (!(await sendImage(page, image, caption))) notes.push('poster not confirmed');
   } catch (e) {
     if (!(e instanceof ImageNotSent)) throw e;
     console.log(`   ⚠️  poster not attached (${e.message}); sending the text only`);
-    await openChat(page, phone, text);
-    await sendPrefilled(page);
-    return 'sent-text-only';
+    notes.push('poster not sent');
+    await textOnly();
+    return ['sent', notes];
   }
-  if (!caption) {
-    await openChat(page, phone, text);
-    await sendPrefilled(page);
+  if (!caption) await textOnly();
+  return ['sent', notes];
+}
+
+/** Screenshot + selector counts so a changed WhatsApp layout can be fixed. Saved under data/debug (git-ignored). */
+export async function saveDebug(page, phone) {
+  const folder = path.join(DATA_DIR, 'debug');
+  fs.mkdirSync(folder, { recursive: true });
+  const stamp = now().replace(/[-:]/g, '').replace(' ', '-');
+  const stem = path.join(folder, `${stamp}-${phone.slice(-4)}`);
+  await page.screenshot({ path: `${stem}.png` }).catch(() => {});
+  const checks = { COMPOSE, SEND_BTN, ATTACH_BTN, CAPTION, ...Object.fromEntries(OUTGOING.map((sel, i) => [`OUTGOING[${i}]`, sel])) };
+  const lines = [`url: ${page.url().split('?')[0]}`];
+  for (const [name, sel] of Object.entries(checks)) {
+    lines.push(`${name}: ${await page.locator(sel).count().catch((e) => `error ${e.message}`)}   (${sel})`);
   }
-  return 'sent';
+  try {
+    lines.push(`chat box text length: ${(await composeText(page)).length}`);
+    const icons = await page.$$eval('[data-icon]', (els) => [...new Set(els.map((e) => e.dataset.icon))].slice(0, 80));
+    lines.push(`data-icon values: ${icons.join(', ')}`);
+  } catch { /* page may be gone */ }
+  fs.writeFileSync(`${stem}.txt`, lines.join('\n') + '\n', 'utf8');
+  return `${stem}.png/.txt`;
 }
 
 const sentToday = (rows) => rows.filter((r) => r.sent_at.startsWith(today())).length;
@@ -182,7 +258,7 @@ function eligible(rows, args, optOut) {
     if (args.pincode && r.pincode !== args.pincode) return false;
     if (args['pincode-match-only'] && r.pincode_match !== 'yes') return false;
     if (args['only-hot'] && r.hot_lead !== 'yes') return false;
-    if (args.category && !`${r.category} ${r.search_category}`.toLowerCase().includes(args.category.toLowerCase())) return false;
+    if (!leadMatches(r, args.categoryWords)) return false;
     return true;
   });
 }
@@ -219,7 +295,8 @@ const HELP = `Usage: node send_whatsapp.mjs [options]
   --pincode 637101         only leads found for this PIN code
   --pincode-match-only     only shops whose address has the PIN code
   --only-hot               only shops with no website or few reviews
-  --category bakery        only leads whose category contains this word
+  --categories food,textile  only these shop groups / words (default: food; 'all' = no filter)
+  --list-categories        show the category groups
   --retry-failed           also retry leads whose last send failed
   --limit 20               max messages this run
   --daily-cap 30           max messages per day across runs
@@ -242,7 +319,9 @@ async function main() {
       pincode: { type: 'string' },
       'pincode-match-only': { type: 'boolean', default: false },
       'only-hot': { type: 'boolean', default: false },
+      categories: { type: 'string' },
       category: { type: 'string' },
+      'list-categories': { type: 'boolean', default: false },
       'retry-failed': { type: 'boolean', default: false },
       limit: { type: 'string', default: '20' },
       'daily-cap': { type: 'string', default: '30' },
@@ -265,6 +344,9 @@ async function main() {
     },
   });
   if (args.help) { console.log(HELP); return; }
+  if (args['list-categories']) { console.log(categoriesHelp()); return; }
+  const categoryText = args.categories ?? args.category ?? DEFAULT_CATEGORIES;
+  args.categoryWords = expandCategories(categoryText);
   const num = (k) => Number(args[k]);
   const sender = args['sender-name'];
   const leadsPath = args.leads;
@@ -277,14 +359,22 @@ async function main() {
     throw new Error(`--variant must be 1–${templates.length} (message_templates.txt has ${templates.length} messages).`);
   }
   let image = null;
-  if (!args['no-image']) {
-    image = args.image ? path.resolve(args.image) : DEFAULT_IMAGE;
-    if (!fs.existsSync(image)) {
-      if (args.image) throw new Error(`Image not found: ${image}`);
-      image = null;
-    }
+  if (args.image && !args['no-image']) {
+    image = path.resolve(args.image);
+    if (!fs.existsSync(image)) throw new Error(`Image not found: ${image}`);
+  } else if (!args['no-image']) {
+    image = findDefaultImage();
   }
-  console.log(`Poster: ${image ? path.basename(image) : 'none (text only)'}`);
+  if (image) {
+    console.log(`🖼️  Poster: ${image}`);
+  } else if (args['no-image']) {
+    console.log('Poster: off (--no-image), text only');
+  } else {
+    const pics = fs.readdirSync(HERE).filter((f) => IMAGE_EXTS.has(path.extname(f).toLowerCase())).sort();
+    console.log('⚠️  NO POSTER FOUND – sending text only.');
+    console.log(`   Put the poster here: ${DEFAULT_IMAGE}`);
+    console.log(`   Image files in that folder now: ${pics.length ? pics.join(', ') : 'none'}`);
+  }
 
   let queue = [];
   if (args['test-number']) {
@@ -303,6 +393,7 @@ async function main() {
     }
     const max = args['dry-run'] ? num('limit') : Math.min(num('limit'), leftToday);
     queue = eligible(rows, args, optOut).slice(0, Math.max(0, max));
+    console.log(`Categories: ${categoryText}`);
     console.log(`${queue.length} shops to message (sent today: ${sentToday(rows)}/${args['daily-cap']}).`);
   }
 
@@ -315,7 +406,7 @@ async function main() {
     return;
   }
   if (!queue.length && !args['check-replies']) {
-    console.log('Nothing to send. Run find_leads first or relax the filters.');
+    console.log('Nothing to send. Run find_leads first or relax the filters (e.g. --categories all).');
     return;
   }
 
@@ -342,19 +433,20 @@ async function main() {
       const [usedVariant, text] = render(templates, lead, sender, variant);
       const label = `[${i + 1}/${queue.length}] ${lead.name.slice(0, 35).padEnd(35)} +${lead.phone}`;
       try {
-        const result = await sendPitch(page, lead.phone, text, image);
+        const [result, notes] = await sendPitch(page, lead.phone, text, image);
         if (result === 'invalid') {
           console.log(`${label}  ✖ not on WhatsApp`);
           lead.status = 'invalid';
         } else {
-          const textOnly = result === 'sent-text-only';
-          console.log(`${label}  ✔ sent (variant ${usedVariant})${textOnly ? ' – text only, poster failed' : ''}`);
+          const extra = notes.length ? `  (${notes.join(', ')} – check this chat on your phone)` : '';
+          console.log(`${label}  ✔ sent (variant ${usedVariant})${extra}`);
           Object.assign(lead, { status: 'sent', variant: String(usedVariant), sent_at: now() });
-          if (textOnly) lead.notes = ['poster not sent', lead.notes].filter(Boolean).join(' | ');
+          if (notes.length) lead.notes = [notes.join(', '), lead.notes].filter(Boolean).join(' | ');
           sent++;
         }
       } catch (e) {
         console.log(`${label}  ⚠️  failed: ${e.message}`);
+        console.log(`   🐞 details saved: ${await saveDebug(page, lead.phone)}`);
         lead.status = 'failed';
         lead.notes = [`${now()} ${e.message}`.slice(0, 200), lead.notes].filter(Boolean).join(' | ');
       }

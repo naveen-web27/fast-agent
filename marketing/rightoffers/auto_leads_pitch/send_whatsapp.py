@@ -27,7 +27,8 @@ from urllib.parse import quote
 from playwright.sync_api import Page, sync_playwright
 
 from common import (
-    FIELDS, HERE, LEADS_CSV, NEW_STATUSES, WA_PROFILE_DIR, add_opt_out, launch_persistent, load_leads,
+    DATA_DIR, DEFAULT_CATEGORIES, FIELDS, HERE, LEADS_CSV, NEW_STATUSES, WA_PROFILE_DIR, add_opt_out,
+    categories_help, expand_categories, lead_matches, launch_persistent, load_leads,
     load_opt_out, normalize_phone, now, save_leads,
 )
 
@@ -36,11 +37,29 @@ COMPOSE = 'footer div[contenteditable="true"][role="textbox"], footer div[conten
 SEND_BTN = 'button[aria-label="Send"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]'
 ATTACH_BTN = ('button[title="Attach"], div[title="Attach"], button[aria-label="Attach"], '
               'span[data-icon="plus-rounded"], span[data-icon="plus"], span[data-icon="clip"]')
-IMAGE_INPUT = 'input[type="file"][accept*="image"]'
+# "Photos & videos" accepts video too; the sticker input accepts only images, so prefer the video one.
+IMAGE_INPUTS = ['input[type="file"][accept*="video"]', 'input[type="file"][accept*="image"]']
 CAPTION = 'div[contenteditable="true"][aria-label*="caption" i]'
 MEDIA_SEND_BTN = 'div[aria-label="Send"], button[aria-label="Send"], span[data-icon="send"], span[data-icon="wds-ic-send-filled"]'
+# Signs of an outgoing message. WhatsApp renames classes now and then, so any one growing counts.
+OUTGOING = [
+    "div.message-out",
+    '[data-id^="true_"]',
+    'span[data-icon="msg-time"], span[data-icon="msg-check"], span[data-icon="msg-dblcheck"]',
+]
 CAPTION_LIMIT = 1000  # WhatsApp allows 1024 characters in a photo caption
 DEFAULT_IMAGE = HERE / "rightoffers_poster.png"
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+
+
+def find_default_image() -> Path | None:
+    """rightoffers_poster.png, also when Windows saved it as .png.png, .jpg or .PNG."""
+    if DEFAULT_IMAGE.exists():
+        return DEFAULT_IMAGE
+    for f in sorted(HERE.iterdir()):
+        if f.is_file() and f.name.lower().startswith("rightoffers_poster") and f.suffix.lower() in IMAGE_EXTS:
+            return f
+    return None
 INVALID_TEXT = "text=/phone number shared via url is invalid/i"
 STOP_RE = re.compile(r"\b(stop|unsubscribe|venda|vendaam|venam|vendam|no thanks)\b|வேண்டாம்|நிறுத்து", re.I)
 
@@ -100,45 +119,76 @@ def open_chat(page: Page, phone: str, text: str = "") -> str:
     raise TimeoutError("chat did not open in 90 s")
 
 
-def send_prefilled(page: Page) -> None:
-    box = page.locator(COMPOSE).last
+def outgoing_counts(page: Page) -> list[int]:
+    return [page.locator(sel).count() for sel in OUTGOING]
+
+
+def grew(page: Page, before: list[int]) -> bool:
+    return any(now_ > was for now_, was in zip(outgoing_counts(page), before))
+
+
+def compose_text(page: Page) -> str:
+    return page.evaluate(
+        "sel => { const els = document.querySelectorAll(sel); return els.length ? els[els.length - 1].innerText.trim() : ''; }",
+        COMPOSE,
+    )
+
+
+def send_prefilled(page: Page) -> bool:
+    """Send the text already typed in the chat box. True = confirmed in the chat, False = box emptied but not confirmed."""
     deadline = time.time() + 15
-    while not box.inner_text().strip():
+    while not compose_text(page):
         if time.time() > deadline:
             raise RuntimeError("message text did not load into the chat box")
         page.wait_for_timeout(500)
     page.wait_for_timeout(random.randint(800, 1800))
-    before = page.locator("div.message-out").count()
+    before = outgoing_counts(page)
     btn = page.locator(SEND_BTN).last
     if btn.count():
         btn.click()
     else:
-        box.press("Enter")
-    deadline = time.time() + 30
-    while time.time() < deadline:
-        if page.locator("div.message-out").count() > before and not box.inner_text().strip():
+        page.locator(COMPOSE).last.press("Enter")
+
+    start = time.time()
+    emptied_at = None
+    pressed_enter = False
+    while time.time() < start + 30:
+        if grew(page, before):
             page.wait_for_timeout(1500)
-            return
+            return True
+        if not compose_text(page):
+            emptied_at = emptied_at or time.time()
+            if time.time() - emptied_at > 6:
+                return False
+        elif not pressed_enter and time.time() - start > 5:
+            page.locator(COMPOSE).last.press("Enter")
+            pressed_enter = True
         page.wait_for_timeout(500)
-    raise RuntimeError("could not confirm the message was sent")
+    if not compose_text(page):
+        return False
+    raise RuntimeError("message is still in the chat box – it was not sent")
 
 
 class ImageNotSent(Exception):
     """The poster could not be attached; nothing was sent yet, so the text can still go alone."""
 
 
-def send_image(page: Page, image: Path, caption: str) -> None:
-    """Attach the poster in the open chat and send it, with `caption` as the photo caption."""
+def send_image(page: Page, image: Path, caption: str) -> bool:
+    """Attach the poster and send it with `caption`. True = confirmed in the chat, False = sent but not confirmed."""
     try:
         page.locator(ATTACH_BTN).first.click(timeout=10000)
         page.wait_for_timeout(800)
-        file_input = page.locator(IMAGE_INPUT)
-        if file_input.count():
-            file_input.first.set_input_files(str(image))
-        else:
+        menu_item = page.get_by_text(re.compile(r"photos\s*(&|and)\s*videos", re.I)).first
+        if menu_item.count():
             with page.expect_file_chooser(timeout=10000) as chooser:
-                page.get_by_text(re.compile(r"photos\s*(&|and)\s*videos", re.I)).first.click()
+                menu_item.click()
             chooser.value.set_files(str(image))
+        else:
+            inputs = [page.locator(sel) for sel in IMAGE_INPUTS]
+            file_input = next((i for i in inputs if i.count()), None)
+            if not file_input:
+                raise RuntimeError("no 'Photos & videos' option in the attach menu")
+            file_input.first.set_input_files(str(image))
         box = page.locator(CAPTION).last
         box.wait_for(state="visible", timeout=20000)
         if caption:
@@ -149,45 +199,91 @@ def send_image(page: Page, image: Path, caption: str) -> None:
                 if line:
                     page.keyboard.insert_text(line)
         page.wait_for_timeout(random.randint(800, 1500))
-        before = page.locator("div.message-out").count()
+        before = outgoing_counts(page)
     except Exception as e:
+        print(f"   🐞 poster details saved: {save_debug(page, 'poster')}")
         for _ in range(2):
             page.keyboard.press("Escape")
             page.wait_for_timeout(400)
         raise ImageNotSent(str(e).splitlines()[0][:150]) from e
 
     page.locator(MEDIA_SEND_BTN).last.click()
-    deadline = time.time() + 60
-    while time.time() < deadline:
-        if page.locator("div.message-out").count() > before and not page.locator(CAPTION).count():
+    start = time.time()
+    closed_at = None
+    while time.time() < start + 60:
+        if grew(page, before) and not page.locator(CAPTION).count():
             page.wait_for_timeout(2500)
-            return
+            return True
+        if not page.locator(CAPTION).count():
+            # The photo screen closed, so WhatsApp took the poster; give the chat a moment to show it.
+            closed_at = closed_at or time.time()
+            if time.time() - closed_at > 8:
+                return False
         page.wait_for_timeout(500)
-    raise RuntimeError("could not confirm the poster was sent – check this chat before retrying")
+    if not page.locator(CAPTION).count():
+        return False
+    page.keyboard.press("Escape")
+    raise RuntimeError("poster is still on the send screen – it was not sent")
 
 
-def send_pitch(page: Page, phone: str, text: str, image: Path | None) -> str:
-    """Send the pitch to one number. Returns 'sent', 'sent-text-only' or 'invalid'."""
+def send_pitch(page: Page, phone: str, text: str, image: Path | None) -> tuple[str, list[str]]:
+    """Send the pitch to one number. Returns ('sent' | 'invalid', notes)."""
+    notes: list[str] = []
+
+    def text_only() -> None:
+        if open_chat(page, phone, text) == "invalid":
+            raise RuntimeError("chat did not open for the text")
+        if not send_prefilled(page):
+            notes.append("text not confirmed")
+
     if not image:
         if open_chat(page, phone, text) == "invalid":
-            return "invalid"
-        send_prefilled(page)
-        return "sent"
+            return "invalid", notes
+        if not send_prefilled(page):
+            notes.append("not confirmed")
+        return "sent", notes
 
     if open_chat(page, phone) == "invalid":
-        return "invalid"
+        return "invalid", notes
     caption = text if len(text) <= CAPTION_LIMIT else ""
     try:
-        send_image(page, image, caption)
+        if not send_image(page, image, caption):
+            notes.append("poster not confirmed")
     except ImageNotSent as e:
         print(f"   ⚠️  poster not attached ({e}); sending the text only")
-        open_chat(page, phone, text)
-        send_prefilled(page)
-        return "sent-text-only"
+        notes.append("poster not sent")
+        text_only()
+        return "sent", notes
     if not caption:
-        open_chat(page, phone, text)
-        send_prefilled(page)
-    return "sent"
+        text_only()
+    return "sent", notes
+
+
+def save_debug(page: Page, phone: str) -> str:
+    """Screenshot + selector counts so a changed WhatsApp layout can be fixed. Saved under data/debug (git-ignored)."""
+    folder = DATA_DIR / "debug"
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = folder / f"{datetime.now():%Y%m%d-%H%M%S}-{phone[-4:]}"
+    try:
+        page.screenshot(path=str(stem.with_suffix(".png")))
+    except Exception:
+        pass
+    checks = {"COMPOSE": COMPOSE, "SEND_BTN": SEND_BTN, "ATTACH_BTN": ATTACH_BTN, "CAPTION": CAPTION,
+              **{f"OUTGOING[{i}]": sel for i, sel in enumerate(OUTGOING)}}
+    lines = [f"url: {page.url.split('?')[0]}"]
+    for name, sel in checks.items():
+        try:
+            lines.append(f"{name}: {page.locator(sel).count()}   ({sel})")
+        except Exception as e:
+            lines.append(f"{name}: error {e}")
+    try:
+        lines.append(f"chat box text length: {len(compose_text(page))}")
+        icons = page.eval_on_selector_all("[data-icon]", "els => [...new Set(els.map(e => e.dataset.icon))].slice(0, 80)")
+        lines.append("data-icon values: " + ", ".join(icons))
+    except Exception:
+        pass
+    stem.with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return str(stem) + ".png/.txt"
 
 
 def sent_today(rows: list[dict]) -> int:
@@ -209,7 +305,7 @@ def eligible(rows: list[dict], args, opt_out: set[str]) -> list[dict]:
             continue
         if args.only_hot and r["hot_lead"] != "yes":
             continue
-        if args.category and args.category.lower() not in (r["category"] + " " + r["search_category"]).lower():
+        if not lead_matches(r, args.category_words):
             continue
         out.append(r)
     return out
@@ -246,7 +342,10 @@ def main() -> None:
     ap.add_argument("--pincode", help="only leads found for this PIN code")
     ap.add_argument("--pincode-match-only", action="store_true", help="only shops whose address has the PIN code")
     ap.add_argument("--only-hot", action="store_true", help="only shops with no website or few reviews")
-    ap.add_argument("--category", help="only leads whose category contains this word, e.g. bakery")
+    ap.add_argument("--categories", "--category", default=DEFAULT_CATEGORIES,
+                    help=f"only these shop groups / words, comma-separated, e.g. food,textile or bakery; "
+                         f"'all' = no filter (default: {DEFAULT_CATEGORIES}; see --list-categories)")
+    ap.add_argument("--list-categories", action="store_true", help="show the category groups and exit")
     ap.add_argument("--retry-failed", action="store_true", help="also retry leads whose last send failed")
     ap.add_argument("--limit", type=int, default=20, help="max messages this run")
     ap.add_argument("--daily-cap", type=int, default=30, help="max messages per day across runs")
@@ -267,6 +366,10 @@ def main() -> None:
     ap.add_argument("--check-replies", action="store_true", help="read sent chats and mark replied / stop")
     ap.add_argument("--login-timeout", type=int, default=180)
     args = ap.parse_args()
+    if args.list_categories:
+        print(categories_help())
+        return
+    args.category_words = expand_categories(args.categories)
 
     leads_path = Path(args.leads)
     rows = load_leads(leads_path)
@@ -277,13 +380,21 @@ def main() -> None:
     if not 0 <= args.variant <= len(templates):
         sys.exit(f"--variant must be 1–{len(templates)} (message_templates.txt has {len(templates)} messages).")
     image = None
-    if not args.no_image:
-        image = Path(args.image).expanduser().resolve() if args.image else DEFAULT_IMAGE
+    if args.image and not args.no_image:
+        image = Path(args.image).expanduser().resolve()
         if not image.exists():
-            if args.image:
-                sys.exit(f"Image not found: {image}")
-            image = None
-    print(f"Poster: {image.name if image else 'none (text only)'}")
+            sys.exit(f"Image not found: {image}")
+    elif not args.no_image:
+        image = find_default_image()
+    if image:
+        print(f"🖼️  Poster: {image}")
+    elif args.no_image:
+        print("Poster: off (--no-image), text only")
+    else:
+        pics = [f.name for f in sorted(HERE.iterdir()) if f.suffix.lower() in IMAGE_EXTS]
+        print("⚠️  NO POSTER FOUND – sending text only.")
+        print(f"   Put the poster here: {DEFAULT_IMAGE}")
+        print(f"   Image files in that folder now: {', '.join(pics) if pics else 'none'}")
 
     if args.test_number:
         sample = next(iter(eligible(rows, args, opt_out)), None) or {
@@ -299,6 +410,7 @@ def main() -> None:
         if left_today <= 0 and not args.dry_run:
             sys.exit(f"Daily cap of {args.daily_cap} reached. Try again tomorrow.")
         queue = eligible(rows, args, opt_out)[: max(0, min(args.limit, left_today if not args.dry_run else args.limit))]
+        print(f"Categories: {args.categories}")
         print(f"{len(queue)} shops to message (sent today: {sent_today(rows)}/{args.daily_cap}).")
 
     if args.dry_run:
@@ -308,7 +420,7 @@ def main() -> None:
             print(f"\n──── {lead['name']}  +{lead['phone']}  (variant {v}, {how}, {len(text)} chars) ────\n{text}")
         return
     if not queue and not args.check_replies:
-        print("Nothing to send. Run find_leads.py first or relax the filters.")
+        print("Nothing to send. Run find_leads.py first or relax the filters (e.g. --categories all).")
         return
 
     with sync_playwright() as pw:
@@ -325,19 +437,20 @@ def main() -> None:
                 variant, text = render(templates, lead, args.sender_name, args.variant)
                 label = f"[{i}/{len(queue)}] {lead['name'][:35]:35} +{lead['phone']}"
                 try:
-                    result = send_pitch(page, lead["phone"], text, image)
+                    result, notes = send_pitch(page, lead["phone"], text, image)
                     if result == "invalid":
                         print(f"{label}  ✖ not on WhatsApp")
                         lead["status"] = "invalid"
                     else:
-                        extra = " – text only, poster failed" if result == "sent-text-only" else ""
+                        extra = f"  ({', '.join(notes)} – check this chat on your phone)" if notes else ""
                         print(f"{label}  ✔ sent (variant {variant}){extra}")
                         lead.update(status="sent", variant=str(variant), sent_at=now())
-                        if extra:
-                            lead["notes"] = ("poster not sent | " + lead["notes"]).strip(" |")
+                        if notes:
+                            lead["notes"] = (", ".join(notes) + " | " + lead["notes"]).strip(" |")
                         sent += 1
                 except Exception as e:
                     print(f"{label}  ⚠️  failed: {e}")
+                    print(f"   🐞 details saved: {save_debug(page, lead['phone'])}")
                     lead["status"] = "failed"
                     lead["notes"] = (f"{now()} {e}"[:200] + " | " + lead["notes"]).strip(" |")
 

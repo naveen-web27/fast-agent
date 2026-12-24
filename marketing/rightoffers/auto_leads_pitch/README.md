@@ -38,11 +38,13 @@ laptop and network.
 
 ```bash
 node find_leads.mjs 637101
-node find_leads.mjs 637101 --categories "bakery,sweet shop,salon" --max-per-category 30
+node find_leads.mjs 637101 --categories "food,textile,saree shop" --max-per-category 30
+node find_leads.mjs --list-categories
 ```
 
-A Chrome window opens and searches Google Maps for each shop type near the PIN code: bakery, restaurant, textile,
-mobile shop, salon, and so on (see `DEFAULT_CATEGORIES` in `find_leads.mjs` / `find_leads.py`). It opens every place and saves:
+A Chrome window opens and searches Google Maps for each shop type near the PIN code. `--categories` takes group names
+(`food` is the default, plus `textile`, `mobile`, `grocery`, `beauty`, `jewellery`, `home`, `others` and `all`), your own
+search words, or both. The groups are in `CATEGORY_GROUPS` in `common.py` / `lib.mjs`. It opens every place and saves:
 
 | Column | Meaning |
 |---|---|
@@ -77,7 +79,8 @@ The login is saved in `data/wa-profile/`, so you only scan once.
 
 ```bash
 node send_whatsapp.mjs --pincode 637101 --sender-name "Naveen"
-node send_whatsapp.mjs --pincode 637101 --only-hot --category bakery --limit 10
+node send_whatsapp.mjs --pincode 637101 --only-hot --categories bakery --limit 10
+node send_whatsapp.mjs --pincode 637101 --categories "textile,beauty"   # default: food; 'all' = every lead
 ```
 
 For each shop it opens `web.whatsapp.com/send?phone=…&text=…`, waits for the chat and presses Send. The CSV is saved

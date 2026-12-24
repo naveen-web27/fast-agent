@@ -18,6 +18,50 @@ export const FIELDS = [
 ];
 export const NEW_STATUSES = new Set(['', 'new']);
 
+// Shop groups for --categories (same as common.py). Each word is a Google Maps search ("<word> near <pincode>").
+// Mix group names and your own words: --categories "food,textile,saree shop". "all" = every group.
+export const CATEGORY_GROUPS = {
+  food: ['restaurant', 'biryani hotel', 'bakery', 'sweet shop', 'tea shop', 'juice shop',
+    'ice cream shop', 'fast food', 'mess', 'caterers'],
+  textile: ['textile shop', 'saree shop', 'readymade showroom', 'kids wear shop', 'mens wear shop'],
+  mobile: ['mobile shop', 'electronics shop', 'computer shop'],
+  grocery: ['supermarket', 'grocery store', 'departmental store', 'fruit shop'],
+  beauty: ['beauty parlour', 'salon', 'bridal makeup'],
+  jewellery: ['jewellery shop', 'fancy store', 'gift shop'],
+  home: ['furniture shop', 'hardware shop', 'electrical shop', 'paint shop'],
+  others: ['footwear shop', 'optical shop', 'stationery shop', 'bike showroom'],
+};
+export const DEFAULT_CATEGORIES = 'food';
+
+/** 'food,saree shop' -> search words. null = no filter ('all' when sending). */
+export function expandCategories(text) {
+  const words = [];
+  for (const part of String(text || '').split(',').map((p) => p.trim().toLowerCase()).filter(Boolean)) {
+    if (part === 'all') return null;
+    words.push(...(CATEGORY_GROUPS[part] || [part]));
+  }
+  return [...new Set(words)];
+}
+
+export const allCategoryWords = () => [...new Set(Object.values(CATEGORY_GROUPS).flat())];
+
+/** True if the lead was found with one of these search words or its Google category contains one. */
+export function leadMatches(lead, words) {
+  if (words === null) return true;
+  const searched = (lead.search_category || '').toLowerCase();
+  const googleCat = (lead.category || '').toLowerCase();
+  return words.some((w) => w === searched || googleCat.includes(w) || searched.includes(w));
+}
+
+export function categoriesHelp() {
+  return [
+    'Category groups (use the group name, your own words, or both, comma-separated):',
+    ...Object.entries(CATEGORY_GROUPS).map(([name, words]) => `  ${name.padEnd(10)} ${words.join(', ')}`),
+    `  ${'all'.padEnd(10)} every group above`,
+    `Default: ${DEFAULT_CATEGORIES}`,
+  ].join('\n');
+}
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const rand = (min, max) => min + Math.random() * (max - min);
 

@@ -1,8 +1,10 @@
 """Find local shops for a PIN code on Google Maps and save them to data/leads.csv.
 
 Usage:
-    .venv/bin/python find_leads.py 637101
-    .venv/bin/python find_leads.py 637101 --categories "bakery,salon" --max-per-category 30
+    .venv/bin/python find_leads.py 637101                          # food shops (default)
+    .venv/bin/python find_leads.py 637101 --categories textile     # one group
+    .venv/bin/python find_leads.py 637101 --categories "food,textile,saree shop" --max-per-category 30
+    .venv/bin/python find_leads.py --list-categories               # show all groups
 """
 
 from __future__ import annotations
@@ -15,14 +17,10 @@ from urllib.parse import quote
 
 from playwright.sync_api import Page, TimeoutError as PWTimeout, sync_playwright
 
-from common import LEADS_CSV, lead_key, launch_browser, load_leads, normalize_phone, now, save_leads
-
-DEFAULT_CATEGORIES = [
-    "bakery", "sweet shop", "restaurant", "biryani hotel", "tea shop", "textile shop",
-    "readymade showroom", "saree shop", "footwear shop", "mobile shop", "electronics shop",
-    "supermarket", "jewellery shop", "fancy store", "gift shop", "beauty parlour", "salon",
-    "furniture shop", "hardware shop", "optical shop",
-]
+from common import (
+    DEFAULT_CATEGORIES, LEADS_CSV, all_category_words, categories_help, expand_categories, lead_key,
+    launch_browser, load_leads, normalize_phone, now, save_leads,
+)
 
 PLACE_ID_RE = re.compile(r"!1s(0x[0-9a-f]+:0x[0-9a-f]+)")
 
@@ -107,16 +105,25 @@ def merge(rows: list[dict], new: dict) -> bool:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("pincode")
-    ap.add_argument("--categories", help="comma-separated search words (default: common shop types)")
+    ap.add_argument("pincode", nargs="?")
+    ap.add_argument("--categories", "--category", default=DEFAULT_CATEGORIES,
+                    help=f"group names and/or search words, comma-separated (default: {DEFAULT_CATEGORIES}; "
+                         "see --list-categories)")
+    ap.add_argument("--list-categories", action="store_true", help="show the category groups and exit")
     ap.add_argument("--max-per-category", type=int, default=40)
     ap.add_argument("--hot-reviews", type=int, default=20, help="fewer reviews than this = hot lead")
     ap.add_argument("--keep-no-phone", action="store_true", help="also save shops without a phone number")
     ap.add_argument("--headless", action="store_true", help="hide the browser (Google blocks this more often)")
     args = ap.parse_args()
+    if args.list_categories:
+        print(categories_help())
+        return
+    if not args.pincode:
+        ap.error("give a PIN code, e.g. find_leads.py 637101")
 
     pincode = args.pincode.strip()
-    categories = [c.strip() for c in (args.categories or ",".join(DEFAULT_CATEGORIES)).split(",") if c.strip()]
+    categories = expand_categories(args.categories) or all_category_words()
+    print(f"Categories ({args.categories}): {', '.join(categories)}")
     rows = load_leads()
     known = {r["place_id"] for r in rows if r["place_id"]}
     added_total = 0

@@ -1,20 +1,15 @@
 #!/usr/bin/env node
 // Find local shops for a PIN code on Google Maps and save them to data/leads.csv.
 //
-//   node find_leads.mjs 637101
-//   node find_leads.mjs 637101 --categories "bakery,salon" --max-per-category 30
+//   node find_leads.mjs 637101                          food shops (default)
+//   node find_leads.mjs 637101 --categories textile     one group
+//   node find_leads.mjs 637101 --categories "food,textile,saree shop" --max-per-category 30
+//   node find_leads.mjs --list-categories               show all groups
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import {
-  LEADS_CSV, emptyLead, launchBrowser, leadKey, loadLeads, normalizePhone, now, rand, saveLeads, sleep,
+  DEFAULT_CATEGORIES, LEADS_CSV, allCategoryWords, categoriesHelp, emptyLead, expandCategories, launchBrowser, leadKey, loadLeads, normalizePhone, now, rand, saveLeads, sleep,
 } from './lib.mjs';
-
-const DEFAULT_CATEGORIES = [
-  'bakery', 'sweet shop', 'restaurant', 'biryani hotel', 'tea shop', 'textile shop',
-  'readymade showroom', 'saree shop', 'footwear shop', 'mobile shop', 'electronics shop',
-  'supermarket', 'jewellery shop', 'fancy store', 'gift shop', 'beauty parlour', 'salon',
-  'furniture shop', 'hardware shop', 'optical shop',
-];
 
 const placeId = (url) => url.match(/!1s(0x[0-9a-f]+:0x[0-9a-f]+)/)?.[1] || url.split('?')[0];
 const withHl = (url) => url + (url.includes('?') ? '&' : '?') + 'hl=en';
@@ -82,6 +77,8 @@ async function main() {
     allowPositionals: true,
     options: {
       categories: { type: 'string' },
+      category: { type: 'string' },
+      'list-categories': { type: 'boolean', default: false },
       'max-per-category': { type: 'string', default: '40' },
       'hot-reviews': { type: 'string', default: '20' },
       'keep-no-phone': { type: 'boolean', default: false },
@@ -89,14 +86,19 @@ async function main() {
       help: { type: 'boolean', short: 'h', default: false },
     },
   });
+  if (args['list-categories']) { console.log(categoriesHelp()); return; }
   if (args.help || !positionals[0]) {
-    console.log(`Usage: node find_leads.mjs <pincode> [--categories "bakery,salon"] [--max-per-category 40]
-       [--hot-reviews 20] [--keep-no-phone] [--headless]`);
+    console.log(`Usage: node find_leads.mjs <pincode> [--categories food,textile] [--max-per-category 40]
+       [--hot-reviews 20] [--keep-no-phone] [--headless] [--list-categories]
+Default categories: ${DEFAULT_CATEGORIES}`);
     process.exit(args.help ? 0 : 1);
   }
 
   const pincode = positionals[0].trim();
-  const categories = (args.categories || DEFAULT_CATEGORIES.join(',')).split(',').map((c) => c.trim()).filter(Boolean);
+  const categoryText = args.categories ?? args.category ?? DEFAULT_CATEGORIES;
+  const expanded = expandCategories(categoryText);
+  const categories = expanded && expanded.length ? expanded : allCategoryWords();
+  console.log(`Categories (${categoryText}): ${categories.join(', ')}`);
   const maxPer = Number(args['max-per-category']);
   const hotReviews = Number(args['hot-reviews']);
   const rows = loadLeads();
