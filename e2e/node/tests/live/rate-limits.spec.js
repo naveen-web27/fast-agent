@@ -10,14 +10,18 @@ test.describe('Live · rate limits (opt-in)', () => {
   test.skip(isProduction, 'never burst-test production: it would block real customers sharing your IP');
 
   test('offer event counters stop at 60 a minute per IP with Retry-After', async ({ request }) => {
+    // Bursts of 10 at once, so all requests land inside the 60-second window even when the server is far away.
     let limited = null;
-    for (let i = 0; i < 70 && !limited; i += 1) {
+    for (let sent = 0; sent < 100 && !limited; sent += 10) {
       // An invalid body is enough: limits are checked before validation, and nothing is written.
-      const response = await request.post('/api/v1/offers/events', { data: {} });
-      if (response.status() === 429) limited = response;
-      else expect(response.status()).toBe(422);
+      const responses = await Promise.all(Array.from({ length: 10 }, () => request.post('/api/v1/offers/events', { data: {} })));
+      for (const response of responses) {
+        if (response.status() === 429) limited = limited || response;
+        else expect(response.status()).toBe(422);
+      }
     }
-    expect(limited, 'no 429 after 70 requests').not.toBeNull();
+    expect(limited, 'no 429 after 100 requests. If you are on a corporate proxy/VPN (e.g. Zscaler) your requests leave '
+      + 'through several public IPs, each with its own limit; run this from a normal connection (home Wi-Fi, mobile hotspot).').not.toBeNull();
     expect(Number(limited.headers()['retry-after'])).toBeGreaterThan(0);
     expect(await limited.json()).toEqual({ detail: 'Too many requests. Please slow down and try again shortly.' });
   });

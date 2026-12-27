@@ -49,6 +49,31 @@ LIVE_BASE_URL=http://127.0.0.1:8000 npm run test:live    # live checks (start th
 npm run report                           # HTML report with screenshots and traces of failures
 ```
 
+### Against the dev server (https://whatsapp-agent-x3u6.onrender.com)
+
+Dev sleeps when idle; the tests wake it first (up to 2 minutes).
+
+macOS / Linux:
+
+```bash
+cd e2e/node
+LIVE_BASE_URL=https://whatsapp-agent-x3u6.onrender.com npx playwright test --project=live --workers=1
+LIVE_BASE_URL=https://whatsapp-agent-x3u6.onrender.com npx playwright test tests/live/public-api.spec.js --project=live
+E2E_RATE_LIMIT_TESTS=1 LIVE_BASE_URL=https://whatsapp-agent-x3u6.onrender.com npx playwright test tests/live/rate-limits.spec.js --project=live --workers=1
+```
+
+Windows PowerShell:
+
+```powershell
+cd e2e\node
+$env:LIVE_BASE_URL = "https://whatsapp-agent-x3u6.onrender.com"
+npx playwright test --project=live --workers=1
+```
+
+Rate-limit tests need a normal internet connection: behind a corporate proxy/VPN (e.g. Zscaler) requests leave through
+several public IPs, each with its own limit, so the 429 never comes. Afterwards your IP may be limited on dev for a
+few minutes.
+
 ## Run the Python tests
 
 ```bash

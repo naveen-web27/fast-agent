@@ -7,6 +7,8 @@ const channel = process.env.PW_CHANNEL || undefined;
 
 module.exports = defineConfig({
   testDir: './tests',
+  // Wakes a sleeping live server (Render free plan) before live tests; does nothing without LIVE_BASE_URL.
+  globalSetup: require.resolve('./support/warm-up.js'),
   timeout: 30_000,
   expect: { timeout: 7_000 },
   fullyParallel: true,

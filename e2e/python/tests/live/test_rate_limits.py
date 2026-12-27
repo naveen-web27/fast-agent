@@ -19,7 +19,9 @@ def test_event_counters_stop_at_60_a_minute_with_retry_after(live_api):
             limited = response
             break
         assert response.status == 422
-    assert limited is not None, "no 429 after 70 requests"
+    assert limited is not None, (
+        "no 429 after 70 requests. If you are on a corporate proxy/VPN (e.g. Zscaler) your requests leave through several "
+        "public IPs, each with its own limit; run this from a normal connection (home Wi-Fi, mobile hotspot).")
     assert int(limited.headers["retry-after"]) > 0
     assert limited.json() == {"detail": "Too many requests. Please slow down and try again shortly."}
 
