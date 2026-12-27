@@ -181,6 +181,28 @@ Tester feedback asked for filtering finer than the 16 shop categories, so offers
 - The free-text search also matches tags. The list lives in `rules.PRODUCT_TYPES` (type → its words) and the same keys in
   `PRODUCT_TYPES` in `frontend/assets/offers.js`; `test_offers.py` fails if they differ.
 
+## First N customers (migration 049)
+
+Owners can limit an offer to its first N customers (e.g. "first 100 get biryani at ₹99"), next to loyalty cards and lucky
+draws. It is free and needs no QR plan.
+
+- **Turn on:** in New/Edit offer → **🎯 First customers offer** → tick "Only for the first [100] customers" (1–10,000) and
+  choose how customers get it: **🏪 First to come to the shop** or **📲 Booked on WhatsApp**. Untick to turn it off
+  (recorded customers are kept). The limit cannot go below the customers already recorded.
+- **Record customers:** the owner's offer card shows "🎯 37 of 100 claimed · 63 left" and a **🎯 Customers** button.
+  The sheet adds a customer by mobile (email optional), one entry per mobile per offer; a duplicate shows the date it
+  was given. Search by the last 4+ digits; ✕ removes a mistaken entry (−1). Saving locks the offer row, so two staff
+  saving at once cannot pass the limit.
+- **What visitors see:** a "🎯 63 left" badge on the card; in the viewer a progress bar, "37 of 100 claimed · 63 left"
+  and how to get it. In WhatsApp mode a **📲 Book my spot on WhatsApp** button opens the shop's WhatsApp number (else
+  its phone) with the offer named. When every spot is taken the offer shows "🎯 All 100 claimed" (state `sold_out`),
+  is dimmed, sorts after open offers and leaves the **Live now** tab.
+- **Data:** `offers.redeem_limit|redeem_mode|redeem_count` and `offer_redemptions` (mobile, optional email, who added
+  it). Entries are deleted with the offer (ended offers after 7 days) and cleared when an ended offer is posted again
+  with **Run again**, which starts a new round.
+- Endpoints: `GET|POST /offers/owner/offers/{id}/redemptions` (`?q=` last digits), `DELETE /offers/owner/redemptions/{id}`.
+  `POST` is limited to 300 per hour per owner (`offer-redeem`).
+
 ## API (`/api/v1/offers`)
 
 | Method & path | Auth | Purpose |

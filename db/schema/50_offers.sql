@@ -101,6 +101,11 @@ CREATE TABLE offers (
     festival VARCHAR(20),
     -- Up to 8 lowercase product-type tags picked by the owner (migration 048), e.g. {biryani,grill}.
     tags VARCHAR(24)[] NOT NULL DEFAULT '{}',
+    -- "First N customers" (migration 049): NULL = off; 'visit' = first to come, 'whatsapp' = booked on WhatsApp.
+    -- redeem_count = rows in offer_redemptions, kept here for the feed.
+    redeem_limit INTEGER,
+    redeem_mode VARCHAR(8) NOT NULL DEFAULT 'visit',
+    redeem_count INTEGER NOT NULL DEFAULT 0,
     poster BYTEA NOT NULL,
     poster_type VARCHAR(12) NOT NULL,
     thumb BYTEA NOT NULL,
@@ -132,12 +137,28 @@ CREATE TABLE offers (
         CHECK ((open_time IS NULL AND close_time IS NULL) OR (open_time IS NOT NULL AND close_time IS NOT NULL AND close_time > open_time)),
     CONSTRAINT offers_today_status_check
         CHECK (today_status IS NULL OR today_status IN ('out_of_stock', 'crowded', 'ending_soon', 'starts_at')),
-    CONSTRAINT offers_tags_check CHECK (cardinality(tags) <= 8)
+    CONSTRAINT offers_tags_check CHECK (cardinality(tags) <= 8),
+    CONSTRAINT offers_redeem_limit_check CHECK (redeem_limit IS NULL OR redeem_limit BETWEEN 1 AND 10000),
+    CONSTRAINT offers_redeem_mode_check CHECK (redeem_mode IN ('visit', 'whatsapp')),
+    CONSTRAINT offers_redeem_count_check CHECK (redeem_count >= 0)
 );
 CREATE INDEX offers_live_idx ON offers(status, ends_at);
 CREATE INDEX offers_shop_idx ON offers(shop_id, ends_at);
 CREATE INDEX offers_pack_idx ON offers(pack_id);
 CREATE INDEX offers_tags_idx ON offers USING GIN (tags);
+
+-- Customers who got a "first N customers" offer, recorded by the owner (migration 049). One per mobile per offer;
+-- deleted with the offer and cleared when an ended offer is posted again.
+CREATE TABLE offer_redemptions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
+    mobile CHAR(10) NOT NULL CONSTRAINT offer_redemptions_mobile_check CHECK (mobile ~ '^[6-9][0-9]{9}$'),
+    email VARCHAR(254),
+    created_by UUID,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT offer_redemptions_mobile_key UNIQUE (offer_id, mobile)
+);
+CREATE INDEX offer_redemptions_offer_idx ON offer_redemptions(offer_id, created_at);
 
 CREATE TABLE offer_votes (
     offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,
@@ -352,9 +373,10 @@ ALTER TABLE offer_shop_contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_loyalty_cards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_loyalty_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_video_likes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_redemptions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
     offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
-    offer_loyalty_entries, offer_video_likes FROM anon, authenticated;
+    offer_loyalty_entries, offer_video_likes, offer_redemptions FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
     offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
-    offer_loyalty_entries, offer_video_likes TO service_role;
+    offer_loyalty_entries, offer_video_likes, offer_redemptions TO service_role;

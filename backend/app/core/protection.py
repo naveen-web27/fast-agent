@@ -70,6 +70,8 @@ PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     ("POST", re.compile(r"^/offers/[^/]+/report$"), (Rule("offer-report", 10, 3600, "user"),)),
     ("POST", re.compile(r"^/offers/qr/[^/]+/reviews$"), (Rule("offer-review", 20, 3600, "ip"),)),
     ("POST", re.compile(r"^/offers/loyalty/cards$"), (Rule("offer-loyalty-join", 10, 3600, "user"),)),
+    # Owners record each customer of a "first N customers" offer at the counter, so this allows a busy day.
+    ("POST", re.compile(r"^/offers/owner/offers/[^/]+/redemptions$"), (Rule("offer-redeem", 300, 3600, "user"),)),
     ("POST", re.compile(r"^/offers/owner/shops(/[^/]+/(offers|menu|menu/pdf|videos|packs/grant|qr/trial|draws))?$|^/offers/owner/offers/[^/]+/(banners|images)$|^/offers/owner/draws/[^/]+/(pick|cancel)$"),
      (Rule("offer-upload", 30, 3600, "user"),)),
     ("POST", re.compile(r"^/offers/owner/packs/(order|verify)$"), (Rule("offer-payments", 20, 600, "user"),)),

@@ -169,6 +169,11 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
   2. Offers page → **🍛 Restaurant**: a second row of product chips appears → **Biryani** shows the tagged offer first, then older offers whose title or details mention biryani/briyani. Scroll: every loaded page stays filtered.
   3. Open the offer: its `#Biryani` `#Grill` tags show; tapping one closes the viewer and filters the feed by it.
   4. Type `biryani` in the search box with no category: tagged offers are found too.
+- **Namma Ooru Offers first N customers:** apply `049_offer_redemptions.sql` after 048 (adds `offers.redeem_limit|redeem_mode|redeem_count` and `offer_redemptions`) before deploying; every offers endpoint fails until it runs. Test:
+  1. Owner: Edit a running offer → tick **Only for the first 3 customers** → **📲 Booked on WhatsApp** → Save. The owner card shows "🎯 0 of 3 claimed · 3 left".
+  2. Visitor: the card shows "🎯 3 left"; open it → progress bar and **📲 Book my spot on WhatsApp** opens WhatsApp to the shop with the offer named.
+  3. Owner: **🎯 Customers** → add a mobile with an email → "1 of 3"; add the same mobile again (refused with its date); add two more → "All 3 claimed" and the form hides.
+  4. Visitor: the offer shows "🎯 All 3 claimed", is dimmed and is not on the **Live now** tab. Owner: Edit → set the limit to 2 (refused), 5 (saved, 2 left). ✕ an entry → count goes down.
 - **Namma Ooru Offers review → lucky draw + customer list:** apply `045_offer_review_draw_contacts.sql` after 044 (links entries to reviews, one entry per mobile per draw, adds `offer_shop_contacts`) before deploying. Test:
   1. With a draw running, open the table QR. Check there is a Lucky draw banner and only Menu + Rate & review buttons.
   2. Rate, write a review, add a bill and mobile, tick consent, and send. Check "You are in the lucky draw".

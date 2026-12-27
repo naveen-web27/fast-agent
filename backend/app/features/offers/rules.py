@@ -68,6 +68,11 @@ PRODUCT_TYPES: dict[str, dict[str, tuple[str, ...]]] = {
     "other": {},
 }
 MAX_OFFER_TAGS = 8
+# "First N customers" offers (migration 049): the owner records each customer's mobile (email optional) as they get it.
+# 'visit' = first to come to the shop; 'whatsapp' = customers book a spot on WhatsApp.
+REDEEM_MODES = ("visit", "whatsapp")
+MAX_REDEEM_LIMIT = 10_000
+REDEEM_PAGE_SIZE = 50
 REPORT_REASONS = ("adult", "abusive", "fake", "wrong_info", "other")
 EVENT_KINDS = ("view", "share", "click")
 SHOP_EVENT_KINDS = ("view", "call", "whatsapp", "maps", "share", "order")
@@ -443,6 +448,27 @@ MAX_BANNER_DAYS = 90
 ROTATION_POOL = 15
 
 
+def redeem_full(limit: int | None, count: int) -> bool:
+    return limit is not None and count >= limit
+
+
+def redeem_limit(limit: int | None, count: int) -> int | None:
+    """A new "first N customers" limit (None = off). It cannot go below the customers already recorded."""
+    if limit is not None and limit < count:
+        raise RuleError(f"{count} customers already got this offer, so the limit must be {count} or more.")
+    return limit
+
+
+def customer_email(value: str | None) -> str | None:
+    """Optional customer email: trimmed and lower-case."""
+    value = (value or "").strip().lower()
+    if not value:
+        return None
+    if len(value) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[a-z]{2,}", value):
+        raise RuleError("Enter a valid email address, or leave it empty.")
+    return value
+
+
 def owner_email(value: str | None) -> str | None:
     """Gmail/Google account email as stored for claiming: trimmed and lower-case."""
     value = (value or "").strip().lower()
@@ -479,7 +505,8 @@ def spotlight_mix(paid: list, auto: list, seed: str, limit: int, key=lambda item
 
 TODAY_STATUSES = ("out_of_stock", "crowded", "ending_soon", "starts_at")
 # What visitors see. 'live', 'crowded' and 'ending_soon' are open now; the rest are not.
-LIVE_STATES = ("live", "crowded", "ending_soon", "starts_at", "closed", "out_of_stock")
+# 'sold_out' = a "first N customers" offer whose N spots are all taken.
+LIVE_STATES = ("live", "crowded", "ending_soon", "starts_at", "closed", "out_of_stock", "sold_out")
 OPEN_STATES = ("live", "crowded", "ending_soon")
 MIN_START_DELAY_MINUTES, MAX_START_DELAY_MINUTES = 5, 12 * 60
 

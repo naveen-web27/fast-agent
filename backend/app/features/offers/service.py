@@ -25,13 +25,15 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, 
                                          OwnerOffer, OwnerShop, OwnerVideo, PackOut, Pricing, PublicShop, QrShop, ReviewInput,
                                          ReviewOut, ReviewPage, ReviewResult, ShopBrief, ShopDetail, ContactOut, ContactPage,
                                          DrawEntryOut, DrawEntryPage, DrawInput, DrawOut, DrawWinnerPublic, PublicDraw,
-                                         ClaimInput, EarnInput, JoinCardInput, LoyaltyEntryOut, LoyaltyInput,
+                                         ClaimInput, EarnInput, JoinCardInput, LoyaltyEntryOut, LoyaltyInput, RedeemInput,
+                                         RedemptionOut, RedemptionPage,
                                          LoyaltyPage, LoyaltyPublic, LoyaltyTier, MonthTotal, MyCard, OwnerCard,
                                          ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
                                          VideoText)
 from app.models.offer import (Offer, OfferBanner, OfferDraw, OfferDrawEntry, OfferImage, OfferLoyaltyCard, OfferLoyaltyEntry,
                               OfferMember, OfferVideoLike,
-                              OfferMenuPage, OfferPack, OfferReport, OfferReview, OfferShop, OfferShopContact, OfferVideo,
+                              OfferMenuPage, OfferPack, OfferRedemption, OfferReport, OfferReview, OfferShop, OfferShopContact,
+                              OfferVideo,
                               OfferVote)
 
 logger = logging.getLogger(__name__)
@@ -126,10 +128,15 @@ def hhmm(value) -> str | None:
 def card(offer: Offer, shop: OfferShop, now: datetime, extras: dict[UUID, list[UUID]] | None = None) -> OfferCard:
     state, state_time = rules.live_state(now, offer.open_time, offer.close_time, offer.today_status,
                                          offer.today_status_date, offer.today_starts_at)
+    if rules.redeem_full(offer.redeem_limit, offer.redeem_count):
+        state, state_time = "sold_out", None
+    booking = offer.redeem_limit is not None and offer.redeem_mode == "whatsapp"
     return OfferCard(
         id=offer.id, slug=offer.slug, title=offer.title, details=offer.details, discount_label=offer.discount_label,
         coupon_code=offer.coupon_code, order_url=offer.order_url or shop.order_url, video_url=offer.video_url,
         festival=offer.festival, tags=list(offer.tags or []), poster_url=poster_url(offer), thumb_url=poster_url(offer, "thumb"),
+        redeem_limit=offer.redeem_limit, redeem_count=offer.redeem_count, redeem_mode=offer.redeem_mode,
+        book_whatsapp=(shop.whatsapp or shop.phone) if booking else None,
         starts_at=offer.starts_at, ends_at=offer.ends_at, created_at=offer.created_at,
         boosted=bool(offer.boosted_until and offer.boosted_until > now), like_count=offer.like_count,
         open_time=hhmm(offer.open_time), close_time=hhmm(offer.close_time), live_state=state, live_time=hhmm(state_time),
@@ -145,6 +152,7 @@ def availability(now: datetime):
     today, clock = rules.india_now(now)
     owner_today = Offer.today_status_date == today
     return case(
+        (and_(Offer.redeem_limit.is_not(None), Offer.redeem_count >= Offer.redeem_limit), 2),
         (and_(owner_today, Offer.today_status == "out_of_stock"), 2),
         (and_(owner_today, Offer.today_status == "starts_at", Offer.today_starts_at > clock), 1),
         (and_(Offer.open_time.is_not(None), Offer.open_time > clock), 1),
@@ -471,10 +479,10 @@ async def _owned_shop(session: AsyncSession, actor: Actor, shop_id: UUID, lock: 
     return shop
 
 
-async def _owned_offer(session: AsyncSession, actor: Actor, offer_id: UUID) -> tuple[Offer, OfferShop]:
-    row = (await session.execute(select(Offer, OfferShop).join(OfferShop, OfferShop.id == Offer.shop_id)
-                                 .where(Offer.id == offer_id, owner_clause(actor))
-                                 .options(*NO_IMAGES).with_for_update(of=Offer))).first()
+async def _owned_offer(session: AsyncSession, actor: Actor, offer_id: UUID, lock: bool = True) -> tuple[Offer, OfferShop]:
+    query = (select(Offer, OfferShop).join(OfferShop, OfferShop.id == Offer.shop_id)
+             .where(Offer.id == offer_id, owner_clause(actor)).options(*NO_IMAGES))
+    row = (await session.execute(query.with_for_update(of=Offer) if lock else query)).first()
     if row is None:
         raise NotFoundError("Offer not found")
     return row[0], row[1]
@@ -711,6 +719,9 @@ def _offer_fields(payload: OfferText) -> dict:
                                          "festival", "open_time", "close_time"})
     if payload.tags is not None:
         fields["tags"] = payload.tags
+    for key in ("redeem_limit", "redeem_mode"):
+        if key in payload.model_fields_set:
+            fields[key] = getattr(payload, key)
     return fields
 
 
@@ -797,6 +808,8 @@ async def update_offer(session: AsyncSession, settings: Settings, actor: Actor, 
         raise ConflictError("This offer has ended. Use “Run again” to post it again.")
     if payload.ends_on is not None:
         await _set_end(session, settings, shop.id, offer, payload.ends_on, now, videos=False)
+    if "redeem_limit" in payload.model_fields_set:
+        rules.redeem_limit(payload.redeem_limit, offer.redeem_count)
     for key, value in _offer_fields(payload).items():
         setattr(offer, key, value)
     offer.updated_at = now
@@ -837,6 +850,9 @@ async def relaunch_offer(session: AsyncSession, settings: Settings, actor: Actor
     offer.starts_at = now
     offer.today_status = offer.today_status_date = offer.today_starts_at = None
     offer.paused_at = None
+    # Posting again starts a new "first N customers" round.
+    await session.execute(delete(OfferRedemption).where(OfferRedemption.offer_id == offer.id))
+    offer.redeem_count = 0
     offer.ends_at = rules.offer_window(now, pack.expires_at, ends_on, settings.offer_default_days, settings.offer_max_days)
     offer.updated_at = now
     await session.commit()
@@ -1384,6 +1400,67 @@ async def remove_loyalty_card(session: AsyncSession, actor: Actor, card_id: UUID
     card, _ = await _owned_card(session, actor, card_id, lock=True)
     await session.delete(card)
     await session.commit()
+
+
+# ---------- "first N customers" offers ----------
+
+
+async def _redemption_page(session: AsyncSession, offer: Offer, page: int, search: str | None = None) -> RedemptionPage:
+    query = select(OfferRedemption).where(OfferRedemption.offer_id == offer.id)
+    if search:
+        query = query.where(OfferRedemption.mobile.like(f"%{search}"))
+    total = await session.scalar(select(func.count()).select_from(query.subquery())) or 0
+    rows = (await session.scalars(query.order_by(OfferRedemption.created_at.desc(), OfferRedemption.id)
+                                  .offset((page - 1) * rules.REDEEM_PAGE_SIZE).limit(rules.REDEEM_PAGE_SIZE))).all()
+    return RedemptionPage(offer_id=offer.id, title=offer.title, limit=offer.redeem_limit, count=offer.redeem_count,
+                          mode=offer.redeem_mode, total=total, page=page, page_size=rules.REDEEM_PAGE_SIZE,
+                          results=[RedemptionOut(id=row.id, mobile=row.mobile, email=row.email, created_at=row.created_at)
+                                   for row in rows])
+
+
+async def owner_redemptions(session: AsyncSession, actor: Actor, offer_id: UUID, page: int,
+                            search: str | None = None) -> RedemptionPage:
+    """Customers recorded for an offer, newest first; `search` (4-10 digits) finds mobiles ending with them."""
+    offer, _ = await _owned_offer(session, actor, offer_id, lock=False)
+    return await _redemption_page(session, offer, page, search)
+
+
+async def add_redemption(session: AsyncSession, actor: Actor, offer_id: UUID, payload: RedeemInput) -> RedemptionPage:
+    """Owner records a customer who got the offer: +1 on its count. The offer row stays locked until commit, so two
+    staff saving at once cannot pass the limit."""
+    offer, shop = await _owned_offer(session, actor, offer_id)
+    now = now_utc()
+    if offer.redeem_limit is None:
+        raise ConflictError("Turn on “First customers” for this offer first (Edit offer).")
+    if offer.status != "active" or shop.status != "active" or not offer.starts_at <= now < offer.ends_at:
+        raise ConflictError("Customers can be added only while the offer is running.")
+    if rules.redeem_full(offer.redeem_limit, offer.redeem_count):
+        raise ConflictError(f"All {offer.redeem_limit} spots are taken. Raise the limit in Edit offer to add more.")
+    earlier = await session.scalar(select(OfferRedemption.created_at).where(OfferRedemption.offer_id == offer.id,
+                                                                            OfferRedemption.mobile == payload.mobile))
+    if earlier is not None:
+        day = earlier.astimezone(rules.IST).strftime("%d %b")
+        raise ConflictError(f"This mobile already got this offer on {day}.")
+    session.add(OfferRedemption(offer_id=offer.id, mobile=payload.mobile, email=payload.email, created_by=actor.auth_id))
+    # updated_at is left alone: it versions the poster image URL.
+    offer.redeem_count += 1
+    await session.commit()
+    return await _redemption_page(session, offer, 1)
+
+
+async def remove_redemption(session: AsyncSession, actor: Actor, redemption_id: UUID) -> RedemptionPage:
+    """Remove a customer added by mistake: -1 on the offer's count."""
+    row = (await session.execute(select(OfferRedemption, Offer).join(Offer, Offer.id == OfferRedemption.offer_id)
+                                 .join(OfferShop, OfferShop.id == Offer.shop_id)
+                                 .where(OfferRedemption.id == redemption_id, owner_clause(actor))
+                                 .options(*NO_IMAGES).with_for_update(of=Offer))).first()
+    if row is None:
+        raise NotFoundError("Customer entry not found")
+    redemption, offer = row
+    await session.delete(redemption)
+    offer.redeem_count = max(0, offer.redeem_count - 1)
+    await session.commit()
+    return await _redemption_page(session, offer, 1)
 
 
 # ---------- table QR: lucky draw ----------

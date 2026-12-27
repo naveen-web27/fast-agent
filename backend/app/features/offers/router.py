@@ -24,7 +24,7 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput,
                                          QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryPage, DrawInput, DrawOut,
                                          ContactPage, ClaimInput, EarnInput, JoinCardInput, LoyaltyInput, LoyaltyPage, MyCard,
-                                         OwnerCard, VideoCard, VideoLikeInput)
+                                         OwnerCard, VideoCard, VideoLikeInput, RedeemInput, RedemptionPage)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import bearer_scheme, get_current_auth_user_id
 
@@ -482,6 +482,28 @@ async def owner_loyalty_claim(card_id: UUID, payload: ClaimInput, user: service.
                               session: AsyncSession = Depends(get_db)) -> OwnerCard:
     """Give one reward: its amount is taken off the card."""
     return await _run(service.claim_loyalty_reward(session, user, card_id, payload))
+
+
+@router.get("/owner/offers/{offer_id}/redemptions", response_model=RedemptionPage)
+async def owner_redemptions(offer_id: UUID, page: int = Query(default=1, ge=1, le=500),
+                            q: str | None = Query(default=None, pattern=r"^[0-9]{4,10}$", description="Mobile or its last digits"),
+                            user: service.Actor = Depends(current_actor), session: AsyncSession = Depends(get_db)) -> RedemptionPage:
+    """Customers who got a "first N customers" offer, newest first, with its limit and count."""
+    return await _run(service.owner_redemptions(session, user, offer_id, page, q))
+
+
+@router.post("/owner/offers/{offer_id}/redemptions", response_model=RedemptionPage, status_code=status.HTTP_201_CREATED)
+async def owner_add_redemption(offer_id: UUID, payload: RedeemInput, user: service.Actor = Depends(current_actor),
+                               session: AsyncSession = Depends(get_db)) -> RedemptionPage:
+    """Record a customer (mobile, email optional) who got the offer: +1 on "37 of 100 claimed". One per mobile."""
+    return await _run(service.add_redemption(session, user, offer_id, payload))
+
+
+@router.delete("/owner/redemptions/{redemption_id}", response_model=RedemptionPage)
+async def owner_remove_redemption(redemption_id: UUID, user: service.Actor = Depends(current_actor),
+                                  session: AsyncSession = Depends(get_db)) -> RedemptionPage:
+    """Remove a customer added by mistake (-1 on the count)."""
+    return await _run(service.remove_redemption(session, user, redemption_id))
 
 
 @router.delete("/owner/loyalty/entries/{entry_id}", response_model=OwnerCard)

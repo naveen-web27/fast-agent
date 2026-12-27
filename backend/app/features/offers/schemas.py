@@ -10,6 +10,7 @@ from app.features.showcases.links import parse_video_link
 
 Category = Literal[rules.CATEGORIES]  # type: ignore[valid-type]
 Festival = Literal[rules.FESTIVALS]  # type: ignore[valid-type]
+RedeemMode = Literal[rules.REDEEM_MODES]  # type: ignore[valid-type]
 Tab = Literal["trending", "live", "new", "ending", "liked", "festival"]
 
 
@@ -84,6 +85,9 @@ class OfferText(Strict):
     festival: Festival | None = None
     # Product types (migration 048). None (field left out) keeps the offer's current tags when editing.
     tags: list[str] | None = Field(default=None, max_length=20)
+    # "First N customers" (migration 049): null = off. Left out = keep the offer's current setting.
+    redeem_limit: int | None = Field(default=None, ge=1, le=rules.MAX_REDEEM_LIMIT)
+    redeem_mode: RedeemMode = "visit"
     ends_on: date | None = None
     # India time; both empty = live all day.
     open_time: time | None = None
@@ -278,6 +282,22 @@ class EarnInput(Strict):
     note: str = Field(default="", max_length=40)
 
 
+class RedeemInput(Strict):
+    """Owner records a customer who got a "first N customers" offer."""
+    mobile: str = Field(max_length=20)
+    email: str | None = Field(default=None, max_length=254)
+
+    @field_validator("mobile")
+    @classmethod
+    def valid_mobile(cls, value: str) -> str:
+        return rules.phone_number(value, mobile=True)
+
+    @field_validator("email")
+    @classmethod
+    def valid_email(cls, value: str | None) -> str | None:
+        return rules.customer_email(value)
+
+
 class ClaimInput(Strict):
     """Owner gives one reward (picked by its need); that amount is taken off the card."""
     need: int = Field(ge=1)
@@ -373,6 +393,11 @@ class OfferCard(BaseModel):
     video_url: str | None
     festival: str | None
     tags: list[str]
+    # "First N customers": limit null = not limited. book_whatsapp = number to book on (redeem_mode 'whatsapp' only).
+    redeem_limit: int | None
+    redeem_count: int
+    redeem_mode: str
+    book_whatsapp: str | None
     poster_url: str
     thumb_url: str
     starts_at: datetime
@@ -388,6 +413,26 @@ class OfferCard(BaseModel):
     # All swipe images, first = poster_url/thumb_url.
     images: list[OfferImageOut]
     shop: ShopBrief
+
+
+class RedemptionOut(BaseModel):
+    id: UUID
+    mobile: str
+    email: str | None
+    created_at: datetime
+
+
+class RedemptionPage(BaseModel):
+    """An offer's recorded customers (newest first) with its limit and count."""
+    offer_id: UUID
+    title: str
+    limit: int | None
+    count: int
+    mode: str
+    results: list[RedemptionOut]
+    total: int
+    page: int
+    page_size: int
 
 
 class OfferPage(BaseModel):

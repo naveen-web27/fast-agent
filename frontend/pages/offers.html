@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js?v=20261218b"></script>
-  <script defer src="/assets/offers.js?v=20261227a"></script>
+  <script defer src="/assets/offers.js?v=20261227b"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -206,6 +206,7 @@
     .flag.boost { color:#2b1d00; background:linear-gradient(100deg,#f7d774,#e0a93a); border:0; }
     .flag.new { color:#06321f; background:#5be3a2; border:0; }
     .flag.video { color:#fff; background:rgba(220,0,0,.82); border:0; }
+    .flag.redeem { color:#3b2300; background:#ffd166; border:0; }
     /* A shop's video shown as a feed card (shops with a video but no poster) */
     .video-card .poster::after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.45)); pointer-events:none; }
     .play-badge { position:absolute; left:50%; top:50%; z-index:2; display:grid; place-items:center; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%;
@@ -239,6 +240,7 @@
     .state.starts_at { background:#2f6bff; }
     .state.closed { background:#4a5568; }
     .state.out_of_stock { background:#8a1c2e; }
+    .state.sold_out { background:#5b3a8c; }
     .card .info .state { margin-bottom:6px; }
     .card.dim .poster img { filter:grayscale(.85) brightness(.75); }
     .card.dim:hover .poster img { filter:grayscale(.4) brightness(.9); }
@@ -249,11 +251,27 @@
     .today-btns button { padding:6px 10px; border-radius:10px; border:1px solid var(--line); background:var(--surface); font-size:12px; font-weight:800; cursor:pointer; }
     .today-btns button:hover { border-color:var(--line-strong); }
     .today-btns button.on { color:var(--accent-ink); background:var(--accent-grad); border-color:transparent; box-shadow:0 6px 16px var(--glow); }
-    .hours-field { border:1px solid var(--line); border-radius:14px; padding:10px 12px 12px; }
-    .hours-field legend { padding:0 6px; font-size:13px; font-weight:700; color:var(--soft); }
+    .hours-field, .tags-field, .redeem-field { border:1px solid var(--line); border-radius:14px; padding:10px 12px 12px; }
+    .hours-field legend, .tags-field legend, .redeem-field legend { padding:0 6px; font-size:13px; font-weight:700; color:var(--soft); }
     .hours-mode { display:flex; flex-wrap:wrap; align-items:center; gap:14px; font-weight:700; font-size:14px; }
     .hours-mode label { display:flex; align-items:center; gap:6px; cursor:pointer; }
     .hours-mode input { width:auto; min-height:0; }
+    /* "First N customers" offers */
+    .redeem-box { display:grid; gap:6px; margin:10px 0; padding:10px 12px; border-radius:14px; border:1px solid #f1cd74; background:linear-gradient(100deg,rgba(255,244,204,.55),var(--surface)); }
+    .redeem-box.full { border-color:var(--line); background:var(--surface-2); }
+    .redeem-box small { color:var(--muted); font-size:12.5px; }
+    .redeem-box .actions { margin:2px 0 0; }
+    .redeem-bar { height:8px; border-radius:999px; background:var(--surface-2); overflow:hidden; }
+    .redeem-bar i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#f1cd74,#c9972b); }
+    .redeem-box.full .redeem-bar i { background:#8a8f9c; }
+    .redeem-owner { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0; font-weight:800; font-size:13.5px; }
+    .redeem-owner.full span { color:#5b3a8c; }
+    .redeem-field .redeem-limit { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-weight:700; font-size:14px; cursor:pointer; }
+    .redeem-field .redeem-limit input[type=checkbox] { width:auto; min-height:0; }
+    .field.redeem-field input[type=checkbox], .field.redeem-field input[type=radio] { width:18px; height:18px; min-height:0; padding:0; flex:none; }
+    .redeem-field .redeem-limit input[type=number] { width:96px; }
+    .redeem-field .redeem-modes { margin:8px 0 4px; }
+    .redeem-form .actions { margin-top:4px; }
     /* Big banner sponsor tag, admin tools and owner videos */
     .sponsored { display:table; margin:0 0 12px; padding:3px 9px; border-radius:8px; font-size:11px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#1b1029; background:rgba(255,255,255,.85); vertical-align:middle; }
     .slide .copy .shop-line .state { vertical-align:middle; margin-right:6px; }

@@ -122,6 +122,9 @@ class Offer(Base):
         Index("offers_pack_idx", "pack_id"),
         CheckConstraint("cardinality(tags) <= 8", name="offers_tags_check"),
         Index("offers_tags_idx", "tags", postgresql_using="gin"),
+        CheckConstraint("redeem_limit IS NULL OR redeem_limit BETWEEN 1 AND 10000", name="offers_redeem_limit_check"),
+        CheckConstraint("redeem_mode IN ('visit', 'whatsapp')", name="offers_redeem_mode_check"),
+        CheckConstraint("redeem_count >= 0", name="offers_redeem_count_check"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -137,6 +140,10 @@ class Offer(Base):
     festival: Mapped[str | None] = mapped_column(String(20))
     # Owner-picked product types, lowercase (migration 048); the feed's product chips match them exactly.
     tags: Mapped[list[str]] = mapped_column(ARRAY(String(24)), nullable=False, default=list, server_default=text("'{}'"))
+    # "First N customers" (migration 049): None = off. redeem_count = offer_redemptions rows, kept here for the feed.
+    redeem_limit: Mapped[int | None] = mapped_column(Integer)
+    redeem_mode: Mapped[str] = mapped_column(String(8), nullable=False, default="visit", server_default="visit")
+    redeem_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     poster: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     poster_type: Mapped[str] = mapped_column(String(12), nullable=False)
     thumb: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
@@ -163,6 +170,24 @@ class Offer(Base):
     click_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferRedemption(Base):
+    """A customer who got a "first N customers" offer, recorded by the owner (migration 049). One per mobile per offer;
+    deleted with the offer (ended offers are deleted after ENDED_KEEP_DAYS) or when it is posted again."""
+    __tablename__ = "offer_redemptions"
+    __table_args__ = (
+        CheckConstraint("mobile ~ '^[6-9][0-9]{9}$'", name="offer_redemptions_mobile_check"),
+        UniqueConstraint("offer_id", "mobile", name="offer_redemptions_mobile_key"),
+        Index("offer_redemptions_offer_idx", "offer_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    offer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offers.id", ondelete="CASCADE"), nullable=False)
+    mobile: Mapped[str] = mapped_column(CHAR(10), nullable=False)
+    email: Mapped[str | None] = mapped_column(String(254))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
 
 
 class OfferVote(Base):

@@ -24,6 +24,19 @@
       tabTrending: '🔥 Trending', tabNew: '✨ New', tabEnding: '⏳ Ending soon', tabLiked: '❤️ Most liked', tabFestival: '🎉 Festival',
       allTypes: 'All types', productTypes: 'Product types (optional)', productTypesHelp: 'Tap what this offer is for, so customers who filter by it find you first. Up to {n}.',
       productOwn: 'Other types, comma separated (e.g. mutton biryani, grill)', tooManyTags: 'Choose up to {n} product types.',
+      redeemTitle: '🎯 First customers offer (optional)', redeemToggle: 'Only for the first', redeemCustomers: 'customers',
+      redeemHelp: 'Each time a customer gets this offer, add their mobile under 🎯 Customers. Visitors see how many spots are left.',
+      redeemVisit: '🏪 First to come to the shop', redeemWhatsapp: '📲 Booked on WhatsApp', redeemNeedLimit: 'Enter how many customers get this offer.',
+      redeemLeft: '🎯 {n} left', stSoldOut: 'All {n} claimed', redeemProgress: '{c} of {n} claimed · {l} left', redeemFull: 'All {n} spots are taken. Check the shop for other offers.',
+      redeemHowVisit: 'Only the first {n} customers at the shop get this offer. Show it at the counter.',
+      redeemHowWhatsapp: 'Only the first {n} customers who book get this offer. Book your spot on WhatsApp.',
+      redeemBook: '📲 Book my spot on WhatsApp', redeemBookText: 'Hi {s}, I want to book a spot for your offer "{o}" (first {n} customers). I saw it on RightOffers.',
+      redeemOwnerLine: '🎯 {c} of {n} claimed · {l} left', redeemOwnerOff: '🎯 {c} customers recorded (limit off)', redeemBtn: '🎯 Customers',
+      redeemSheet: '🎯 First {n} customers', redeemSheetHelp: 'Add each customer who gets this offer. One entry per mobile; the count updates on the offer at once.',
+      redeemMobile: 'Customer mobile', redeemEmail: 'Email (optional)', redeemAdd: '+ Add customer', redeemAdded: 'Added ✓ {l} left',
+      redeemRemove: 'Remove', redeemConfirmRemove: 'Remove {m} from this offer? The count goes down by 1.', redeemRemoved: 'Removed',
+      redeemEmpty: 'No customers yet.', redeemNoMatch: 'No customer with this number.', redeemSearch: 'Search mobile (last 4 digits)',
+      redeemFullOwner: 'All {n} spots are taken. Raise the limit in ✎ Edit to add more.',
       all: 'All', near: 'Near you', setLocation: 'Choose your area — shops near you come first.',
       locTitle: 'Your town / PIN', locHint: 'Offers from shops in your area are shown first.',
       endsToday: 'Ends today', endsHours: 'Ends in {n} h', endsDays: '{n} days left', endsOn: 'Till {d}',
@@ -218,8 +231,9 @@
     const hour = Number(match[1]);
     return `${hour % 12 || 12}:${match[2]} ${hour < 12 ? 'AM' : 'PM'}`;
   }
-  const CLOSED_STATES = ['starts_at', 'closed', 'out_of_stock'];
-  const STATE_ICONS = { live: '', crowded: '👥', ending_soon: '⏳', starts_at: '⏰', closed: '🌙', out_of_stock: '❌' };
+  const CLOSED_STATES = ['starts_at', 'closed', 'out_of_stock', 'sold_out'];
+  const STATE_ICONS = { live: '', crowded: '👥', ending_soon: '⏳', starts_at: '⏰', closed: '🌙', out_of_stock: '❌', sold_out: '🎯' };
+  const redeemLeft = (offer) => Math.max(0, (offer.redeem_limit || 0) - (offer.redeem_count || 0));
   function stateText(offer) {
     const at = fmtTime(offer.live_time);
     switch (offer.live_state) {
@@ -228,10 +242,25 @@
       case 'starts_at': return t('stStarts', { t: at });
       case 'closed': return at ? t('stClosed', { t: at }) : t('stClosedDay');
       case 'out_of_stock': return at ? t('stOutBack', { t: at }) : t('stOut');
+      case 'sold_out': return t('stSoldOut', { n: offer.redeem_limit });
       default: return t('stLive');
     }
   }
   const stateHtml = (offer) => `<span class="state ${esc(offer.live_state || 'live')}">${STATE_ICONS[offer.live_state] ? `${STATE_ICONS[offer.live_state]} ` : ''}${esc(stateText(offer))}</span>`;
+  // "First N customers" offers: progress, how to get it, and a WhatsApp booking button when the owner takes bookings.
+  function redeemBoxHtml(offer) {
+    if (!offer.redeem_limit) return '';
+    const n = offer.redeem_limit;
+    const left = redeemLeft(offer);
+    const pct = Math.min(100, Math.round(((offer.redeem_count || 0) / n) * 100));
+    const book = left && offer.redeem_mode === 'whatsapp' && /^\d{10}$/.test(offer.book_whatsapp || '')
+      ? `<a class="pill-btn glow" href="https://wa.me/91${esc(offer.book_whatsapp)}?text=${encodeURIComponent(t('redeemBookText', { s: offer.shop?.name || '', o: offer.title, n }))}" target="_blank" rel="noopener" data-book>${esc(t('redeemBook'))}</a>` : '';
+    return `<div class="redeem-box${left ? '' : ' full'}">
+      <div class="redeem-top"><strong>${esc(left ? t('redeemProgress', { c: offer.redeem_count || 0, n, l: left }) : t('stSoldOut', { n }))}</strong></div>
+      <div class="redeem-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${offer.redeem_count || 0}"><i style="width:${pct}%"></i></div>
+      <small>${esc(left ? t(offer.redeem_mode === 'whatsapp' ? 'redeemHowWhatsapp' : 'redeemHowVisit', { n }) : t('redeemFull', { n }))}</small>
+      ${book ? `<div class="actions">${book}</div>` : ''}</div>`;
+  }
   const hoursText = (offer) => (offer.open_time && offer.close_time ? t('hoursRange', { a: fmtTime(offer.open_time), b: fmtTime(offer.close_time) }) : t('hoursAllDay'));
   const isFresh = (offer) => Date.now() - new Date(offer.starts_at).getTime() < 48 * 3_600_000;
   const initial = (name) => esc((String(name || '?').trim()[0] || '?').toUpperCase());
@@ -505,6 +534,7 @@
     const flags = [offer.boosted ? `<span class="flag boost">${esc(t('boosted'))}</span>` : '',
       endsWithinDay(offer) ? `<span class="flag urgent">${esc(t('endsSoonFlag'))}</span>` : isFresh(offer) ? `<span class="flag new">${esc(t('fresh'))}</span>` : '',
       offer.video_url ? `<span class="flag video">▶ ${esc(t('video'))}</span>` : '',
+      offer.redeem_limit && redeemLeft(offer) ? `<span class="flag redeem">${esc(t('redeemLeft', { n: redeemLeft(offer) }))}</span>` : '',
       offer.festival ? `<span class="flag">${esc(t(`fest_${offer.festival}`))}</span>` : ''].join('');
     const vote = state.votes[offer.id] || 0;
     return `<article class="card${CLOSED_STATES.includes(offer.live_state) ? ' dim' : ''}" data-id="${esc(offer.id)}">
@@ -894,6 +924,7 @@
         <h2>${esc(offer.title)}</h2>
         ${offer.details ? `<div class="details">${esc(offer.details)}</div>` : ''}
         ${offer.tags?.length ? `<div class="tag-row">${offer.tags.map((tag) => `<button type="button" class="tag-chip" data-product="${esc(tag)}" data-product-cat="${esc(offer.shop?.category || '')}">#${esc(tagLabel(tag))}</button>`).join('')}</div>` : ''}
+        ${redeemBoxHtml(offer)}
         <div class="viewer-state">${stateHtml(offer)}<span class="when">🕛 ${esc(hoursText(offer))}</span></div>
         <div class="when">⏳ ${esc(endsText(offer.ends_at))} · ${esc(fmtDate(offer.ends_at))}</div>
         ${endsWithinDay(offer) ? `<div class="countdown" role="timer">⏱ ${esc(t('endsIn'))} <span data-countdown="${esc(offer.ends_at)}">${esc(countdownText(offer.ends_at))}</span></div>` : ''}
@@ -1435,6 +1466,91 @@
     });
     search.focus();
   }
+  // "First N customers": record each customer's mobile (email optional); the offer's count goes up at once.
+  async function openRedemptions(shop, offer) {
+    let info = { limit: offer.redeem_limit, count: offer.redeem_count, mode: offer.redeem_mode };
+    const sync = () => { offer.redeem_limit = info.limit; offer.redeem_count = info.count; };
+    const sheet = openSheet(`<h2>${esc(offer.redeem_limit ? t('redeemSheet', { n: offer.redeem_limit }) : t('redeemBtn'))} · ${esc(offer.title)}</h2>
+      <p class="nums">${esc(t('redeemSheetHelp'))}</p>
+      <div class="redeem-status"></div>
+      <form class="redeem-form" novalidate>
+        <div class="row2"><div class="field"><label for="redeem-mobile">${esc(t('redeemMobile'))}</label><input id="redeem-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="off" required></div>
+          <div class="field"><label for="redeem-email">${esc(t('redeemEmail'))}</label><input id="redeem-email" name="email" type="email" maxlength="254" autocomplete="off"></div></div>
+        <p class="error" hidden></p>
+        <div class="actions"><button class="pill-btn glow" type="submit">${esc(t('redeemAdd'))}</button></div></form>
+      <div class="field"><input type="search" inputmode="numeric" maxlength="14" data-redeem-q placeholder="🔎 ${esc(t('redeemSearch'))}" aria-label="${esc(t('redeemSearch'))}"></div>
+      <div class="redeem-body"><div class="skeleton" style="height:90px" aria-hidden="true"></div></div>`, { onClose: () => { sync(); renderBusiness(); } });
+    $('.sheet', sheet).classList.add('wide');
+    const form = $('.redeem-form', sheet);
+    const body = $('.redeem-body', sheet);
+    const errorBox = $('.error', form);
+    let rows = [];
+    let total = 0;
+    let page = 1;
+    let query = '';
+    const renderStatus = () => {
+      const left = Math.max(0, (info.limit || 0) - info.count);
+      const full = info.limit && !left;
+      $('.redeem-status', sheet).innerHTML = info.limit ? `<div class="redeem-box${full ? ' full' : ''}"><div class="redeem-top"><strong>${esc(t('redeemProgress', { c: info.count, n: info.limit, l: left }))}</strong></div>
+        <div class="redeem-bar"><i style="width:${Math.min(100, Math.round((info.count / info.limit) * 100))}%"></i></div>${full ? `<small>${esc(t('redeemFullOwner', { n: info.limit }))}</small>` : ''}</div>`
+        : `<p class="nums">${esc(t('redeemOwnerOff', { c: info.count }))}</p>`;
+      form.hidden = !info.limit || full;
+    };
+    const render = () => {
+      renderStatus();
+      body.innerHTML = rows.length ? `<div class="contacts-list">${rows.map((row) => `<div class="loy-entry" data-row="${esc(row.id)}"><span>📞 ${esc(row.mobile)}${row.email ? ` · ✉ ${esc(row.email)}` : ''}</span>
+          <time>${esc(shortTime(row.created_at))}</time><button class="review-del" type="button" data-redeem-del="${esc(row.id)}" data-mobile="${esc(row.mobile)}" title="${esc(t('redeemRemove'))}" aria-label="${esc(t('redeemRemove'))}">✕</button></div>`).join('')}</div>
+        ${rows.length < total ? `<div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-redeem-more>${esc(t('reviewsMore'))}</button></div>` : ''}`
+        : `<div class="oo-empty">${esc(t(query ? 'redeemNoMatch' : 'redeemEmpty'))}</div>`;
+    };
+    const apply = (data, append = false) => {
+      info = { limit: data.limit, count: data.count, mode: data.mode };
+      rows = append ? rows.concat(data.results) : data.results; total = data.total;
+      sync(); render();
+    };
+    const load = async (append = false) => apply(await api(`/offers/owner/offers/${offer.id}/redemptions?page=${page}${query ? `&q=${query}` : ''}`, { auth: true }), append);
+    try { await load(); } catch (problem) { body.innerHTML = `<p class="error">${esc(errorText(problem))}</p>`; return; }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorBox.hidden = true;
+      const mobile = form.mobile.value.trim();
+      if (!mobile) { form.mobile.focus(); return; }
+      const submit = $('button[type=submit]', form);
+      submit.disabled = true;
+      try {
+        query = ''; page = 1; $('[data-redeem-q]', sheet).value = '';
+        apply(await api(`/offers/owner/offers/${offer.id}/redemptions`, { method: 'POST', auth: true, body: { mobile, email: form.email.value.trim() || null } }));
+        form.reset();
+        toast(t('redeemAdded', { l: Math.max(0, (info.limit || 0) - info.count) }));
+        if (!form.hidden) form.mobile.focus();
+      } catch (problem) { errorBox.textContent = errorText(problem); errorBox.hidden = false; }
+      submit.disabled = false;
+    });
+    const search = $('[data-redeem-q]', sheet);
+    search.addEventListener('input', debounce(async () => {
+      const digits = search.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
+      const next = digits.length >= 4 ? digits.slice(-10) : '';
+      if (next === query) return;
+      query = next; page = 1;
+      try { await load(); } catch (problem) { toast(errorText(problem), true); }
+    }, 350));
+    body.addEventListener('click', async (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if ('redeemMore' in button.dataset) {
+        button.disabled = true; page += 1;
+        try { await load(true); } catch (problem) { page -= 1; button.disabled = false; toast(errorText(problem), true); }
+      } else if (button.dataset.redeemDel && confirm(t('redeemConfirmRemove', { m: button.dataset.mobile }))) {
+        button.disabled = true;
+        try {
+          query = ''; page = 1; search.value = '';
+          apply(await api(`/offers/owner/redemptions/${button.dataset.redeemDel}`, { method: 'DELETE', auth: true }));
+          toast(t('redeemRemoved'));
+        } catch (problem) { button.disabled = false; toast(errorText(problem), true); }
+      }
+    });
+    if (!form.hidden) form.mobile.focus();
+  }
   function drawSectionHtml(shop, allowed) {
     const draws = shop.draws || [];
     const open = draws.find((draw) => draw.status === 'open');
@@ -1480,6 +1596,9 @@
         <span class="nums">${esc(status === 'live' ? endsText(offer.ends_at) : fmtDate(offer.ends_at))}${boostedUntil ? ` · 🚀 ${esc(t('boostedUntil', { d: fmtDate(boostedUntil) }))}` : ''}</span>
         ${offer.hidden_reason ? `<div class="nums" style="color:#ffb3be">${esc(offer.hidden_reason)}</div>` : ''}
         <div class="nums">👁 ${offer.view_count} · ❤ ${offer.like_count} · ↗ ${offer.share_count} · 👆 ${offer.click_count}</div>
+        ${offer.redeem_limit || offer.redeem_count ? `<div class="redeem-owner${offer.redeem_limit && !redeemLeft(offer) ? ' full' : ''}"><span>${esc(offer.redeem_limit
+          ? t('redeemOwnerLine', { c: offer.redeem_count, n: offer.redeem_limit, l: redeemLeft(offer) }) : t('redeemOwnerOff', { c: offer.redeem_count }))}</span>
+          ${status === 'live' || status === 'off' || offer.redeem_count ? `<button class="pill-btn small glow" type="button" data-redeem="${esc(offer.id)}" data-shop-id="${esc(shop.id)}">${esc(t('redeemBtn'))}</button>` : ''}</div>` : ''}
         ${status === 'hidden' ? '' : `<div class="img-row" aria-label="${esc(t('imagesLabel', { n: images.length }))}"><span class="nums">${esc(t('imagesLabel', { n: images.length }))}</span>
           ${images.map((image) => `<figure><img src="${esc(safeUrl(image.thumb_url))}" alt="" loading="lazy">${canEditImages && images.length > 1 ? `<button type="button" data-del-image="${esc(image.id)}" data-offer-id="${esc(offer.id)}" aria-label="${esc(t('removeImage'))}">✕</button>` : ''}</figure>`).join('')}
           ${canEditImages && images.length < 3 ? `<label class="add-img" title="${esc(t('addImage'))}">＋<input type="file" accept="image/*" data-add-image="${esc(offer.id)}" multiple hidden></label>` : ''}</div>`}
@@ -1651,6 +1770,24 @@
       ${suggestions.length ? `<div class="chips tag-picks">${suggestions.map((key) => `<button type="button" data-tag-pick="${esc(key)}" aria-pressed="${current.includes(key)}">${esc(tagLabel(key))}</button>`).join('')}</div>` : ''}
       <input name="tags_own" maxlength="200" autocomplete="off" aria-label="${esc(t('productOwn'))}" placeholder="${esc(t('productOwn'))}" value="${esc(own.join(', '))}"></fieldset>`;
   }
+  function redeemFieldsHtml(offer) {
+    const on = Boolean(offer?.redeem_limit);
+    const mode = offer?.redeem_mode || 'visit';
+    return `<fieldset class="field redeem-field"><legend>${esc(t('redeemTitle'))}</legend>
+      <label class="redeem-limit"><input type="checkbox" name="redeem_on" ${on ? 'checked' : ''}> ${esc(t('redeemToggle'))}
+        <input type="number" name="redeem_limit" inputmode="numeric" min="${Math.max(1, offer?.redeem_count || 0)}" max="10000" value="${esc(offer?.redeem_limit || 100)}" aria-label="${esc(t('redeemCustomers'))}"> ${esc(t('redeemCustomers'))}</label>
+      <div class="hours-mode redeem-modes" ${on ? '' : 'hidden'}>
+        <label><input type="radio" name="redeem_mode" value="visit" ${mode === 'visit' ? 'checked' : ''}> ${esc(t('redeemVisit'))}</label>
+        <label><input type="radio" name="redeem_mode" value="whatsapp" ${mode === 'whatsapp' ? 'checked' : ''}> ${esc(t('redeemWhatsapp'))}</label></div>
+      <small>${esc(t('redeemHelp'))}</small></fieldset>`;
+  }
+  // { redeem_limit, redeem_mode } for the offer body, or { error } when the limit is missing.
+  function formRedeem(form) {
+    if (!form.redeem_on.checked) return { redeem_limit: null };
+    const limit = Math.round(Number(form.redeem_limit.value));
+    if (!limit || limit < 1) return { error: t('redeemNeedLimit') };
+    return { redeem_limit: limit, redeem_mode: form.redeem_mode.value || 'visit' };
+  }
   function formTags(form) {
     const picked = $$('[data-tag-pick][aria-pressed="true"]', form).map((button) => button.dataset.tagPick);
     const own = (form.tags_own?.value || '').split(/[,\n]/).map(cleanTag).filter((tag) => tag.length >= 2);
@@ -1673,6 +1810,7 @@
       ${text('discount_label', 'discountLabel', offer?.discount_label, 'maxlength="24"')}
       <div class="field"><label for="offer-details">${esc(t('details'))}</label><textarea id="offer-details" name="details" maxlength="400">${esc(offer?.details || '')}</textarea></div>
       ${tagPickerHtml(shop, offer)}
+      ${redeemFieldsHtml(offer)}
       <div class="row2">${text('coupon_code', 'couponCode', offer?.coupon_code, 'maxlength="24" autocapitalize="characters" style="text-transform:uppercase"')}
         ${text('order_url', 'orderUrl', offer?.order_url && offer.order_url !== shop.order_url ? offer.order_url : '', 'type="url" maxlength="500" placeholder="https://…"')}</div>
       ${text('video_url', 'videoUrl', offer?.video_url, 'type="url" maxlength="500" placeholder="https://youtube.com/shorts/…"')}
@@ -1759,11 +1897,13 @@
         coupon_code: form.coupon_code.value.trim() || null, order_url: form.order_url.value.trim() || null,
         video_url: form.video_url.value.trim() || null, festival: form.festival.value || null, ends_on: form.ends_on.value || null,
         tags: formTags(form),
+        ...formRedeem(form),
         open_time: form.hours_mode.value === 'set' ? form.open_time.value || null : null,
         close_time: form.hours_mode.value === 'set' ? form.close_time.value || null : null,
         ...(offer ? {} : images),
       };
       if (body.tags.length > MAX_TAGS) { fail(t('tooManyTags', { n: MAX_TAGS })); return; }
+      if (body.error) { fail(body.error); return; }
       const submit = $('button[type=submit]', form);
       if (!offer) {
         // New offer: publish now if a paid slot is free, otherwise show the preview and ask for payment.
@@ -2689,6 +2829,7 @@
     return {
       id: 'preview', slug: 'preview', title: body.title, details: body.details, discount_label: body.discount_label, coupon_code: body.coupon_code,
       order_url: body.order_url, video_url: body.video_url, festival: body.festival, tags: body.tags || [], poster_url: '', thumb_url: '',
+      redeem_limit: body.redeem_limit || null, redeem_count: 0, redeem_mode: body.redeem_mode || 'visit', book_whatsapp: null,
       images: Array.from({ length: count }, (_, index) => ({ id: index ? `extra${index}` : 'cover', url: '', thumb_url: '' })),
       starts_at: new Date().toISOString(), ends_at: endsAt.toISOString(), created_at: new Date().toISOString(), boosted: false, like_count: 0,
       open_time: body.open_time, close_time: body.close_time, live_state: 'live', live_time: null,
@@ -3583,6 +3724,7 @@
     else if (data.contacts) openContacts(ownerShop(data.contacts));
     else if (data.loyaltyEdit) loyaltyForm(ownerShop(data.loyaltyEdit));
     else if (data.loyaltyList) openLoyalty(ownerShop(data.loyaltyList));
+    else if (data.redeem) { const shop = ownerShop(data.shopId); openRedemptions(shop, shop.offers.find((offer) => offer.id === data.redeem)); }
     else if (data.drawEntries) openDrawEntries(data.drawEntries);
     else if (data.drawPick) pickWinner(data.drawPick, false);
     else if (data.drawRedraw) pickWinner(data.drawRedraw, true);
@@ -3623,6 +3765,7 @@
   document.addEventListener('change', (event) => {
     const input = event.target;
     if (input.name === 'hours_mode') input.closest('form').querySelector('.hours-inputs').hidden = input.value !== 'set';
+    if (input.name === 'redeem_on') input.closest('form').querySelector('.redeem-modes').hidden = !input.checked;
     if (input.dataset.menuImage && input.files.length) {
       const files = Array.from(input.files);
       const pdf = files.find((file) => file.type === 'application/pdf');

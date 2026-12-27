@@ -411,6 +411,44 @@ class ProductTypeTests(unittest.TestCase):
         self.assertEqual(frontend, {category: list(types) for category, types in rules.PRODUCT_TYPES.items()})
 
 
+class RedeemTests(unittest.TestCase):
+    """ "First N customers" offers: limit, full state and the customer's optional email."""
+
+    def test_limit_cannot_go_below_customers_already_recorded(self):
+        self.assertIsNone(rules.redeem_limit(None, 40))
+        self.assertEqual(rules.redeem_limit(100, 40), 100)
+        self.assertEqual(rules.redeem_limit(40, 40), 40)
+        with self.assertRaises(rules.RuleError):
+            rules.redeem_limit(39, 40)
+
+    def test_full_only_when_limited_and_every_spot_taken(self):
+        self.assertFalse(rules.redeem_full(None, 500))
+        self.assertFalse(rules.redeem_full(100, 99))
+        self.assertTrue(rules.redeem_full(100, 100))
+        self.assertIn("sold_out", rules.LIVE_STATES)
+        self.assertNotIn("sold_out", rules.OPEN_STATES)
+
+    def test_customer_email_is_optional_and_lowercase(self):
+        self.assertIsNone(rules.customer_email("  "))
+        self.assertIsNone(rules.customer_email(None))
+        self.assertEqual(rules.customer_email(" Priya.K@Yahoo.CO.IN "), "priya.k@yahoo.co.in")
+        for bad in ["priya", "priya@", "a b@x.com", "x@y"]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.customer_email(bad)
+
+    def test_customer_mobile_must_be_a_mobile(self):
+        self.assertEqual(rules.phone_number("+91 98765 43210", mobile=True), "9876543210")
+        with self.assertRaises(rules.RuleError):
+            rules.phone_number("4142234567", mobile=True)
+
+    def test_frontend_knows_every_live_state(self):
+        script = (ROOT.parent / "frontend/assets/offers.js").read_text()
+        icons = script.split("const STATE_ICONS = {", 1)[1].split("};", 1)[0]
+        for state in rules.LIVE_STATES:
+            with self.subTest(state=state):
+                self.assertRegex(icons, rf"\b{state}:")
+
+
 class WiringTests(unittest.TestCase):
     def test_offer_endpoints_are_rate_limited(self):
         sys.path.insert(0, str(ROOT))
@@ -436,6 +474,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-upload", names("POST", "/offers/owner/shops/7c1f/packs/grant"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/offers/7c1f/banners"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/offers/7c1f/images"))
+        self.assertIn("offer-redeem", names("POST", "/offers/owner/offers/7c1f/redemptions"))
         self.assertEqual(names("GET", "/offers"), {"api"})
 
     def test_migration_schema_and_models_list_the_same_tables_and_columns(self):
@@ -457,6 +496,7 @@ class WiringTests(unittest.TestCase):
         admin_tables += (ROOT.parent / "db/migrations/045_offer_review_draw_contacts.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/047_offer_orders_loyalty.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/048_offer_tags.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/049_offer_redemptions.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)
