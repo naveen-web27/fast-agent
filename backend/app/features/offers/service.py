@@ -79,6 +79,7 @@ def pricing(settings: Settings) -> Pricing:
         qr_trial_days=settings.offer_qr_trial_days, max_draw_days=rules.MAX_DRAW_DAYS, boost_amount_paise=settings.razorpay_offer_boost_amount_paise,
         boost_days=settings.offer_boost_days, default_days=settings.offer_default_days, max_days=settings.offer_max_days,
         categories=list(rules.CATEGORIES), festivals=list(rules.FESTIVALS),
+        product_types={category: list(types) for category, types in rules.PRODUCT_TYPES.items()},
         max_poster_kb=rules.MAX_POSTER_BYTES // 1000, max_menu_image_kb=rules.MAX_MENU_IMAGE_BYTES // 1000,
         max_menu_images=rules.MAX_MENU_IMAGES, max_menu_pdf_kb=rules.MAX_MENU_PDF_BYTES // 1000,
     )
@@ -128,7 +129,7 @@ def card(offer: Offer, shop: OfferShop, now: datetime, extras: dict[UUID, list[U
     return OfferCard(
         id=offer.id, slug=offer.slug, title=offer.title, details=offer.details, discount_label=offer.discount_label,
         coupon_code=offer.coupon_code, order_url=offer.order_url or shop.order_url, video_url=offer.video_url,
-        festival=offer.festival, poster_url=poster_url(offer), thumb_url=poster_url(offer, "thumb"),
+        festival=offer.festival, tags=list(offer.tags or []), poster_url=poster_url(offer), thumb_url=poster_url(offer, "thumb"),
         starts_at=offer.starts_at, ends_at=offer.ends_at, created_at=offer.created_at,
         boosted=bool(offer.boosted_until and offer.boosted_until > now), like_count=offer.like_count,
         open_time=hhmm(offer.open_time), close_time=hhmm(offer.close_time), live_state=state, live_time=hhmm(state_time),
@@ -178,21 +179,39 @@ def trend_scores(now: datetime):
     )
 
 
+def tag_text():
+    return func.array_to_string(Offer.tags, " ")
+
+
 def text_filter(query: str):
     pattern = _like(query.strip())
     return or_(Offer.title.ilike(pattern, escape="\\"), Offer.details.ilike(pattern, escape="\\"),
                Offer.discount_label.ilike(pattern, escape="\\"), OfferShop.name.ilike(pattern, escape="\\"),
-               OfferShop.area.ilike(pattern, escape="\\"))
+               OfferShop.area.ilike(pattern, escape="\\"), tag_text().ilike(pattern, escape="\\"))
+
+
+def product_filter(product: str):
+    """Offers tagged with this product type, or whose text mentions one of its words (older offers have no tags)."""
+    columns = (Offer.title, Offer.details, Offer.discount_label, tag_text())
+    words = rules.product_words(product)
+    if words:
+        mentions = [column.op("~*")(rules.word_regex(word)) for word in words for column in columns]
+    else:
+        mentions = [column.ilike(_like(product), escape="\\") for column in columns]
+    return or_(Offer.tags.contains([product]), *mentions)
 
 
 async def list_offers(session: AsyncSession, tab: str, page: int, page_size: int, near: str | None = None,
                       near_city: str | None = None, category: str | None = None, query: str | None = None,
-                      shop_slug: str | None = None) -> OfferPage:
+                      shop_slug: str | None = None, product: str | None = None) -> OfferPage:
     now = now_utc()
+    product = rules.tag(product)
     stmt: Select = (select(Offer, OfferShop).join(OfferShop, OfferShop.id == Offer.shop_id)
                     .where(live_offer(now)).options(*NO_IMAGES))
     if category:
         stmt = stmt.where(OfferShop.category == category)
+    if product:
+        stmt = stmt.where(product_filter(product))
     if shop_slug:
         stmt = stmt.where(OfferShop.slug == shop_slug)
     if query and query.strip():
@@ -208,6 +227,9 @@ async def list_offers(session: AsyncSession, tab: str, page: int, page_size: int
     nearness = proximity_rank(OfferShop.pincode, OfferShop.district, near, near_city)
     if nearness is not None:
         ordering.append(nearness.desc())
+    if product:
+        # Offers the owner tagged with this product type before those that only mention it.
+        ordering.append(case((Offer.tags.contains([product]), 0), else_=1))
     # Open-now offers first, then later today, then closed / out of stock today.
     ordering.append(availability(now))
     ordering.append(case((Offer.boosted_until > now, 1), else_=0).desc())
@@ -685,13 +707,17 @@ async def dashboard(session: AsyncSession, settings: Settings, actor: Actor, que
 
 
 def _offer_fields(payload: OfferText) -> dict:
-    return payload.model_dump(include={"title", "details", "discount_label", "coupon_code", "order_url", "video_url",
-                                       "festival", "open_time", "close_time"})
+    fields = payload.model_dump(include={"title", "details", "discount_label", "coupon_code", "order_url", "video_url",
+                                         "festival", "open_time", "close_time"})
+    if payload.tags is not None:
+        fields["tags"] = payload.tags
+    return fields
 
 
 async def create_offer(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: OfferCreate
                        ) -> OwnerShop:
-    rules.check_text(settings.offer_blocked_words, payload.title, payload.details, payload.discount_label, payload.coupon_code)
+    rules.check_text(settings.offer_blocked_words, payload.title, payload.details, payload.discount_label, payload.coupon_code,
+                     " ".join(payload.tags or []))
     poster, poster_type = rules.image_bytes(payload.poster, rules.MAX_POSTER_BYTES)
     thumb, thumb_type = rules.image_bytes(payload.thumb, rules.MAX_THUMB_BYTES, "thumbnail")
     if thumb_type != "image/jpeg":
@@ -763,7 +789,8 @@ async def _set_end(session: AsyncSession, settings: Settings, shop_id: UUID, ite
 
 async def update_offer(session: AsyncSession, settings: Settings, actor: Actor, offer_id: UUID, payload: OfferText
                        ) -> OwnerShop:
-    rules.check_text(settings.offer_blocked_words, payload.title, payload.details, payload.discount_label, payload.coupon_code)
+    rules.check_text(settings.offer_blocked_words, payload.title, payload.details, payload.discount_label, payload.coupon_code,
+                     " ".join(payload.tags or []))
     offer, shop = await _owned_offer(session, actor, offer_id)
     now = now_utc()
     if offer.ends_at <= now:

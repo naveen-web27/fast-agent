@@ -115,6 +115,10 @@ once:
 5. Raise `versionCode` (and `versionName`) in [app/build.gradle.kts](app/build.gradle.kts) before every upload; Play
    rejects a bundle whose `versionCode` was already used.
 
+The release build embeds native debug symbols from dependencies (`ndk.debugSymbolLevel = "SYMBOL_TABLE"`), so Play
+does not warn about missing symbol files. Extracting them needs the Android NDK, which GitHub's runner already has;
+local builds need it installed through Android Studio → SDK Manager → NDK.
+
 Local alternative (Android Studio or JDK + SDK): create git-ignored `android/keystore.properties` with `storeFile`,
 `storePassword`, `keyAlias` and `keyPassword`, then run `./gradlew :app:bundleRelease`.
 

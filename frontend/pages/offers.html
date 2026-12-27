@@ -22,7 +22,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js?v=20261218b"></script>
-  <script defer src="/assets/offers.js?v=20261222a"></script>
+  <script defer src="/assets/offers.js?v=20261227a"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -176,6 +176,13 @@
     .chips { margin-top:8px; }
     .chips button { flex:none; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--muted); font-size:13px; font-weight:700; cursor:pointer; }
     .chips button[aria-pressed="true"] { color:var(--chip-on-ink); border-color:var(--chip-on-line); background:var(--chip-on-bg); }
+    .sub-chips { margin-top:6px; }
+    .sub-chips button { padding:4px 11px; font-size:12px; }
+    .sub-chips[hidden] { display:none; }
+    .tag-row { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+    .tag-chip { padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--muted); font-size:12px; font-weight:700; cursor:pointer; }
+    .tag-chip:hover { color:var(--chip-on-ink); border-color:var(--chip-on-line); background:var(--chip-on-bg); }
+    .tags-field .tag-picks { flex-wrap:wrap; overflow:visible; margin:6px 0 8px; }
     .search { display:flex; gap:8px; margin-top:8px; }
     .search input { flex:1; min-width:0; min-height:42px; padding:0 14px; border-radius:14px; border:1px solid var(--line); background:var(--input-bg); outline:0; }
     .search input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
@@ -869,6 +876,7 @@
       <div class="toolbar">
         <div class="tabs" id="tabs" role="toolbar" aria-label="Sort offers"></div>
         <div class="chips" id="chips" aria-label="Categories"></div>
+        <div class="chips sub-chips" id="product-chips" aria-label="Product types" hidden></div>
         <form class="search" id="search-form" role="search"><input id="search" type="search" maxlength="80" autocomplete="off" data-tp="searchHint" placeholder="Search shops and offers"></form>
       </div>
       <div id="loc-prompt"></div>

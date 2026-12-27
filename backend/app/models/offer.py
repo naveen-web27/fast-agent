@@ -4,7 +4,7 @@ from datetime import date, datetime, time, timezone
 
 from sqlalchemy import (CHAR, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, SmallInteger, String, Time,
                         UniqueConstraint, func, text)
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -120,6 +120,8 @@ class Offer(Base):
         Index("offers_live_idx", "status", "ends_at"),
         Index("offers_shop_idx", "shop_id", "ends_at"),
         Index("offers_pack_idx", "pack_id"),
+        CheckConstraint("cardinality(tags) <= 8", name="offers_tags_check"),
+        Index("offers_tags_idx", "tags", postgresql_using="gin"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -133,6 +135,8 @@ class Offer(Base):
     order_url: Mapped[str | None] = mapped_column(String(500))
     video_url: Mapped[str | None] = mapped_column(String(500))
     festival: Mapped[str | None] = mapped_column(String(20))
+    # Owner-picked product types, lowercase (migration 048); the feed's product chips match them exactly.
+    tags: Mapped[list[str]] = mapped_column(ARRAY(String(24)), nullable=False, default=list, server_default=text("'{}'"))
     poster: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     poster_type: Mapped[str] = mapped_column(String(12), nullable=False)
     thumb: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)

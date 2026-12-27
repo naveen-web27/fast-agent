@@ -1001,6 +1001,8 @@ CREATE TABLE offers (
     order_url VARCHAR(500),
     video_url VARCHAR(500),
     festival VARCHAR(20),
+    -- Up to 8 lowercase product-type tags picked by the owner (migration 048), e.g. {biryani,grill}.
+    tags VARCHAR(24)[] NOT NULL DEFAULT '{}',
     poster BYTEA NOT NULL,
     poster_type VARCHAR(12) NOT NULL,
     thumb BYTEA NOT NULL,
@@ -1031,11 +1033,13 @@ CREATE TABLE offers (
     CONSTRAINT offers_daily_hours_check
         CHECK ((open_time IS NULL AND close_time IS NULL) OR (open_time IS NOT NULL AND close_time IS NOT NULL AND close_time > open_time)),
     CONSTRAINT offers_today_status_check
-        CHECK (today_status IS NULL OR today_status IN ('out_of_stock', 'crowded', 'ending_soon', 'starts_at'))
+        CHECK (today_status IS NULL OR today_status IN ('out_of_stock', 'crowded', 'ending_soon', 'starts_at')),
+    CONSTRAINT offers_tags_check CHECK (cardinality(tags) <= 8)
 );
 CREATE INDEX offers_live_idx ON offers(status, ends_at);
 CREATE INDEX offers_shop_idx ON offers(shop_id, ends_at);
 CREATE INDEX offers_pack_idx ON offers(pack_id);
+CREATE INDEX offers_tags_idx ON offers USING GIN (tags);
 
 CREATE TABLE offer_votes (
     offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,

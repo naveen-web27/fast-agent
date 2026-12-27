@@ -22,6 +22,8 @@
       shopsTitle: 'Shops & menu cards', shopsText: 'Phone, directions and menu cards — all in one place.',
       marketplace: 'Marketplace', privacy: 'Privacy',
       tabTrending: '🔥 Trending', tabNew: '✨ New', tabEnding: '⏳ Ending soon', tabLiked: '❤️ Most liked', tabFestival: '🎉 Festival',
+      allTypes: 'All types', productTypes: 'Product types (optional)', productTypesHelp: 'Tap what this offer is for, so customers who filter by it find you first. Up to {n}.',
+      productOwn: 'Other types, comma separated (e.g. mutton biryani, grill)', tooManyTags: 'Choose up to {n} product types.',
       all: 'All', near: 'Near you', setLocation: 'Choose your area — shops near you come first.',
       locTitle: 'Your town / PIN', locHint: 'Offers from shops in your area are shown first.',
       endsToday: 'Ends today', endsHours: 'Ends in {n} h', endsDays: '{n} days left', endsOn: 'Till {d}',
@@ -134,11 +136,34 @@
   const THEME_KEY = 'oor-offers-theme';
   const CATEGORIES = ['food', 'bakery', 'grocery', 'textiles', 'fashion', 'jewellery', 'mobile', 'electronics', 'home', 'beauty', 'health', 'education', 'auto', 'hardware', 'services', 'other'];
   const FESTIVALS = ['pongal', 'tamil_new_year', 'aadi', 'vinayagar', 'ayudha_pooja', 'diwali', 'christmas', 'ramzan', 'new_year', 'other'];
+  // Same keys and order as rules.PRODUCT_TYPES in the backend (feed product chips and the owner's suggested tags).
+  const PRODUCT_TYPES = {
+    food: ['biryani', 'chicken', 'grill', 'shawarma', 'pizza', 'burger', 'parotta', 'meals', 'tiffin', 'seafood', 'juice', 'ice cream'],
+    bakery: ['cake', 'sweets', 'snacks', 'bread', 'cookies', 'coffee'],
+    grocery: ['rice', 'oil', 'dal', 'vegetables', 'fruits', 'dairy', 'masala'],
+    textiles: ['sarees', 'silk', 'cotton', 'churidar', 'dhoti', 'kids wear', 'bedsheets'],
+    fashion: ['footwear', 'shirts', 'jeans', 'kurtis', 'kids wear', 'bags', 'watches'],
+    jewellery: ['gold', 'silver', 'diamond', 'bridal', 'chains', 'earrings', 'bangles'],
+    mobile: ['smartphones', 'iphone', 'accessories', 'repair', 'recharge'],
+    electronics: ['tv', 'ac', 'fridge', 'washing machine', 'laptop', 'appliances'],
+    home: ['furniture', 'kitchenware', 'decor', 'mattress'],
+    beauty: ['haircut', 'facial', 'makeup', 'spa', 'cosmetics', 'mehendi'],
+    health: ['medicines', 'checkup', 'dental', 'eye care', 'gym', 'ayurveda'],
+    education: ['tuition', 'computer course', 'spoken english', 'music', 'dance', 'exams'],
+    auto: ['bike', 'car', 'tyres', 'car wash', 'spares', 'helmets'],
+    hardware: ['paints', 'electricals', 'plumbing', 'tools', 'tiles', 'cement'],
+    services: ['repair', 'cleaning', 'tailoring', 'laundry', 'photography', 'travel', 'printing', 'events'],
+    other: [],
+  };
+  const MAX_TAGS = 8;
+  const UPPER_TAGS = ['tv', 'ac'];
+  const tagLabel = (key) => (UPPER_TAGS.includes(key) ? key.toUpperCase() : key.charAt(0).toUpperCase() + key.slice(1));
+  const cleanTag = (value) => String(value || '').trim().replace(/^#+/, '').replace(/\s+/g, ' ').trim().toLowerCase();
   const TABS = [['trending', 'tabTrending'], ['live', 'tabLive'], ['new', 'tabNew'], ['ending', 'tabEnding'], ['liked', 'tabLiked'], ['festival', 'tabFestival']];
 
   const state = {
     lang: 'en',
-    view: 'offers', tab: 'trending', category: '', q: '', page: 1, total: 0, offers: [], loading: false,
+    view: 'offers', tab: 'trending', category: '', product: '', q: '', page: 1, total: 0, offers: [], loading: false,
     videos: [], videoPage: 1, videoTotal: 0, shops: [], shopPage: 1, shopTotal: 0, shopCategory: '', shopQ: '',
     votes: {}, client: null, session: null, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null, myCards: null, videoLikes: new Set(),
   };
@@ -400,10 +425,23 @@
       ...CATEGORIES.map((key) => `<button type="button" data-cat="${key}" aria-pressed="${current === key}">${CATEGORY_ICONS[key]} ${esc(t(`cat_${key}`))}</button>`)].join('');
     $('#chips').innerHTML = chips(state.category);
     $('#shop-chips').innerHTML = chips(state.shopCategory);
+    renderProductChips();
   }
+  // Second chip row: the chosen category's product types, plus a tag picked from an offer card if it is not listed.
+  function renderProductChips() {
+    const row = $('#product-chips');
+    if (!row) return;
+    const types = [...(PRODUCT_TYPES[state.category] || [])];
+    if (state.product && !types.includes(state.product)) types.unshift(state.product);
+    row.hidden = !types.length;
+    row.innerHTML = types.length ? [`<button type="button" data-product="" aria-pressed="${!state.product}">${esc(t('allTypes'))}</button>`,
+      ...types.map((key) => `<button type="button" data-product="${esc(key)}" aria-pressed="${state.product === key}">${esc(tagLabel(key))}</button>`)].join('') : '';
+  }
+  const plainFeed = () => !state.category && !state.product && !state.q;
   function feedParams(extra = {}) {
     const params = new URLSearchParams({ tab: state.tab, page: String(state.page), page_size: String(PAGE_SIZE), ...extra });
     if (state.category) params.set('category', state.category);
+    if (state.product) params.set('product', state.product);
     if (state.q) params.set('q', state.q);
     if (window.RCLocation) window.RCLocation.apply(params, null);
     return params;
@@ -423,7 +461,7 @@
       if (reset) $('#grid').innerHTML = '';
       const videoCards = await appendCards(data.results, start);
       if (state.session) { await loadVotes(data.results.map((offer) => offer.id)); refreshVoteButtons(); }
-      if (reset && state.tab === 'trending' && !state.category && !state.q) { renderTicker(data.results); loadSpotlight(); renderHeroStats(data.total); }
+      if (reset && state.tab === 'trending' && plainFeed()) { renderTicker(data.results); loadSpotlight(); renderHeroStats(data.total); }
       if (!state.offers.length && !videoCards) renderEmptyFeed();
       state.page += 1;
     } catch (problem) {
@@ -540,7 +578,7 @@
   // Videos from shops that have no poster in the loaded feed show as cards, so a video-only shop is not invisible.
   const VIDEO_CARD_TABS = ['trending', 'new', 'live'];
   function videoOnlyCards(videos) {
-    if (!VIDEO_CARD_TABS.includes(state.tab) || state.category || state.q) return [];
+    if (!VIDEO_CARD_TABS.includes(state.tab) || !plainFeed()) return [];
     if (state.offers.length < state.total) return [];
     const withPoster = new Set(state.offers.map((offer) => offer.shop.slug));
     return videos.filter((video) => !withPoster.has(video.shop.slug));
@@ -625,7 +663,7 @@
     let results = [];
     try { results = (await api(`/offers/spotlight?${params}`)).results; } catch (_) { results = []; }
     // Ignore late answers once the visitor has moved to another tab, filter or search.
-    if (request !== spotlightRequest || state.tab !== 'trending' || state.category || state.q) return;
+    if (request !== spotlightRequest || state.tab !== 'trending' || !plainFeed()) return;
     state.spotlight = results;
     renderSpotlight(results);
   }
@@ -855,6 +893,7 @@
         ${offer.festival ? ` <span class="flag" style="display:inline-block;vertical-align:middle">🎉 ${esc(t(`fest_${offer.festival}`))}</span>` : ''}
         <h2>${esc(offer.title)}</h2>
         ${offer.details ? `<div class="details">${esc(offer.details)}</div>` : ''}
+        ${offer.tags?.length ? `<div class="tag-row">${offer.tags.map((tag) => `<button type="button" class="tag-chip" data-product="${esc(tag)}" data-product-cat="${esc(offer.shop?.category || '')}">#${esc(tagLabel(tag))}</button>`).join('')}</div>` : ''}
         <div class="viewer-state">${stateHtml(offer)}<span class="when">🕛 ${esc(hoursText(offer))}</span></div>
         <div class="when">⏳ ${esc(endsText(offer.ends_at))} · ${esc(fmtDate(offer.ends_at))}</div>
         ${endsWithinDay(offer) ? `<div class="countdown" role="timer">⏱ ${esc(t('endsIn'))} <span data-countdown="${esc(offer.ends_at)}">${esc(countdownText(offer.ends_at))}</span></div>` : ''}
@@ -1602,6 +1641,21 @@
     if (maxDay >= fullRun) return '';
     return ` ${esc(isOffer ? t('endsPlanNoteOffer', { d: fmtDate(maxDay), n: state.config.pack_days }) : t('endsPlanNote', { d: fmtDate(maxDay) }))}`;
   }
+  // Product types: the shop category's suggestions as toggle chips, plus the owner's own words (comma separated).
+  function tagPickerHtml(shop, offer) {
+    const suggestions = PRODUCT_TYPES[shop.category] || [];
+    const current = offer?.tags || [];
+    const own = current.filter((tag) => !suggestions.includes(tag));
+    return `<fieldset class="field tags-field"><legend>${esc(t('productTypes'))}</legend>
+      <small>${esc(t('productTypesHelp', { n: MAX_TAGS }))}</small>
+      ${suggestions.length ? `<div class="chips tag-picks">${suggestions.map((key) => `<button type="button" data-tag-pick="${esc(key)}" aria-pressed="${current.includes(key)}">${esc(tagLabel(key))}</button>`).join('')}</div>` : ''}
+      <input name="tags_own" maxlength="200" autocomplete="off" aria-label="${esc(t('productOwn'))}" placeholder="${esc(t('productOwn'))}" value="${esc(own.join(', '))}"></fieldset>`;
+  }
+  function formTags(form) {
+    const picked = $$('[data-tag-pick][aria-pressed="true"]', form).map((button) => button.dataset.tagPick);
+    const own = (form.tags_own?.value || '').split(/[,\n]/).map(cleanTag).filter((tag) => tag.length >= 2);
+    return [...new Set([...picked, ...own])];
+  }
   function offerForm(shop, offer) {
     const config = state.config;
     // Without a plan yet, the new pack (bought at publish) allows up to max_days from today.
@@ -1618,6 +1672,7 @@
       ${text('title', 'offerTitle', offer?.title, 'required maxlength="80"')}
       ${text('discount_label', 'discountLabel', offer?.discount_label, 'maxlength="24"')}
       <div class="field"><label for="offer-details">${esc(t('details'))}</label><textarea id="offer-details" name="details" maxlength="400">${esc(offer?.details || '')}</textarea></div>
+      ${tagPickerHtml(shop, offer)}
       <div class="row2">${text('coupon_code', 'couponCode', offer?.coupon_code, 'maxlength="24" autocapitalize="characters" style="text-transform:uppercase"')}
         ${text('order_url', 'orderUrl', offer?.order_url && offer.order_url !== shop.order_url ? offer.order_url : '', 'type="url" maxlength="500" placeholder="https://…"')}</div>
       ${text('video_url', 'videoUrl', offer?.video_url, 'type="url" maxlength="500" placeholder="https://youtube.com/shorts/…"')}
@@ -1703,10 +1758,12 @@
         title: form.title.value.trim(), discount_label: form.discount_label.value.trim(), details: form.details.value.trim(),
         coupon_code: form.coupon_code.value.trim() || null, order_url: form.order_url.value.trim() || null,
         video_url: form.video_url.value.trim() || null, festival: form.festival.value || null, ends_on: form.ends_on.value || null,
+        tags: formTags(form),
         open_time: form.hours_mode.value === 'set' ? form.open_time.value || null : null,
         close_time: form.hours_mode.value === 'set' ? form.close_time.value || null : null,
         ...(offer ? {} : images),
       };
+      if (body.tags.length > MAX_TAGS) { fail(t('tooManyTags', { n: MAX_TAGS })); return; }
       const submit = $('button[type=submit]', form);
       if (!offer) {
         // New offer: publish now if a paid slot is free, otherwise show the preview and ask for payment.
@@ -2631,7 +2688,7 @@
     const count = 1 + (draft.extras?.length || 0);
     return {
       id: 'preview', slug: 'preview', title: body.title, details: body.details, discount_label: body.discount_label, coupon_code: body.coupon_code,
-      order_url: body.order_url, video_url: body.video_url, festival: body.festival, poster_url: '', thumb_url: '',
+      order_url: body.order_url, video_url: body.video_url, festival: body.festival, tags: body.tags || [], poster_url: '', thumb_url: '',
       images: Array.from({ length: count }, (_, index) => ({ id: index ? `extra${index}` : 'cover', url: '', thumb_url: '' })),
       starts_at: new Date().toISOString(), ends_at: endsAt.toISOString(), created_at: new Date().toISOString(), boosted: false, like_count: 0,
       open_time: body.open_time, close_time: body.close_time, live_state: 'live', live_time: null,
@@ -3489,11 +3546,19 @@
     else if (data.tab) {
       state.tab = data.tab;
       renderFilters();
-      $('#spotlight').hidden = data.tab !== 'trending' || !!state.category || !!state.q;
+      $('#spotlight').hidden = data.tab !== 'trending' || !plainFeed();
       loadOffers(true);
     } else if ('cat' in data) {
       if (target.closest('#shop-chips')) { state.shopCategory = data.cat; renderFilters(); loadShops(true); }
-      else { state.category = data.cat; renderFilters(); $('#spotlight').hidden = true; loadOffers(true); }
+      else { state.category = data.cat; state.product = ''; renderFilters(); $('#spotlight').hidden = true; loadOffers(true); }
+    } else if ('product' in data) {
+      // From the product chip row, or a tag in the offer viewer (which also picks that shop's category).
+      state.product = data.product;
+      if (data.productCat) { state.category = data.productCat; closeViewer(); if (state.view !== 'offers') showView('offers'); }
+      renderFilters();
+      $('#spotlight').hidden = !plainFeed() || state.tab !== 'trending';
+      loadOffers(true);
+      if (data.productCat) $('#chips')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else if ('newShop' in data) shopForm(null);
     else if (data.editShop) shopForm(ownerShop(data.editShop));
     else if (data.newOffer) { state.payNext = 'payNext' in data; offerForm(ownerShop(data.newOffer)); }
@@ -3533,6 +3598,7 @@
       form.open_time.value = '12:00'; form.close_time.value = '22:00';
       form.querySelector('.hours-inputs').hidden = false;
     }
+    else if (data.tagPick) target.setAttribute('aria-pressed', String(target.getAttribute('aria-pressed') !== 'true'));
     else if (data.relaunch) ownerAction(() => api(`/offers/owner/offers/${data.relaunch}/relaunch`, { method: 'POST', auth: true, body: {} }));
     else if (data.delOffer) { if (confirm(t('confirmDelete'))) ownerAction(() => api(`/offers/owner/offers/${data.delOffer}`, { method: 'DELETE', auth: true })); }
     else if (data.delMenu) ownerAction(() => api(`/offers/owner/menu/${data.delMenu}`, { method: 'DELETE', auth: true }));

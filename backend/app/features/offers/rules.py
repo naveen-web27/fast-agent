@@ -23,6 +23,51 @@ CATEGORIES = (
 FESTIVALS = (
     "pongal", "tamil_new_year", "aadi", "vinayagar", "ayudha_pooja", "diwali", "christmas", "ramzan", "new_year", "other",
 )
+# Product types per shop category (migration 048): suggested tags in the owner's offer form and the feed's second chip
+# row. Each type also matches offers that only mention one of its words (older offers have no tags). The frontend keeps
+# the same keys and order in PRODUCT_TYPES (frontend/assets/offers.js).
+PRODUCT_TYPES: dict[str, dict[str, tuple[str, ...]]] = {
+    "food": {"biryani": ("biryani", "briyani", "biriyani"), "chicken": ("chicken",), "grill": ("grill", "bbq", "barbecue", "tandoori"),
+             "shawarma": ("shawarma",), "pizza": ("pizza",), "burger": ("burger",), "parotta": ("parotta", "porotta", "barotta"),
+             "meals": ("meals", "thali", "lunch"), "tiffin": ("tiffin", "dosa", "idli", "idly"), "seafood": ("seafood", "fish", "prawn"),
+             "juice": ("juice", "shake", "mojito"), "ice cream": ("ice cream", "icecream", "falooda")},
+    "bakery": {"cake": ("cake",), "sweets": ("sweet", "mithai", "laddu"), "snacks": ("snack", "puff", "samosa", "chips"),
+               "bread": ("bread", "bun"), "cookies": ("cookie", "biscuit"), "coffee": ("coffee",)},
+    "grocery": {"rice": ("rice",), "oil": ("oil", "oils"), "dal": ("dal", "pulses", "paruppu"), "vegetables": ("vegetable", "veggies"),
+                "fruits": ("fruit",), "dairy": ("milk", "curd", "ghee", "paneer", "butter"), "masala": ("masala", "spice")},
+    "textiles": {"sarees": ("saree", "sari"), "silk": ("silk",), "cotton": ("cotton",), "churidar": ("churidar", "salwar", "dress material"),
+                 "dhoti": ("dhoti", "veshti", "vesti"), "kids wear": ("kids", "baby"), "bedsheets": ("bedsheet", "bed sheet", "towel")},
+    "fashion": {"footwear": ("footwear", "shoe", "sandal", "chappal", "slipper"), "shirts": ("shirt", "tshirt"),
+                "jeans": ("jeans", "denim", "trouser"), "kurtis": ("kurti", "kurta"), "kids wear": ("kids", "baby"),
+                "bags": ("bag", "handbag", "wallet"), "watches": ("watches", "wristwatch")},
+    "jewellery": {"gold": ("gold",), "silver": ("silver",), "diamond": ("diamond",), "bridal": ("bridal", "wedding"),
+                  "chains": ("chain", "necklace"), "earrings": ("earring", "jhumka", "stud"), "bangles": ("bangle", "bracelet")},
+    "mobile": {"smartphones": ("smartphone", "phone", "mobile"), "iphone": ("iphone",), "accessories": ("accessor", "charger", "earphone", "earbud", "tempered"),
+               "repair": ("repair", "screen replacement"), "recharge": ("recharge", "sim")},
+    "electronics": {"tv": ("tv", "television"), "ac": ("ac", "air conditioner"), "fridge": ("fridge", "refrigerator"),
+                    "washing machine": ("washing machine", "washer"), "laptop": ("laptop", "computer"),
+                    "appliances": ("appliance", "mixer", "grinder", "oven", "induction")},
+    "home": {"furniture": ("furniture", "sofa", "cot", "dining table"), "kitchenware": ("kitchen", "cookware", "vessel", "cooker", "utensil"),
+             "decor": ("decor", "curtain", "lamp"), "mattress": ("mattress", "pillow")},
+    "beauty": {"haircut": ("haircut", "hair cut", "hair"), "facial": ("facial", "cleanup"), "makeup": ("makeup", "bridal"),
+               "spa": ("spa", "massage"), "cosmetics": ("cosmetic", "lipstick", "perfume"), "mehendi": ("mehendi", "mehndi", "henna")},
+    "health": {"medicines": ("medicine", "pharmacy"), "checkup": ("checkup", "check-up", "health check", "scan", "lab"),
+               "dental": ("dental", "teeth", "tooth"), "eye care": ("eye", "spectacle", "glasses", "lens"),
+               "gym": ("gym", "fitness", "yoga"), "ayurveda": ("ayurved", "siddha", "herbal")},
+    "education": {"tuition": ("tuition", "coaching"), "computer course": ("computer", "coding", "programming", "tally"),
+                  "spoken english": ("spoken english",), "music": ("music", "keyboard", "guitar", "veena"),
+                  "dance": ("dance", "bharatanatyam"), "exams": ("neet", "jee", "tnpsc", "upsc", "exam")},
+    "auto": {"bike": ("bike", "two wheeler", "scooter", "motorcycle"), "car": ("car", "cars"), "tyres": ("tyre", "tire"),
+             "car wash": ("wash", "detailing", "polish"), "spares": ("spare", "parts"), "helmets": ("helmet",)},
+    "hardware": {"paints": ("paint",), "electricals": ("electrical", "wire", "switch", "fan", "bulb"),
+                 "plumbing": ("plumbing", "pipe", "sanitary"), "tools": ("tool", "drill"), "tiles": ("tile", "granite", "marble"),
+                 "cement": ("cement", "steel")},
+    "services": {"repair": ("repair",), "cleaning": ("cleaning", "pest control"), "tailoring": ("tailor", "stitching", "alteration"),
+                 "laundry": ("laundry", "dry clean", "ironing"), "photography": ("photo", "studio"), "travel": ("travel", "tour", "taxi", "cab"),
+                 "printing": ("print", "xerox", "flex"), "events": ("event", "catering", "decoration")},
+    "other": {},
+}
+MAX_OFFER_TAGS = 8
 REPORT_REASONS = ("adult", "abusive", "fake", "wrong_info", "other")
 EVENT_KINDS = ("view", "share", "click")
 SHOP_EVENT_KINDS = ("view", "call", "whatsapp", "maps", "share", "order")
@@ -235,6 +280,51 @@ def coupon(value: str | None) -> str | None:
     if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{1,23}", value):
         raise RuleError("Coupon codes use letters, numbers, - or _ (2 to 24 characters).")
     return value
+
+
+def _tag_char(char: str) -> bool:
+    return char.isalnum() or unicodedata.category(char).startswith("M")
+
+
+def tag(value: str | None) -> str | None:
+    """A product-type tag in its stored form ('  #Mutton  Biryani ' -> 'mutton biryani'), or None if it is not valid.
+    Letters (any script, with their vowel signs), digits, spaces, & ' -; starts and ends with a letter or digit."""
+    value = re.sub(r"\s+", " ", (value or "").strip().lstrip("#").strip()).lower()
+    if not 2 <= len(value) <= 24 or not value[0].isalnum() or not _tag_char(value[-1]):
+        return None
+    return value if all(_tag_char(char) or char in " &'-" for char in value) else None
+
+
+def offer_tags(values: list[str] | None) -> list[str] | None:
+    """The owner's product-type tags, cleaned and de-duplicated in order (at most MAX_OFFER_TAGS). None = keep as is."""
+    if values is None:
+        return None
+    cleaned: list[str] = []
+    for raw in values:
+        if not (raw or "").strip():
+            continue
+        value = tag(raw)
+        if value is None:
+            raise RuleError("Product types use letters, numbers, spaces, - or & (2 to 24 characters each).")
+        if value not in cleaned:
+            cleaned.append(value)
+    if len(cleaned) > MAX_OFFER_TAGS:
+        raise RuleError(f"Add up to {MAX_OFFER_TAGS} product types.")
+    return cleaned
+
+
+def product_words(product: str) -> tuple[str, ...]:
+    """Words that also count as this product type in offer text: the listed type's keywords, else the tag itself."""
+    for types in PRODUCT_TYPES.values():
+        if product in types:
+            return types[product]
+    return ()
+
+
+def word_regex(word: str) -> str:
+    """PostgreSQL regex (case-insensitive with ~*) matching `word` at the start of a word; words of 3 letters or fewer must
+    match whole, so 'ac' does not match 'accessories'."""
+    return r"\m" + re.escape(word) + (r"\M" if len(word) <= 3 else "")
 
 
 def image_bytes(data: str, limit: int, label: str = "poster") -> tuple[bytes, str]:

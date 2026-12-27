@@ -28,7 +28,7 @@ flowchart LR
 
 | Page | Who | What |
 |---|---|---|
-| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips and search. Nearest PIN code first using the shared location chip. Big banner: paid PIN-code banners (Sponsored) then a fair daily rotation. An offer-video strip appears after every 8 posters. **Offer videos**: shop owners' videos, nearest first. English only. White with midnight navy and gold highlights by default; the 🌙 button switches to a dark gold/pink Night theme (remembered per device). Phones get a bottom tab bar; offers ending within 24 hours show an "Ends today" badge and a live countdown; swipe between offers in the viewer. |
+| `/pages/offers.html` | Everyone | **Offers**: spotlight carousel, scrolling ticker, tabs (Trending, New, Ending soon, Most liked, Festival), category chips with a second row of product-type chips (e.g. Biryani, Grill) once a category is picked, and search. Nearest PIN code first using the shared location chip. Big banner: paid PIN-code banners (Sponsored) then a fair daily rotation. An offer-video strip appears after every 8 posters. **Offer videos**: shop owners' videos, nearest first. English only. White with midnight navy and gold highlights by default; the 🌙 button switches to a dark gold/pink Night theme (remembered per device). Phones get a bottom tab bar; offers ending within 24 hours show an "Ends today" badge and a live countdown; swipe between offers in the viewer. |
 | `/pages/offers.html?o=<code>` / `/o/<code>` | Everyone | Offer viewer. `/o/<code>` is the share link: it carries WhatsApp/Facebook preview tags (poster thumbnail) and forwards to the page. |
 | `/pages/offers.html?view=shops` | Everyone | **Shops & menus** directory. Shops with a running plan come first, then nearest. Shops whose plan has expired stay listed (menu still visible) but move to the end. |
 | `/pages/offers.html?shop=<code>` / `/s/<code>` | Everyone | Shop page: Call, WhatsApp (pre-filled message), Google Maps, Order online, Share. Tabs: Offers, Menu card, Videos (from a linked RightConnect profile). |
@@ -162,12 +162,31 @@ flowchart LR
     `PUT|GET /offers/owner/shops/{id}/loyalty?q=`, `POST /offers/owner/loyalty/cards/{id}/earn|claim`,
     `DELETE /offers/owner/loyalty/entries/{id}`, `DELETE /offers/owner/loyalty/cards/{id}`.
 
+## Product types (migration 048)
+
+Tester feedback asked for filtering finer than the 16 shop categories, so offers now have product types.
+
+- **Owner tags:** the offer form shows **Product types (optional)**: chips suggested for the shop's category
+  (e.g. Restaurant → Biryani, Chicken, Grill, Shawarma…) plus a box for the owner's own words, comma separated
+  (`mutton biryani, kothu parotta`). Up to 8 per offer, stored lowercase in `offers.tags`; letters in any script,
+  digits, spaces, `&`, `'` and `-`, 2–24 characters each; the abuse-word filter checks them. Editing from an older
+  app that does not send `tags` keeps the current tags.
+- **Feed filter:** picking a category shows a second chip row with its product types (`GET /offers?product=biryani`).
+  It matches offers tagged with that type **and** offers whose title, details, discount or tags mention one of the
+  type's words (e.g. biryani/briyani/biriyani; words of 3 letters or fewer must match whole, so `ac` does not match
+  "accessories"). So older untagged offers still show, but tagged ones are listed first (after nearest PIN code).
+  Filtering runs in the database, so every page loaded while scrolling is filtered and the total is correct.
+- **Tags in the viewer:** an offer's tags show as `#Biryani` chips; tapping one filters the feed by it (and that
+  shop's category), including the owner's own tags that are not in the suggested list.
+- The free-text search also matches tags. The list lives in `rules.PRODUCT_TYPES` (type → its words) and the same keys in
+  `PRODUCT_TYPES` in `frontend/assets/offers.js`; `test_offers.py` fails if they differ.
+
 ## API (`/api/v1/offers`)
 
 | Method & path | Auth | Purpose |
 |---|---|---|
-| `GET /config` | – | Prices, limits, categories, festivals |
-| `GET ?tab=&near=&near_city=&category=&q=&shop=&page=` | – | Live offers feed |
+| `GET /config` | – | Prices, limits, categories, festivals, product types per category |
+| `GET ?tab=&near=&near_city=&category=&product=&q=&shop=&page=` | – | Live offers feed (`product`: a product type or owner tag, e.g. `biryani`) |
 | `GET /o/{code}` · `GET /posters/{id}?size=full\|thumb` | – | Offer detail · poster image (cached 1 day) |
 | `GET /shops` · `GET /shops/{code}` · `GET /menu/{id}` | – | Directory · shop page · menu file |
 | `POST /events` · `POST /shops/{code}/events` | – | View/share/click and view/call/whatsapp/maps/share counters |

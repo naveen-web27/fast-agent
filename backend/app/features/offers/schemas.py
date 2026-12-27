@@ -82,6 +82,8 @@ class OfferText(Strict):
     order_url: str | None = Field(default=None, max_length=500)
     video_url: str | None = Field(default=None, max_length=500)
     festival: Festival | None = None
+    # Product types (migration 048). None (field left out) keeps the offer's current tags when editing.
+    tags: list[str] | None = Field(default=None, max_length=20)
     ends_on: date | None = None
     # India time; both empty = live all day.
     open_time: time | None = None
@@ -96,6 +98,11 @@ class OfferText(Strict):
     @classmethod
     def valid_coupon(cls, value: str | None) -> str | None:
         return rules.coupon(value)
+
+    @field_validator("tags")
+    @classmethod
+    def valid_tags(cls, value: list[str] | None) -> list[str] | None:
+        return rules.offer_tags(value)
 
     @field_validator("order_url")
     @classmethod
@@ -365,6 +372,7 @@ class OfferCard(BaseModel):
     order_url: str | None
     video_url: str | None
     festival: str | None
+    tags: list[str]
     poster_url: str
     thumb_url: str
     starts_at: datetime
@@ -670,6 +678,8 @@ class Pricing(BaseModel):
     max_days: int
     categories: list[str]
     festivals: list[str]
+    # Category -> its product types, in chip order.
+    product_types: dict[str, list[str]]
     max_poster_kb: int
     max_menu_image_kb: int
     max_menu_images: int

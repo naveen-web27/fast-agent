@@ -366,6 +366,51 @@ class OffersDomainTests(unittest.TestCase):
         self.assertIsNone(rules.offers_host("rightoffers.in", set()))
 
 
+class ProductTypeTests(unittest.TestCase):
+    def test_tags_are_cleaned_deduplicated_and_limited(self):
+        self.assertEqual(rules.offer_tags([" #Biryani ", "Mutton   Biryani", "biryani", "", "Grill & BBQ"]),
+                         ["biryani", "mutton biryani", "grill & bbq"])
+        self.assertEqual(rules.offer_tags(["பிரியாணி"]), ["பிரியாணி"])
+        self.assertIsNone(rules.offer_tags(None))
+        self.assertEqual(rules.offer_tags([]), [])
+        for bad in [["a"], ["<script>"], ["x" * 25], ["_hidden"], ["50%"]]:
+            with self.subTest(bad=bad), self.assertRaises(rules.RuleError):
+                rules.offer_tags(bad)
+        with self.assertRaises(rules.RuleError):
+            rules.offer_tags([f"type {n}" for n in range(rules.MAX_OFFER_TAGS + 1)])
+
+    def test_feed_product_param_is_normalised_or_ignored(self):
+        self.assertEqual(rules.tag("  Ice   Cream "), "ice cream")
+        self.assertIsNone(rules.tag("%"))
+        self.assertIsNone(rules.tag(""))
+
+    def test_listed_types_have_words_and_short_words_match_whole(self):
+        self.assertEqual(set(rules.PRODUCT_TYPES), set(rules.CATEGORIES))
+        for category, types in rules.PRODUCT_TYPES.items():
+            for key, words in types.items():
+                with self.subTest(category=category, key=key):
+                    self.assertEqual(rules.tag(key), key)
+                    self.assertTrue(words)
+                    for word in words:
+                        self.assertRegex(word, r"^[a-z][a-z -]*[a-z]$")
+        self.assertIn("briyani", rules.product_words("biryani"))
+        self.assertEqual(rules.product_words("mutton biryani"), ())
+        self.assertEqual(rules.word_regex("ac"), r"\mac\M")
+        self.assertEqual(rules.word_regex("shirt"), r"\mshirt")
+        self.assertEqual(rules.word_regex("ice cream"), r"\mice\ cream")
+        # Same word boundaries in Python terms: the prefix rule keeps plurals, the whole-word rule blocks look-alikes.
+        python = lambda word: re.compile(rules.word_regex(word).replace(r"\m", r"\b").replace(r"\M", r"\b"), re.I)  # noqa: E731
+        self.assertTrue(python("shirt").search("T-Shirts 50% off"))
+        self.assertFalse(python("ac").search("Mobile accessories sale"))
+        self.assertTrue(python("ac").search("1.5 ton AC offer"))
+
+    def test_frontend_lists_the_same_product_types(self):
+        script = (ROOT.parent / "frontend/assets/offers.js").read_text()
+        block = script.split("const PRODUCT_TYPES = {", 1)[1].split("\n  };", 1)[0]
+        frontend = {name: re.findall(r"'([^']+)'", items) for name, items in re.findall(r"(\w+): \[([^\]]*)\]", block)}
+        self.assertEqual(frontend, {category: list(types) for category, types in rules.PRODUCT_TYPES.items()})
+
+
 class WiringTests(unittest.TestCase):
     def test_offer_endpoints_are_rate_limited(self):
         sys.path.insert(0, str(ROOT))
@@ -411,6 +456,7 @@ class WiringTests(unittest.TestCase):
         admin_tables += (ROOT.parent / "db/migrations/044_offer_lucky_draw.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/045_offer_review_draw_contacts.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/047_offer_orders_loyalty.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/048_offer_tags.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)

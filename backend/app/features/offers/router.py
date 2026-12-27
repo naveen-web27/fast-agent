@@ -106,10 +106,12 @@ async def feed(
     category: Category | None = None,
     q: str | None = Query(default=None, max_length=80),
     shop: Annotated[str | None, Query(min_length=6, max_length=16, pattern=r"^[a-z0-9]+$")] = None,
+    product: str | None = Query(default=None, max_length=30),
     session: AsyncSession = Depends(get_db),
 ) -> OfferPage:
-    """Live offers, nearest first. Tabs: trending (recent likes), new, ending (≤3 days left), liked, festival."""
-    return await service.list_offers(session, tab, page, page_size, near, near_city, category, q, shop)
+    """Live offers, nearest first. Tabs: trending (recent likes), new, ending (≤3 days left), liked, festival.
+    `product` narrows to a product type (e.g. biryani): tagged offers first, then offers that mention it."""
+    return await service.list_offers(session, tab, page, page_size, near, near_city, category, q, shop, product)
 
 
 @router.get("/o/{slug}", response_model=OfferDetail)
