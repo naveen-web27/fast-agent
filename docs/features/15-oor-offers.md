@@ -200,8 +200,32 @@ draws. It is free and needs no QR plan.
 - **Data:** `offers.redeem_limit|redeem_mode|redeem_count` and `offer_redemptions` (mobile, optional email, who added
   it). Entries are deleted with the offer (ended offers after 7 days) and cleared when an ended offer is posted again
   with **Run again**, which starts a new round.
-- Endpoints: `GET|POST /offers/owner/offers/{id}/redemptions` (`?q=` last digits), `DELETE /offers/owner/redemptions/{id}`.
+- Endpoints: `GET|POST /offers/owner/offers/{id}/redemptions` (`{mobile, email}` or `{code}`; `?q=` last digits), `DELETE /offers/owner/redemptions/{id}`, customer `POST /offers/{id}/redeem-code` (see WhatsApp-verified mobiles below).
   `POST` is limited to 300 per hour per owner (`offer-redeem`).
+
+## WhatsApp-verified mobiles (migration 050)
+
+Many people cannot use Gmail, and typed mobiles let people cheat (someone else's number on a loyalty card, many draw
+entries, fake free-offer shops). With **Continue with WhatsApp** ([sign-in](01-auth-onboarding.md)) every account can
+have a WhatsApp-verified mobile; Google users verify theirs once with **Verify your WhatsApp number**. All of this is
+on only while WhatsApp sign-in is set up (`Settings.whatsapp_signin`); before that the old typed-mobile behaviour stays.
+
+- **One rule, one status:** endpoints that need a verified number answer **428** ("Verify your WhatsApp number…").
+  `api()` in offers.js then opens the WhatsApp dialog (sign-in when signed out, number check for Google users) and
+  retries the request once.
+- **Loyalty card:** the card uses the account's verified number; the form no longer asks for a mobile.
+- **Lucky draw:** an entry (rating + review + bill number on the table QR) uses the signed-in customer's verified
+  number. Reviews without a draw entry still need no login.
+- **First N customers – claim codes:** the customer taps **🎯 Get my code** (`POST /offers/{id}/redeem-code`) and gets a
+  6-digit code tied to their verified number (the same code every time; one per account and per number per offer).
+  In WhatsApp mode **📲 Book my spot** sends the code to the shop. The owner types the code in **🎯 Customers** to
+  confirm it (+1); rows confirmed by code show "✅ code". Unused codes do not count. Owners can still add a customer
+  by mobile for people without a phone.
+- **✅ Verified shop:** `offer_shops.phone_verified_at` is set while the shop's phone or WhatsApp is its owner's
+  verified number (checked when the owner saves the shop or opens the Owners tab), and cleared when those numbers
+  change. The badge shows on shop cards, the shop page and the offer viewer. Owners see "✅ Verify my WhatsApp" until
+  then. **Free offers need a verified shop** (they are counted by shop phone); paid offers do not. Admins acting for
+  an owner are not checked. Admin (document) verification is in the [backlog](10-backlog.md).
 
 ## API (`/api/v1/offers`)
 

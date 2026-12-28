@@ -475,6 +475,7 @@ class WiringTests(unittest.TestCase):
         self.assertIn("offer-upload", names("POST", "/offers/owner/offers/7c1f/banners"))
         self.assertIn("offer-upload", names("POST", "/offers/owner/offers/7c1f/images"))
         self.assertIn("offer-redeem", names("POST", "/offers/owner/offers/7c1f/redemptions"))
+        self.assertIn("offer-code", names("POST", "/offers/7c1f/redeem-code"))
         self.assertEqual(names("GET", "/offers"), {"api"})
 
     def test_migration_schema_and_models_list_the_same_tables_and_columns(self):
@@ -497,6 +498,7 @@ class WiringTests(unittest.TestCase):
         admin_tables += (ROOT.parent / "db/migrations/047_offer_orders_loyalty.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/048_offer_tags.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/049_offer_redemptions.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/050_whatsapp_verified.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)

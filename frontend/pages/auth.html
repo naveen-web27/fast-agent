@@ -26,7 +26,7 @@
     .field-hint.error { color:#b4233f; font-weight:700; }
     .review-sign-in { display:grid; gap:12px; margin-top:18px; }
     .review-sign-in[hidden] { display:none; }
-    #google-button[hidden] { display:none; }
+    #google-button[hidden], #whatsapp-button[hidden] { display:none; }
     .review-sign-in label { display:grid; gap:6px; color:#33425e; font-size:12px; font-weight:800; }
     .review-sign-in input { width:100%; min-height:46px; padding:0 12px; color:var(--ink); border:1px solid var(--line); border-radius:8px; background:#fff; }
     .review-sign-in input:focus { border-color:var(--teal); outline:3px solid rgba(8,138,130,.12); }
@@ -101,7 +101,7 @@
         <div class="role-line"><button class="role worker" data-role="worker"><span class="role-icon">⚒</span><span><strong>I'm a worker</strong><small>Service partner · Free</small></span><span class="arrow">›</span></button><button type="button" class="info" aria-expanded="false" aria-controls="info-worker" aria-label="About worker accounts">i</button></div>
         <p class="info-text" id="info-worker" hidden>For cooks, drivers, sales staff, helpers, electricians and more. Show your skills, switch on your green light when you're free, and get hired by shops, hotels and homes near you. Employers you work for can verify your skills.</p>
       </div></section>
-      <section class="step" id="auth-step"><span class="eyebrow" style="color:#088a82" id="role-label">Customer account</span><h2>Sign in</h2><p id="sign-in-copy">One tap with Google.</p><div class="sign-in"><button class="oauth" id="google-button"><i class="google-g"></i> Continue with Google</button></div><form class="review-sign-in" id="review-sign-in" hidden><label for="review-email">Review account email<input id="review-email" name="email" type="email" autocomplete="username" required></label><label for="review-password">Password<input id="review-password" name="password" type="password" autocomplete="current-password" required></label><button class="continue" id="review-submit" type="submit">Sign in for app review</button></form><p class="terms" style="margin:16px 0 0">By continuing you accept our <a href="#terms">Terms</a> &amp; <a href="privacy.html">Privacy Policy</a>.</p></section>
+      <section class="step" id="auth-step"><span class="eyebrow" style="color:#088a82" id="role-label">Customer account</span><h2>Sign in</h2><p id="sign-in-copy">One tap with Google.</p><div class="sign-in"><button class="oauth" id="google-button"><i class="google-g"></i> Continue with Google</button><button class="oauth whatsapp" id="whatsapp-button" type="button" hidden>Continue with WhatsApp</button></div><form class="review-sign-in" id="review-sign-in" hidden><label for="review-email">Review account email<input id="review-email" name="email" type="email" autocomplete="username" required></label><label for="review-password">Password<input id="review-password" name="password" type="password" autocomplete="current-password" required></label><button class="continue" id="review-submit" type="submit">Sign in for app review</button></form><p class="terms" style="margin:16px 0 0">By continuing you accept our <a href="#terms">Terms</a> &amp; <a href="privacy.html">Privacy Policy</a>.</p></section>
       <section class="step" id="details-step"><div class="progress" id="wizard-progress" aria-hidden="true"></div><span class="eyebrow" style="color:#088a82" id="details-label">Step 1</span>
         <form class="form" id="details-form" novalidate>
           <div class="q" data-for="customer expert company worker"><div class="q-head"><label for="name">Your name</label></div><input id="name" placeholder="Full name" autocomplete="name" minlength="2" maxlength="120" required></div>
@@ -129,6 +129,7 @@
   <script src="../assets/mobile-install.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="../assets/location.js"></script>
+  <script src="../assets/wa-signin.js"></script>
   <script>
     const steps = document.querySelectorAll('.step');
     const back = document.querySelector('#back');
@@ -440,6 +441,13 @@
       document.querySelectorAll('[data-work-mode]').forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.workMode === input.value)));
     }));
 
+    // WhatsApp-only logins have no email: they get a non-deliverable address from their verified number (unique per
+    // number). Typed emails are not asked for because they are not verified and could block the real owner later.
+    function accountEmail() {
+      if (authSession.user.email) return authSession.user.email;
+      const mobile = window.RCWhatsApp ? window.RCWhatsApp.verifiedMobile(authSession) : '';
+      return mobile ? `wa91${mobile}@phone.rightconnect.app` : null;
+    }
     detailsForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!(await currentQuestionValid())) return;
@@ -450,7 +458,7 @@
       const website = document.querySelector('#website').value.trim();
       const payload = {
         full_name: document.querySelector('#name').value,
-        email: authSession.user.email,
+        email: accountEmail(),
         phone,
         role: role === 'company' ? 'company_admin' : role,
         city: (role === 'worker' ? document.querySelector('#worker-city').value.trim() : document.querySelector('#city').value) || pickedPlace()?.district || null,
@@ -530,6 +538,44 @@
         }
       }
     };
+    // A session exists (Google, WhatsApp or restored): go to the app, or finish the profile if this login is new.
+    // Returns true when leaving the page.
+    async function openSignedIn() {
+      const meResponse = await fetch(`${apiBase}/auth/me`, { headers: { Authorization: `Bearer ${authSession.access_token}` } });
+      if (meResponse.status === 403) {
+        const body = await meResponse.json().catch(() => ({}));
+        await authClient.auth.signOut();
+        authSession = null;
+        showToast(body.detail || 'Your account has been suspended.', 'error');
+        return false;
+      }
+      if (meResponse.ok) {
+        const me = await meResponse.json();
+        sessionStorage.setItem('rightconnect-user', JSON.stringify(me));
+        const destination = authReturnUrl() || (me.role === 'worker' ? 'workers.html' : 'marketplace.html');
+        sessionStorage.removeItem('rightconnect-auth-return');
+        setLoading('Opening RightConnect…');
+        window.location.href = destination;
+        return true;
+      }
+      // New login: a WhatsApp-verified number fills the mobile question.
+      const verified = window.RCWhatsApp ? window.RCWhatsApp.verifiedMobile(authSession) : '';
+      if (verified && !document.querySelector('#phone-number').value) {
+        document.querySelector('#phone-code').value = '+91';
+        document.querySelector('#phone-number').value = verified;
+      }
+      show('details-step');
+      return false;
+    }
+    document.querySelector('#whatsapp-button').addEventListener('click', async () => {
+      if (!authClient || !window.RCWhatsApp) return;
+      const session = await window.RCWhatsApp.signIn(authClient);
+      if (!session) return;
+      authSession = session;
+      setLoading('Signing you in…');
+      try { if (!(await openSignedIn())) setLoading(null); }
+      catch (_) { setLoading(null); showToast('Sign-in failed. Please check your internet and try again.', 'error'); }
+    });
     (async () => {
       const savedRole = sessionStorage.getItem('rightconnect-role');
       if (savedRole && roleNames[savedRole]) role = savedRole;
@@ -556,27 +602,12 @@
           authClient = window.supabase.createClient(config.supabase_url, config.supabase_publishable_key);
           const { data } = await authClient.auth.getSession();
           authSession = data.session;
-          if (authSession) {
-            const meResponse = await fetch(`${apiBase}/auth/me`, { headers: { Authorization: `Bearer ${authSession.access_token}` } });
-            if (meResponse.status === 403) {
-              const body = await meResponse.json().catch(() => ({}));
-              await authClient.auth.signOut();
-              authSession = null;
-              showToast(body.detail || 'Your account has been suspended.', 'error');
-              return;
-            }
-            if (meResponse.ok) {
-              const me = await meResponse.json();
-              sessionStorage.setItem('rightconnect-user', JSON.stringify(me));
-              const destination = authReturnUrl() || (me.role === 'worker' ? 'workers.html' : 'marketplace.html');
-              sessionStorage.removeItem('rightconnect-auth-return');
-              leaving = true;
-              setLoading('Opening RightConnect…');
-              window.location.href = destination;
-              return;
-            }
-            show('details-step');
+          if (config.whatsapp_signin && window.RCWhatsApp && !reviewerMode) {
+            const waButton = document.querySelector('#whatsapp-button');
+            waButton.innerHTML = `${window.RCWhatsApp.icon} Continue with WhatsApp`;
+            waButton.hidden = false;
           }
+          if (authSession) leaving = await openSignedIn();
         }
       } catch (_) {
         if (returningFromGoogle) showToast('Sign-in failed. Please check your internet and try again.', 'error');

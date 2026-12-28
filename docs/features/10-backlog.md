@@ -35,6 +35,11 @@ Status: ❌ Not started. These are referenced in [PRODUCT.md](../../PRODUCT.md) 
 
 - Referenced in expert onboarding intent (PRODUCT.md) but no `availability` table/model/endpoints — needed before appointments can be auto-suggested.
 
-## WhatsApp OTP Provider
+## WhatsApp sign-in follow-ups
 
-- Tracked in [01-auth-onboarding.md](01-auth-onboarding.md) — no provider selected/integrated yet, UI is a stub.
+- WhatsApp sign-in is built (Supabase Send SMS hook → WhatsApp Cloud API, see [01-auth-onboarding.md](01-auth-onboarding.md)).
+- **Admin verification of shops** (next step after the ✅ Verified shop badge, which only proves the owner's number):
+  an admin checks GST/shop licence or visits, sets an `admin_verified_at` on `offer_shops`, and the badge becomes
+  "✅ RightOffers verified". Needs a migration, an admin action in the offers console and a second badge style.
+- Let admin-added shops be claimed by the owner's WhatsApp-verified number (today only by Google email).
+- Merge a Google login and a WhatsApp login of the same person into one account.

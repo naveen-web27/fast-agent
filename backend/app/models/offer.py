@@ -64,6 +64,8 @@ class OfferShop(Base):
     # Loyalty card (migration 047): 'visits' or 'spend' (None = off) and 1-3 rewards [{"need": 1000, "reward": "Dessert"}].
     loyalty_mode: Mapped[str | None] = mapped_column(String(6))
     loyalty_tiers: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    # Set while phone or whatsapp is the owner's WhatsApp-verified mobile (migration 050): "Verified shop" badge.
+    phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
 
@@ -178,8 +180,13 @@ class OfferRedemption(Base):
     __tablename__ = "offer_redemptions"
     __table_args__ = (
         CheckConstraint("mobile ~ '^[6-9][0-9]{9}$'", name="offer_redemptions_mobile_check"),
+        CheckConstraint("code IS NULL OR code ~ '^[0-9]{6}$'", name="offer_redemptions_code_check"),
+        CheckConstraint("code IS NOT NULL OR confirmed_at IS NOT NULL", name="offer_redemptions_confirmed_check"),
         UniqueConstraint("offer_id", "mobile", name="offer_redemptions_mobile_key"),
         Index("offer_redemptions_offer_idx", "offer_id", "created_at"),
+        Index("offer_redemptions_code_key", "offer_id", "code", unique=True, postgresql_where=text("code IS NOT NULL")),
+        Index("offer_redemptions_user_key", "offer_id", "auth_user_id", unique=True,
+              postgresql_where=text("auth_user_id IS NOT NULL")),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -188,6 +195,10 @@ class OfferRedemption(Base):
     email: Mapped[str | None] = mapped_column(String(254))
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+    # Claim codes (migration 050): the customer's account and 6-digit code; confirmed_at NULL = not used yet (not counted).
+    auth_user_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    code: Mapped[str | None] = mapped_column(CHAR(6))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class OfferVote(Base):

@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     supabase_publishable_key: str = ""
     resend_api_key: str = ""
     resend_from_email: str = "RightConnect <onboarding@resend.dev>"
+    # WhatsApp sign-in (Supabase Send SMS hook -> WhatsApp Cloud API authentication template on a dedicated number).
+    supabase_sms_hook_secret: str = ""
+    whatsapp_token: str = ""
+    whatsapp_phone_number_id: str = ""
+    whatsapp_otp_template: str = ""
+    whatsapp_otp_language: str = "en"
+    whatsapp_api_version: str = "v27.0"
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
@@ -92,6 +99,12 @@ class Settings(BaseSettings):
     # Page a notification opens in the app (must be on a RightOffers domain).
     push_open_url: str = "https://rightoffers.in/"
     api_docs_enabled: bool = False
+
+    @property
+    def whatsapp_signin(self) -> bool:
+        """WhatsApp sign-in is fully set up. Only then do offer features require a WhatsApp-verified mobile."""
+        return bool(self.supabase_sms_hook_secret and self.whatsapp_token and self.whatsapp_phone_number_id
+                    and self.whatsapp_otp_template)
 
     @property
     def admin_email_list(self) -> set[str]:

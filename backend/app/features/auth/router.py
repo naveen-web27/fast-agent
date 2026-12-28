@@ -1,12 +1,18 @@
 """HTTP endpoints for authentication handoff and role onboarding."""
+import json
+import logging
+import time
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
+from app.features.auth import whatsapp
 from app.features.auth.email import EmailDeliveryError, EmailNotConfiguredError
+from app.features.auth.whatsapp_otp import HookSignatureError, hook_error, hook_target, verify_hook, whatsapp_to
 from app.features.auth.schemas import (
     CompanyMembership,
     CompanyRequest,
@@ -52,16 +58,47 @@ from app.features.auth.service import (
 from app.security.dependencies import get_current_auth_user_id
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.get("/provider-config")
-async def get_provider_config() -> dict[str, str]:
-    """Expose only the public Supabase browser configuration needed for OAuth."""
+async def get_provider_config() -> dict[str, str | bool]:
+    """Expose only the public Supabase browser configuration needed for OAuth (and whether WhatsApp sign-in is on)."""
     settings = get_settings()
     return {
         "supabase_url": settings.supabase_url,
         "supabase_publishable_key": settings.supabase_publishable_key,
+        "whatsapp_signin": settings.whatsapp_signin,
     }
+
+
+@router.post("/hooks/send-sms", include_in_schema=False)
+async def send_sms_hook(request: Request) -> JSONResponse:
+    """Supabase Auth's Send SMS hook: deliver the sign-in / number-check code on WhatsApp.
+
+    Signed with Standard Webhooks (SUPABASE_SMS_HOOK_SECRET). Errors are answered in Supabase's hook format so the
+    message reaches the person signing in."""
+    settings = get_settings()
+    body = await request.body()
+    try:
+        verify_hook(settings.supabase_sms_hook_secret, request.headers, body, time.time())
+    except HookSignatureError as exc:
+        logger.warning("Rejected Send SMS hook: %s", exc)
+        return JSONResponse(hook_error(401, "Unauthorized"), status_code=status.HTTP_401_UNAUTHORIZED)
+    try:
+        phone, code = hook_target(json.loads(body))
+    except (ValueError, AttributeError):
+        return JSONResponse(hook_error(400, "Bad hook payload"))
+    to = whatsapp_to(phone)
+    if not to or not code:
+        return JSONResponse(hook_error(400, "WhatsApp sign-in works with Indian mobile numbers (+91) only."))
+    try:
+        await whatsapp.send_otp(settings, to, code)
+    except whatsapp.WhatsAppNotConfiguredError:
+        return JSONResponse(hook_error(503, "WhatsApp sign-in is not available right now. Please sign in with Google."))
+    except whatsapp.WhatsAppDeliveryError as exc:
+        return JSONResponse(hook_error(exc.status, str(exc)))
+    return JSONResponse({})
 
 
 @router.get("/me", response_model=UserResponse)

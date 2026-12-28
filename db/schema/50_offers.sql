@@ -44,6 +44,8 @@ CREATE TABLE offer_shops (
     -- Loyalty card (migration 047): 'visits' or 'spend' (NULL = off) and 1-3 rewards [{"need": 1000, "reward": "Dessert"}].
     loyalty_mode VARCHAR(6),
     loyalty_tiers JSONB NOT NULL DEFAULT '[]'::jsonb,
+    -- Set while the shop's phone or WhatsApp is its owner's WhatsApp-verified mobile (migration 050): "Verified shop".
+    phone_verified_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT offer_shops_owner_check CHECK (owner_auth_id IS NOT NULL OR owner_email IS NOT NULL),
@@ -156,9 +158,17 @@ CREATE TABLE offer_redemptions (
     email VARCHAR(254),
     created_by UUID,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT offer_redemptions_mobile_key UNIQUE (offer_id, mobile)
+    -- Claim codes (migration 050): a customer with a WhatsApp-verified mobile gets a 6-digit code and the owner enters
+    -- it. confirmed_at NULL = code not used yet (does not count); rows typed in by the owner are confirmed at once.
+    auth_user_id UUID,
+    code CHAR(6) CONSTRAINT offer_redemptions_code_check CHECK (code IS NULL OR code ~ '^[0-9]{6}$'),
+    confirmed_at TIMESTAMPTZ,
+    CONSTRAINT offer_redemptions_mobile_key UNIQUE (offer_id, mobile),
+    CONSTRAINT offer_redemptions_confirmed_check CHECK (code IS NOT NULL OR confirmed_at IS NOT NULL)
 );
 CREATE INDEX offer_redemptions_offer_idx ON offer_redemptions(offer_id, created_at);
+CREATE UNIQUE INDEX offer_redemptions_code_key ON offer_redemptions(offer_id, code) WHERE code IS NOT NULL;
+CREATE UNIQUE INDEX offer_redemptions_user_key ON offer_redemptions(offer_id, auth_user_id) WHERE auth_user_id IS NOT NULL;
 
 CREATE TABLE offer_votes (
     offer_id UUID NOT NULL REFERENCES offers(id) ON DELETE CASCADE,

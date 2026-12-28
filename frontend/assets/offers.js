@@ -49,8 +49,16 @@
       ownShop: 'Own a shop? Post your offer poster here →',
       noVideos: 'No videos yet', noShops: 'No shops yet', noMenu: 'No menu card added yet.',
       videoStrip: '▶ Offer videos near you', seeAll: 'See all →', liveOffers: '{n} offers', noLive: 'No live offers',
-      signInTitle: 'Sign in', signInLike: 'Sign in with Google to like or report. This stops fake likes.',
-      signInOwner: 'Sign in with Google to manage your shop and offers.', google: 'Continue with Google', cancel: 'Cancel',
+      signInTitle: 'Sign in', signInLike: 'Sign in to like or report. This stops fake likes.',
+      signInOwner: 'Sign in to manage your shop and offers.', google: 'Continue with Google', waContinue: 'Continue with WhatsApp', signInChoose: 'Sign in with Google or with a code on WhatsApp.',
+      waNeedTitle: 'Verify your WhatsApp number', verifiedShop: '✅ Verified shop', verifiedShopHelp: 'The phone or WhatsApp of this shop is its owner\'s verified WhatsApp number.',
+      shopVerifyHelp: 'Get the ✅ Verified shop badge: verify your WhatsApp number. It must be this shop\'s phone or WhatsApp number.', shopVerifyBtn: '✅ Verify my WhatsApp',
+      shopVerifyOther: 'Your verified WhatsApp (+91 {m}) is not this shop\'s phone or WhatsApp. Change it in ✎ Edit shop details to get the badge.',
+      loyVerifiedUse: '📱 Your card uses your WhatsApp-verified number{m}.', luckyVerifiedUse: 'Lucky draw entries use your WhatsApp-verified number (we send a code on WhatsApp the first time).',
+      redeemGetCode: '🎯 Get my code', redeemCodeTitle: 'Your code', redeemCodeHelp: 'Show this code at the counter. It counts when the shop enters it.',
+      redeemCodeHelpWa: 'Send this code to the shop on WhatsApp to book your spot. Show it again when you visit.', redeemCodeDone: '✅ Used — you got this offer.',
+      redeemBookCode: 'Hi {s}, I want to book a spot for your offer "{o}" (first {n} customers). My RightOffers code: {c}',
+      redeemCodeLabel: 'Customer\'s 6-digit code', redeemCodeAdd: '✓ Confirm code', redeemByMobile: 'No code? Add the customer\'s mobile instead', redeemVerifiedTag: '✅ code', waVerified: 'WhatsApp number verified ✓', waVerifyBtn: '✅ Verify my WhatsApp number', waVerifiedLine: '✅ WhatsApp verified · +91 {m}', cancel: 'Cancel',
       memberAsk: '📱 Mobile number for new offer alerts (optional)', save: 'Save', later: 'Later', saved: 'Saved ✓',
       reportTitle: 'Report this offer', reportNote: 'Details (optional)', send: 'Send', reported: 'Thank you. Our team will check it.',
       rAdult: 'Adult content', rAbusive: 'Abusive words', rFake: 'Fake offer', rWrong: 'Wrong information', rOther: 'Other',
@@ -86,7 +94,7 @@
       offerTitle: 'Offer title', discountLabel: 'Discount (e.g. 50% OFF, Only ₹99)', details: 'Details', couponCode: 'Coupon code (for online orders, optional)',
       videoUrl: 'YouTube Shorts / Instagram Reel link (optional)', festival: 'Festival offer (optional)', none: '— None —',
       endsOnLabel: 'End date', endsHelp: 'Leave empty for {x} days. Latest {d}.', poster: 'Offer poster',
-      navPoster: 'Create poster', posterKicker: '✨ Free poster maker', posterHeadline: 'Make an eye-catching offer poster in 1 minute', posterSub: 'Type your offer, pick a style and download — free. Or let ChatGPT or Gemini design it for you.', posterPerk1: '🎨 6 festive styles', posterPerk2: '📱 Ready for WhatsApp status & printing', posterPerk3: '🤖 Ready-made ChatGPT / Gemini prompt', yourShop: 'Your shop', shopNameLabel: 'Shop name', shopPhoneLabel: 'Phone / WhatsApp', shopAreaLabel: 'Area / town', shopCatLabel: 'Shop type', yourShopName: 'Your shop name', publishThis: '📣 Publish this offer', posterCtaTitle: 'Show this offer to people near you', posterCtaText: 'Put your poster on RightOffers — customers in your area see it, like it and call you. ₹{p} for {d} days.', signInDownload: 'Sign in with Google to download your poster — it is free. Your design is kept.', posterReadyOne: 'Your poster is ready — finish the offer details and publish.', posterReadyMany: 'Your poster is ready — tap “+ New offer poster” on the shop you want.', posterNeedShop: 'Add your shop first — your poster is kept and opens right after.', noPosterTitle: 'No poster? Make one in a minute', makeHere: '🎨 Make a poster here', makeAi: '🤖 Make with ChatGPT / Gemini', posterMakerBtn: '🎨 Poster maker', makerTitle: 'Poster maker', makerHelp: 'Pick a colour and an icon (or your product photo). The poster updates as you type the offer title, discount and details.', makerTheme: 'Colour', makerIcon: 'Icon', makerPhoto: 'Product photo (optional — replaces the icon)', makerPhone: 'Show phone number', useThisPoster: '✅ Use this poster', downloadPoster: '⬇ Download', posterAdded: 'Poster added ✓ You can add 2 more images.', aiTitle: 'Make a poster with ChatGPT or Gemini', aiHelp: 'Free to use with a Google or ChatGPT account. AI posters look great, but check the spelling of prices and your phone number.', aiStyle: 'Style', aiLanguage: 'Text on poster', copyPrompt: '📋 Copy prompt', openChatgpt: 'Open ChatGPT ↗', openGemini: 'Open Gemini ↗', promptCopied: 'Prompt copied ✓ Paste it in the chat (long-press → Paste).', step1: 'Copy the prompt', step2: 'Open ChatGPT or Gemini and sign in', step3: 'Paste the prompt and send', step4: 'Open the image and tap Download', step5: 'Come back here and tap “Choose poster”', aiTip: 'Tip: if a word or price is wrong, reply “Fix the spelling: …” in the same chat.', makerTextTitle: 'Offer title', makerTextDiscount: 'Big text (e.g. 50% OFF, Buy 1 Get 1)', makerTextDetails: 'Details', makerTextCoupon: 'Coupon code', makerTextEnds: 'Valid till', specialOffer: 'SPECIAL OFFER', yourOffer: 'Your offer title', posterHelp: 'Choose up to 3 images — people swipe through them. Each is fitted to 4:5 automatically.', turnOff: '⏸ Turn off', turnOn: '▶ Turn on', offLabel: 'Turned off', offHelp: 'Hidden from visitors. The end date keeps running.', addImage: '+ Add image', imagesLabel: 'Images ({n}/3)', removeImage: 'Delete image', confirmImage: 'Delete this image?', swipePhotos: '← Swipe for more photos →', uploadingImages: 'Uploading images…', extraImageFailed: 'Offer published, but an extra image could not be added — use ＋ on the offer to try again.', choosePoster: '📷 Choose poster',
+      navPoster: 'Create poster', posterKicker: '✨ Free poster maker', posterHeadline: 'Make an eye-catching offer poster in 1 minute', posterSub: 'Type your offer, pick a style and download — free. Or let ChatGPT or Gemini design it for you.', posterPerk1: '🎨 6 festive styles', posterPerk2: '📱 Ready for WhatsApp status & printing', posterPerk3: '🤖 Ready-made ChatGPT / Gemini prompt', yourShop: 'Your shop', shopNameLabel: 'Shop name', shopPhoneLabel: 'Phone / WhatsApp', shopAreaLabel: 'Area / town', shopCatLabel: 'Shop type', yourShopName: 'Your shop name', publishThis: '📣 Publish this offer', posterCtaTitle: 'Show this offer to people near you', posterCtaText: 'Put your poster on RightOffers — customers in your area see it, like it and call you. ₹{p} for {d} days.', signInDownload: 'Sign in to download your poster — it is free. Your design is kept.', posterReadyOne: 'Your poster is ready — finish the offer details and publish.', posterReadyMany: 'Your poster is ready — tap “+ New offer poster” on the shop you want.', posterNeedShop: 'Add your shop first — your poster is kept and opens right after.', noPosterTitle: 'No poster? Make one in a minute', makeHere: '🎨 Make a poster here', makeAi: '🤖 Make with ChatGPT / Gemini', posterMakerBtn: '🎨 Poster maker', makerTitle: 'Poster maker', makerHelp: 'Pick a colour and an icon (or your product photo). The poster updates as you type the offer title, discount and details.', makerTheme: 'Colour', makerIcon: 'Icon', makerPhoto: 'Product photo (optional — replaces the icon)', makerPhone: 'Show phone number', useThisPoster: '✅ Use this poster', downloadPoster: '⬇ Download', posterAdded: 'Poster added ✓ You can add 2 more images.', aiTitle: 'Make a poster with ChatGPT or Gemini', aiHelp: 'Free to use with a Google or ChatGPT account. AI posters look great, but check the spelling of prices and your phone number.', aiStyle: 'Style', aiLanguage: 'Text on poster', copyPrompt: '📋 Copy prompt', openChatgpt: 'Open ChatGPT ↗', openGemini: 'Open Gemini ↗', promptCopied: 'Prompt copied ✓ Paste it in the chat (long-press → Paste).', step1: 'Copy the prompt', step2: 'Open ChatGPT or Gemini and sign in', step3: 'Paste the prompt and send', step4: 'Open the image and tap Download', step5: 'Come back here and tap “Choose poster”', aiTip: 'Tip: if a word or price is wrong, reply “Fix the spelling: …” in the same chat.', makerTextTitle: 'Offer title', makerTextDiscount: 'Big text (e.g. 50% OFF, Buy 1 Get 1)', makerTextDetails: 'Details', makerTextCoupon: 'Coupon code', makerTextEnds: 'Valid till', specialOffer: 'SPECIAL OFFER', yourOffer: 'Your offer title', posterHelp: 'Choose up to 3 images — people swipe through them. Each is fitted to 4:5 automatically.', turnOff: '⏸ Turn off', turnOn: '▶ Turn on', offLabel: 'Turned off', offHelp: 'Hidden from visitors. The end date keeps running.', addImage: '+ Add image', imagesLabel: 'Images ({n}/3)', removeImage: 'Delete image', confirmImage: 'Delete this image?', swipePhotos: '← Swipe for more photos →', uploadingImages: 'Uploading images…', extraImageFailed: 'Offer published, but an extra image could not be added — use ＋ on the offer to try again.', choosePoster: '📷 Choose poster',
       publish: 'Publish', publishing: 'Publishing…', saving: 'Saving…', newOffer: 'New offer', editOffer: 'Edit offer',
       payOpening: 'Opening payment…', payVerifying: 'Checking payment…', paid: 'Payment received ✓ You can post your posters now!',
       boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
@@ -112,7 +120,7 @@
       orderSettings: '🛍️ Orders on WhatsApp — 0% commission', orderTakes: 'Take orders on WhatsApp (customers pick up)',
       orderHomeDelivery: 'I do home delivery', orderTableBooking: 'Customers can book a table', orderNote: 'Note for customers (optional)',
       orderNotePh: 'e.g. Free delivery within 3 km · Minimum order ₹200', statOrders: 'WhatsApp orders',
-      loyaltyTitle: '🎟️ Loyalty card', loyaltyHelp: 'Reward regular customers. They create their card with Google sign-in and their mobile; at the counter you search the mobile and add the visit or the bill amount. When they reach a reward, give it and tap Give.',
+      loyaltyTitle: '🎟️ Loyalty card', loyaltyHelp: 'Reward regular customers. They create their card by signing in with their WhatsApp-verified mobile; at the counter you search the mobile and add the visit or the bill amount. When they reach a reward, give it and tap Give.',
       loyaltySetup: 'Set up', loyaltyEdit: 'Edit', loyaltyCards: 'Customer cards ({n})', loyaltyNeedsQr: 'Works while the table QR plan (or its free trial) runs, like reviews and lucky draws.',
       loyaltyPerVisit: 'Per visit', loyaltyPerSpend: 'Per spend (₹)', loyaltyHow: 'How do customers earn?',
       loyaltyPerVisitHelp: 'Each visit adds 1. Good for cafés and salons.', loyaltyPerSpendHelp: 'Each bill adds its amount. Fair when bills are very different.',
@@ -128,7 +136,7 @@
       loyVisits: '{n} visits', loyVisit1: '1 visit', loyReadyNow: '🎉 Ready: {r}', loyMore: '{n} more to get {r}', loyAllDone: 'All rewards reached 🎉',
       loyEarnVisit: '+1 visit', loyEarnSpend: '+₹{n}', loyClaim: '🎁 {r}', loyBill: 'bill {b}',
       loyGetCard: '🎟️ Get loyalty card', loyCardBtn: '🎟️ Loyalty card', loyJoinTitle: '🎟️ {s} loyalty card', loyJoinHelp: 'Earn rewards every time you visit. The shop finds your card by your mobile number.',
-      loySignIn: 'Sign in with Google to get your card', loySignInHelp: 'Your card is saved to your Google account, so only you can see it.',
+      loySignIn: 'Sign in to get your card', loySignInHelp: 'Your card is saved to your account and your WhatsApp-verified mobile, so only you can use it.',
       loyMobile: 'Your mobile number', loyName: 'Your name', loyConsent: 'I agree {s} can see my name, mobile and visits for this loyalty card.',
       loyJoin: 'Get my card', loyJoining: 'Creating your card…', loyJoined: 'Your card is ready! Tell the shop your mobile number when you pay.',
       loyShowAtCounter: 'At the counter, tell them your mobile number.', loyClosed: 'This shop\'s loyalty card is paused. Your balance is kept.',
@@ -178,7 +186,7 @@
     lang: 'en',
     view: 'offers', tab: 'trending', category: '', product: '', q: '', page: 1, total: 0, offers: [], loading: false,
     videos: [], videoPage: 1, videoTotal: 0, shops: [], shopPage: 1, shopTotal: 0, shopCategory: '', shopQ: '',
-    votes: {}, client: null, session: null, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null, myCards: null, videoLikes: new Set(),
+    votes: {}, client: null, session: null, waSignin: false, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null, myCards: null, videoLikes: new Set(),
   };
 
   // ---------- helpers ----------
@@ -233,6 +241,7 @@
   }
   const CLOSED_STATES = ['starts_at', 'closed', 'out_of_stock', 'sold_out'];
   const STATE_ICONS = { live: '', crowded: '👥', ending_soon: '⏳', starts_at: '⏰', closed: '🌙', out_of_stock: '❌', sold_out: '🎯' };
+  const verifiedBadge = (shop) => (shop?.verified ? ` <span class="verified-badge" title="${esc(t('verifiedShopHelp'))}">${esc(t('verifiedShop'))}</span>` : '');
   const redeemLeft = (offer) => Math.max(0, (offer.redeem_limit || 0) - (offer.redeem_count || 0));
   function stateText(offer) {
     const at = fmtTime(offer.live_time);
@@ -253,13 +262,39 @@
     const n = offer.redeem_limit;
     const left = redeemLeft(offer);
     const pct = Math.min(100, Math.round(((offer.redeem_count || 0) / n) * 100));
-    const book = left && offer.redeem_mode === 'whatsapp' && /^\d{10}$/.test(offer.book_whatsapp || '')
-      ? `<a class="pill-btn glow" href="https://wa.me/91${esc(offer.book_whatsapp)}?text=${encodeURIComponent(t('redeemBookText', { s: offer.shop?.name || '', o: offer.title, n }))}" target="_blank" rel="noopener" data-book>${esc(t('redeemBook'))}</a>` : '';
+    const mine = state.redeemCodes?.[offer.id];
+    const canBook = offer.redeem_mode === 'whatsapp' && /^\d{10}$/.test(offer.book_whatsapp || '');
+    const bookLink = (text) => `<a class="pill-btn glow" href="https://wa.me/91${esc(offer.book_whatsapp)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener" data-book>${esc(t('redeemBook'))}</a>`;
+    let book = '';
+    if (mine) {
+      // A claim code from the customer's WhatsApp-verified account: show it, and send it when booking on WhatsApp.
+      book = `<div class="redeem-code"><small>${esc(t('redeemCodeTitle'))}</small><strong>${esc(mine.code)}</strong>
+        <small>${esc(mine.confirmed ? t('redeemCodeDone') : t(canBook ? 'redeemCodeHelpWa' : 'redeemCodeHelp'))}</small></div>
+        ${canBook && !mine.confirmed ? bookLink(t('redeemBookCode', { s: offer.shop?.name || '', o: offer.title, n, c: mine.code })) : ''}`;
+    } else if (left && state.waSignin) {
+      book = `<button class="pill-btn glow" type="button" data-redeem-code="${esc(offer.id)}">${esc(t('redeemGetCode'))}</button>`;
+    } else if (left && canBook) {
+      book = bookLink(t('redeemBookText', { s: offer.shop?.name || '', o: offer.title, n }));
+    }
     return `<div class="redeem-box${left ? '' : ' full'}">
       <div class="redeem-top"><strong>${esc(left ? t('redeemProgress', { c: offer.redeem_count || 0, n, l: left }) : t('stSoldOut', { n }))}</strong></div>
       <div class="redeem-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${offer.redeem_count || 0}"><i style="width:${pct}%"></i></div>
       <small>${esc(left ? t(offer.redeem_mode === 'whatsapp' ? 'redeemHowWhatsapp' : 'redeemHowVisit', { n }) : t('redeemFull', { n }))}</small>
       ${book ? `<div class="actions">${book}</div>` : ''}</div>`;
+  }
+  async function getRedeemCode(offerId, button) {
+    button.disabled = true;
+    if (state.waSignin && !verifiedMobile() && !(await ensureMobile('signInLike'))) { button.disabled = false; return; }
+    try {
+      const mine = await api(`/offers/${offerId}/redeem-code`, { method: 'POST', auth: true });
+      state.redeemCodes = { ...(state.redeemCodes || {}), [offerId]: mine };
+      const box = button.closest('.redeem-box');
+      const offer = state.viewer?.offer?.id === offerId ? state.viewer.offer : findOffer(offerId);
+      if (box && offer) box.outerHTML = redeemBoxHtml({ ...offer, redeem_count: mine.count });
+    } catch (problem) {
+      button.disabled = false;
+      if (problem.needsLogin) askLogin('signInLike'); else toast(errorText(problem), true);
+    }
   }
   const hoursText = (offer) => (offer.open_time && offer.close_time ? t('hoursRange', { a: fmtTime(offer.open_time), b: fmtTime(offer.close_time) }) : t('hoursAllDay'));
   const isFresh = (offer) => Date.now() - new Date(offer.starts_at).getTime() < 48 * 3_600_000;
@@ -288,7 +323,7 @@
       document.head.append(script);
     });
   }
-  async function api(path, { method = 'GET', body, auth = false, raw = null, contentType } = {}) {
+  async function api(path, { method = 'GET', body, auth = false, raw = null, contentType, retried = false } = {}) {
     const headers = {};
     if (auth || state.session) {
       const token = state.client ? (await state.client.auth.getSession()).data.session?.access_token : null;
@@ -299,6 +334,10 @@
     if (raw) { payload = raw; headers['Content-Type'] = contentType || 'application/octet-stream'; }
     else if (body !== undefined) { payload = JSON.stringify(body); headers['Content-Type'] = 'application/json'; }
     const response = await fetch(`${API}${path}`, { method, headers, body: payload });
+    // 428: this needs a WhatsApp-verified mobile. Verify it (signing in with WhatsApp if needed), then try once more.
+    if (response.status === 428 && !retried && state.waSignin) {
+      if (await ensureMobile('signInLike', body?.mobile || '')) return api(path, { method, body, auth, raw, contentType, retried: true });
+    }
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       const detail = typeof data.detail === 'string' ? data.detail
@@ -334,25 +373,58 @@
   function askLogin(reason = 'signInLike') {
     const sheet = openSheet(`<h2>${esc(t('signInTitle'))}</h2><p>${esc(t(reason))}</p>
       <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button>
-      <button type="button" class="pill-btn glow" data-google>${esc(t('google'))}</button></div>`);
-    $('[data-google]', sheet).addEventListener('click', () => signIn());
+      <button type="button" class="pill-btn glow" data-google>${esc(t('google'))}</button>
+      ${state.waSignin ? `<button type="button" class="pill-btn wa-btn" data-wa-signin>${window.RCWhatsApp.icon} ${esc(t('waContinue'))}</button>` : ''}</div>`);
+    $('[data-google]', sheet).addEventListener('click', () => googleSignIn());
+    $('[data-wa-signin]', sheet)?.addEventListener('click', () => { sheet.closeSheet(); whatsAppSignIn(); });
   }
 
   // ---------- auth ----------
-  async function signIn() {
+  // Google, or a chooser with WhatsApp too once WhatsApp sign-in is configured.
+  function signIn() {
+    if (state.waSignin) askLogin('signInChoose');
+    else googleSignIn();
+  }
+  async function whatsAppSignIn(phone = '') {
+    if (!state.client || !window.RCWhatsApp) { toast(t('error'), true); return null; }
+    const session = await window.RCWhatsApp.signIn(state.client, { phone });
+    if (session) await applySession(session);
+    return session;
+  }
+  const verifiedMobile = () => (window.RCWhatsApp ? window.RCWhatsApp.verifiedMobile(state.session) : '');
+  // The signed-in person's WhatsApp-verified mobile. Signed out: sign in first (WhatsApp sign-in verifies it).
+  // Signed in with Google and no verified number: verify it now. Resolves to '' if they stop.
+  async function ensureMobile(reason = 'signInLike', phone = '') {
+    if (!state.session) {
+      if (!state.waSignin) { askLogin(reason); return ''; }
+      await whatsAppSignIn(phone);
+      if (!state.session) return '';
+    }
+    if (verifiedMobile()) return verifiedMobile();
+    if (!state.waSignin || !window.RCWhatsApp) { toast(t('waNeedTitle'), true); return ''; }
+    const session = await window.RCWhatsApp.verify(state.client, { title: t('waNeedTitle'), phone });
+    if (!session) return '';
+    const { data } = await state.client.auth.refreshSession();
+    await applySession(data.session || session);
+    if (verifiedMobile()) toast(t('waVerified'));
+    return verifiedMobile();
+  }
+  async function googleSignIn() {
     if (!state.client) { toast(t('error'), true); return; }
     sessionStorage.setItem(RETURN_KEY, location.search);
     const { error } = await state.client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}${location.pathname}` } });
     if (error) toast(t('error'), true);
   }
   async function applySession(session) {
-    const changed = (state.session?.user?.id || null) !== (session?.user?.id || null);
+    const changed = (state.session?.user?.id || null) !== (session?.user?.id || null)
+      || (window.RCWhatsApp && window.RCWhatsApp.verifiedMobile(state.session) !== window.RCWhatsApp.verifiedMobile(session));
     state.session = session;
     $('#login').hidden = !!session;
     $('#logout').hidden = !session;
     $('#my-cards').hidden = !session;
     if (!changed) return;
     state.myCards = null;
+    state.redeemCodes = {};
     state.videoLikes = new Set();
     if (session) loadVideoLikes($$('[data-video-like]').map((button) => button.dataset.videoLike));
     else refreshVideoLikes();
@@ -370,6 +442,7 @@
     try {
       const config = await (await fetch(`${API}/auth/provider-config`, { cache: 'no-store' })).json();
       if (!config.supabase_url || !config.supabase_publishable_key || !window.supabase) throw new Error('no auth');
+      state.waSignin = Boolean(config.whatsapp_signin && window.RCWhatsApp);
       state.client = window.supabase.createClient(config.supabase_url, config.supabase_publishable_key);
       const { data } = await state.client.auth.getSession();
       await applySession(data.session);
@@ -385,7 +458,7 @@
     slot.innerHTML = '';
     if (!state.session || localStorage.getItem(`${MEMBER_KEY}:${state.session.user.id}`)) return;
     slot.innerHTML = `<form class="member-banner"><span>${esc(t('memberAsk'))}</span>
-      <input name="phone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="98xxxxxxxx">
+      <input name="phone" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel" placeholder="98xxxxxxxx" value="${esc(verifiedMobile())}">
       <button class="pill-btn small glow" type="submit">${esc(t('save'))}</button>
       <button class="pill-btn small ghost" type="button" data-later>${esc(t('later'))}</button></form>`;
     const form = $('form', slot);
@@ -940,7 +1013,7 @@
         ${video ? `<div class="video-frame"><iframe src="${esc(video.replace('autoplay=1', 'autoplay=0'))}" title="${esc(offer.title)}" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : ''}
         <div class="shop-box">
           <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
-            <span><strong>${esc(shop.name)}</strong><small>${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</small></span></button>
+            <span><strong>${esc(shop.name)}${verifiedBadge(shop)}</strong><small>${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</small></span></button>
           <div class="actions"><button class="pill-btn small" type="button" data-shop="${esc(shop.slug)}">🏪 ${esc(t('viewShop'))}</button></div>
         </div>
         <button class="report-link" type="button" data-report="${esc(offer.id)}">⚑ ${esc(t('report'))}</button>
@@ -961,7 +1034,7 @@
     wireShots(node);
   }
   function viewerKeys(event) {
-    if ($('.scrim')) return;
+    if ($('.scrim, .rcwa-scrim')) return;
     if (event.key === 'Escape') closeViewer();
     if (event.key === 'ArrowRight') stepViewer(1);
     if (event.key === 'ArrowLeft') stepViewer(-1);
@@ -1014,7 +1087,7 @@
   }
   const shopCardHtml = (shop) => `<button class="shop-card" type="button" data-shop="${esc(shop.slug)}">
       <span class="thumb">${shop.cover_url ? `<img src="${esc(safeUrl(shop.cover_url))}" alt="" loading="lazy">` : initial(shop.name)}</span>
-      <span><h3>${esc(shop.name)}</h3><p>${esc(t(`cat_${shop.category}`))}</p><p>📍 ${esc([shop.area, shop.district].filter(Boolean).join(', ') || shop.pincode)}</p>
+      <span><h3>${esc(shop.name)}${verifiedBadge(shop)}</h3><p>${esc(t(`cat_${shop.category}`))}</p><p>📍 ${esc([shop.area, shop.district].filter(Boolean).join(', ') || shop.pincode)}</p>
       <span class="count${shop.offer_count ? '' : ' none'}">${esc(shop.offer_count ? t('liveOffers', { n: shop.offer_count }) : t('noLive'))}</span></span></button>`;
   async function loadShops(reset = false) {
     if (reset) { state.shopPage = 1; state.shops = []; $('#shop-grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton" style="aspect-ratio:3/1" aria-hidden="true"></div>').join(''); }
@@ -1056,7 +1129,7 @@
     root.innerHTML = `<button class="pill-btn small ghost" type="button" data-goto="${history.length > 1 ? 'back' : 'shops'}" style="margin-top:14px">${esc(t('back'))}</button>
       <div class="shop-hero"><div class="backdrop${shop.cover_url ? '' : ' plain'}" ${shop.cover_url ? `style="background-image:url('${esc(safeUrl(shop.cover_url))}')"` : ''}></div>
         <span class="flag" style="display:inline-block">${esc(t(`cat_${shop.category}`))}</span>
-        <h1>${esc(shop.name)}</h1>
+        <h1>${esc(shop.name)}${verifiedBadge(shop)}</h1>
         <div class="sub">📍 ${esc([shop.address, shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</div>
         ${shop.about ? `<p class="about">${esc(shop.about)}</p>` : ''}
         <div class="actions">
@@ -1246,6 +1319,7 @@
     return `<section class="panel" data-shop-panel="${esc(shop.id)}">
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
         <div><h2>🏪 ${esc(shop.name)}</h2><p style="margin:0;color:var(--muted)">${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</p>
+          ${shopVerifyHtml(shop)}
           ${state.dashboard?.is_admin ? `<p class="owner-line">${shop.owner_email ? `✉️ ${esc(shop.owner_email)} · ` : ''}<span class="badge-${shop.claimed ? 'ok' : 'wait'}">${esc(shop.claimed ? (shop.owner_email ? t('claimedBadge') : t('ownSelf')) : t('waitingBadge'))}</span></p>` : ''}</div>
         <div class="actions" style="margin:0"><button class="pill-btn small" type="button" data-edit-shop="${esc(shop.id)}">✎ ${esc(t('editShop'))}</button>
           ${state.dashboard?.is_admin ? `<button class="pill-btn small" type="button" data-grant="${esc(shop.id)}">${esc(t('grantPack'))}</button>` : ''}
@@ -1473,11 +1547,17 @@
     const sheet = openSheet(`<h2>${esc(offer.redeem_limit ? t('redeemSheet', { n: offer.redeem_limit }) : t('redeemBtn'))} · ${esc(offer.title)}</h2>
       <p class="nums">${esc(t('redeemSheetHelp'))}</p>
       <div class="redeem-status"></div>
+      <div class="redeem-forms">
+      ${state.waSignin ? `<form class="redeem-code-form" novalidate><div class="field"><label for="redeem-code">${esc(t('redeemCodeLabel'))}</label>
+        <input id="redeem-code" name="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]*" placeholder="123456"></div>
+        <p class="error" hidden></p><div class="actions"><button class="pill-btn glow" type="submit">${esc(t('redeemCodeAdd'))}</button></div></form>
+        <details class="redeem-manual"><summary>${esc(t('redeemByMobile'))}</summary>` : ''}
       <form class="redeem-form" novalidate>
         <div class="row2"><div class="field"><label for="redeem-mobile">${esc(t('redeemMobile'))}</label><input id="redeem-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="off" required></div>
           <div class="field"><label for="redeem-email">${esc(t('redeemEmail'))}</label><input id="redeem-email" name="email" type="email" maxlength="254" autocomplete="off"></div></div>
         <p class="error" hidden></p>
         <div class="actions"><button class="pill-btn glow" type="submit">${esc(t('redeemAdd'))}</button></div></form>
+      ${state.waSignin ? '</details>' : ''}</div>
       <div class="field"><input type="search" inputmode="numeric" maxlength="14" data-redeem-q placeholder="🔎 ${esc(t('redeemSearch'))}" aria-label="${esc(t('redeemSearch'))}"></div>
       <div class="redeem-body"><div class="skeleton" style="height:90px" aria-hidden="true"></div></div>`, { onClose: () => { sync(); renderBusiness(); } });
     $('.sheet', sheet).classList.add('wide');
@@ -1494,11 +1574,11 @@
       $('.redeem-status', sheet).innerHTML = info.limit ? `<div class="redeem-box${full ? ' full' : ''}"><div class="redeem-top"><strong>${esc(t('redeemProgress', { c: info.count, n: info.limit, l: left }))}</strong></div>
         <div class="redeem-bar"><i style="width:${Math.min(100, Math.round((info.count / info.limit) * 100))}%"></i></div>${full ? `<small>${esc(t('redeemFullOwner', { n: info.limit }))}</small>` : ''}</div>`
         : `<p class="nums">${esc(t('redeemOwnerOff', { c: info.count }))}</p>`;
-      form.hidden = !info.limit || full;
+      $('.redeem-forms', sheet).hidden = !info.limit || full;
     };
     const render = () => {
       renderStatus();
-      body.innerHTML = rows.length ? `<div class="contacts-list">${rows.map((row) => `<div class="loy-entry" data-row="${esc(row.id)}"><span>📞 ${esc(row.mobile)}${row.email ? ` · ✉ ${esc(row.email)}` : ''}</span>
+      body.innerHTML = rows.length ? `<div class="contacts-list">${rows.map((row) => `<div class="loy-entry" data-row="${esc(row.id)}"><span>📞 ${esc(row.mobile)}${row.email ? ` · ✉ ${esc(row.email)}` : ''}${row.verified ? ` <b class="verified-badge">${esc(t('redeemVerifiedTag'))}</b>` : ''}</span>
           <time>${esc(shortTime(row.created_at))}</time><button class="review-del" type="button" data-redeem-del="${esc(row.id)}" data-mobile="${esc(row.mobile)}" title="${esc(t('redeemRemove'))}" aria-label="${esc(t('redeemRemove'))}">✕</button></div>`).join('')}</div>
         ${rows.length < total ? `<div class="actions" style="justify-content:center"><button class="pill-btn" type="button" data-redeem-more>${esc(t('reviewsMore'))}</button></div>` : ''}`
         : `<div class="oo-empty">${esc(t(query ? 'redeemNoMatch' : 'redeemEmpty'))}</div>`;
@@ -1526,6 +1606,24 @@
       } catch (problem) { errorBox.textContent = errorText(problem); errorBox.hidden = false; }
       submit.disabled = false;
     });
+    const codeForm = $('.redeem-code-form', sheet);
+    codeForm?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const box = $('.error', codeForm);
+      box.hidden = true;
+      const code = codeForm.code.value.replace(/\D/g, '');
+      if (code.length !== 6) { codeForm.code.focus(); return; }
+      const submit = $('button[type=submit]', codeForm);
+      submit.disabled = true;
+      try {
+        query = ''; page = 1; $('[data-redeem-q]', sheet).value = '';
+        apply(await api(`/offers/owner/offers/${offer.id}/redemptions`, { method: 'POST', auth: true, body: { code } }));
+        codeForm.reset();
+        toast(t('redeemAdded', { l: Math.max(0, (info.limit || 0) - info.count) }));
+        codeForm.code.focus();
+      } catch (problem) { box.textContent = errorText(problem); box.hidden = false; }
+      submit.disabled = false;
+    });
     const search = $('[data-redeem-q]', sheet);
     search.addEventListener('input', debounce(async () => {
       const digits = search.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
@@ -1549,7 +1647,7 @@
         } catch (problem) { button.disabled = false; toast(errorText(problem), true); }
       }
     });
-    if (!form.hidden) form.mobile.focus();
+    if (!$('.redeem-forms', sheet).hidden) (codeForm ? codeForm.code : form.mobile).focus();
   }
   function drawSectionHtml(shop, allowed) {
     const draws = shop.draws || [];
@@ -1581,6 +1679,13 @@
     const owner = ['out_of_stock', 'crowded', 'ending_soon'].includes(offer.live_state) ? offer.live_state
       : offer.live_state === 'starts_at' && offer.live_time && offer.live_time !== offer.open_time ? 'starts_at' : 'live';
     return owner === value;
+  }
+  function shopVerifyHtml(shop) {
+    if (shop.phone_verified) return `<p class="owner-line"><span class="verified-badge">${esc(t('verifiedShop'))}</span></p>`;
+    if (!state.waSignin || state.dashboard?.is_admin) return '';
+    const mine = verifiedMobile();
+    return `<p class="owner-line nums">${esc(mine ? t('shopVerifyOther', { m: mine }) : t('shopVerifyHelp'))}
+      ${mine ? '' : ` <button class="pill-btn small wa-btn" type="button" data-verify-shop>${esc(t('shopVerifyBtn'))}</button>`}</p>`;
   }
   function ownerOfferHtml(shop, offer) {
     const ended = new Date(offer.ends_at).getTime() <= Date.now();
@@ -3499,8 +3604,10 @@
     });
     if (mine) { host.innerHTML = `<h2 class="qr-panel-title">${esc(t('loyJoinTitle', { s: shop.name }))}</h2>${myCardHtml(mine, { withShop: false })}`; wire(); return; }
     const name = state.session.user?.user_metadata?.full_name || state.session.user?.user_metadata?.name || '';
+    const useVerified = state.waSignin;
     host.innerHTML = `${intro}<form class="rate-form" novalidate>
-      <div class="row2"><div class="field"><label for="loy-mobile">${esc(t('loyMobile'))}</label><input id="loy-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="98XXXXXXXX" required></div>
+      ${useVerified ? `<p class="nums">${esc(t('loyVerifiedUse', { m: verifiedMobile() ? ` (+91 ${verifiedMobile()})` : '' }))}</p>` : ''}
+      <div class="row2">${useVerified ? '' : `<div class="field"><label for="loy-mobile">${esc(t('loyMobile'))}</label><input id="loy-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="98XXXXXXXX" required></div>`}
         <div class="field"><label for="loy-name">${esc(t('loyName'))}</label><input id="loy-name" name="name" maxlength="40" autocomplete="name" value="${esc(name.slice(0, 40))}"></div></div>
       <label class="qr-check lucky-consent"><input type="checkbox" name="consent"> <span>${esc(t('loyConsent', { s: shop.name }))}</span></label>
       <p class="error" hidden></p>
@@ -3510,8 +3617,8 @@
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const fail = (message) => { errorBox.textContent = message; errorBox.hidden = false; };
-      const mobile = cleanMobile(form.mobile.value.trim());
-      if (!validMobile(mobile)) return fail(t('luckyNeedMobile'));
+      const mobile = useVerified ? null : cleanMobile(form.mobile.value.trim());
+      if (!useVerified && !validMobile(mobile)) return fail(t('luckyNeedMobile'));
       if (!form.consent.checked) return fail(t('luckyConsentNeeded'));
       const submit = $('button[type=submit]', form);
       submit.disabled = true; submit.textContent = t('loyJoining');
@@ -3562,8 +3669,9 @@
         <strong>${esc(draw ? t('rateDrawTitle', { p: draw.prize }) : t('rateOffersTitle', { s: shop.name }))}</strong>
         <small>${esc(draw ? t('rateDrawHelp', { d: fmtDate(draw.ends_at) }) : t('rateOffersHelp'))}</small></div></div>
       ${draw?.details ? `<p class="lucky-details">${esc(draw.details)}</p>` : ''}
+      ${draw && state.waSignin ? `<p class="nums">${esc(t('luckyVerifiedUse'))}</p>` : ''}
       <div class="row2">${draw ? `<div class="field"><label for="rate-bill">${esc(t('luckyBill'))}</label><input id="rate-bill" name="bill_no" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="${esc(t('luckyBillPh'))}"></div>` : ''}
-        <div class="field"><label for="rate-mobile">${esc(t('luckyMobile'))}${draw ? '' : ` ${esc(t('optional'))}`}</label><input id="rate-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="98XXXXXXXX"></div></div>
+        <div class="field"><label for="rate-mobile">${esc(t('luckyMobile'))}${draw ? '' : ` ${esc(t('optional'))}`}</label><input id="rate-mobile" name="mobile" type="tel" inputmode="numeric" maxlength="14" autocomplete="tel-national" placeholder="98XXXXXXXX" value="${esc(draw && state.waSignin ? verifiedMobile() : '')}"></div></div>
       <label class="qr-check lucky-consent"><input type="checkbox" name="consent"> <span>${esc(t('rateConsent', { s: shop.name }))}</span></label></div>`;
   }
   const cleanMobile = (value) => value.replace(/[\s-]/g, '');
@@ -3724,6 +3832,8 @@
     else if (data.contacts) openContacts(ownerShop(data.contacts));
     else if (data.loyaltyEdit) loyaltyForm(ownerShop(data.loyaltyEdit));
     else if (data.loyaltyList) openLoyalty(ownerShop(data.loyaltyList));
+    else if ('verifyShop' in data) ensureMobile('signInOwner').then((mobile) => { if (mobile) { state.dashboard = null; renderBusiness(); } });
+    else if (data.redeemCode) getRedeemCode(data.redeemCode, target);
     else if (data.redeem) { const shop = ownerShop(data.shopId); openRedemptions(shop, shop.offers.find((offer) => offer.id === data.redeem)); }
     else if (data.drawEntries) openDrawEntries(data.drawEntries);
     else if (data.drawPick) pickWinner(data.drawPick, false);

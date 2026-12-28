@@ -24,9 +24,10 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput,
                                          QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryPage, DrawInput, DrawOut,
                                          ContactPage, ClaimInput, EarnInput, JoinCardInput, LoyaltyInput, LoyaltyPage, MyCard,
-                                         OwnerCard, VideoCard, VideoLikeInput, RedeemInput, RedemptionPage)
+                                         OwnerCard, VideoCard, VideoLikeInput, RedeemInput, RedemptionPage, MyRedeemCode)
 from app.models.user import User, UserRole, active_user_by_auth_id
-from app.security.dependencies import bearer_scheme, get_current_auth_user_id
+from app.security.dependencies import (AuthIdentity, bearer_scheme, get_auth_identity, get_current_auth_user_id,
+                                       get_optional_identity)
 
 router = APIRouter()
 admin_router = APIRouter()
@@ -39,6 +40,7 @@ ERROR_STATUS = {
     service.PaymentNeededError: status.HTTP_402_PAYMENT_REQUIRED,
     service.UnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
     service.ForbiddenError: status.HTTP_403_FORBIDDEN,
+    service.MobileNeededError: status.HTTP_428_PRECONDITION_REQUIRED,
     rules.RuleError: status.HTTP_422_UNPROCESSABLE_ENTITY,
     PosterRejected: status.HTTP_422_UNPROCESSABLE_ENTITY,
 }
@@ -52,13 +54,13 @@ async def _run(action: Awaitable[T]) -> T:
         raise HTTPException(status_code=ERROR_STATUS[type(exc)], detail=str(exc)) from exc
 
 
-async def current_actor(auth_id: UUID = Depends(get_current_auth_user_id), session: AsyncSession = Depends(get_db),
+async def current_actor(identity: AuthIdentity = Depends(get_auth_identity), session: AsyncSession = Depends(get_db),
                         settings: Settings = Depends(get_settings)) -> service.Actor:
     """The signed-in owner; platform admins (same rule as the admin console) may manage every shop."""
-    user = await session.scalar(active_user_by_auth_id(auth_id))
+    user = await session.scalar(active_user_by_auth_id(identity.auth_user_id))
     allowed = settings.admin_email_list
     is_admin = bool(user is not None and user.role is UserRole.PLATFORM_ADMIN and (not allowed or user.email.lower() in allowed))
-    return service.Actor(auth_id, is_admin)
+    return service.Actor(identity.auth_user_id, is_admin, identity.mobile)
 
 
 EMAIL_CACHE_SECONDS = 300
@@ -217,15 +219,25 @@ async def qr_page(slug: Slug, session: AsyncSession = Depends(get_db), settings:
 
 @router.post("/qr/{slug}/reviews", response_model=ReviewResult, status_code=status.HTTP_201_CREATED)
 async def qr_review(slug: Slug, payload: ReviewInput, request: Request, session: AsyncSession = Depends(get_db),
-                    settings: Settings = Depends(get_settings)) -> ReviewResult:
+                    settings: Settings = Depends(get_settings),
+                    identity: AuthIdentity | None = Depends(get_optional_identity)) -> ReviewResult:
     """A private review for the shop owner (no login; one per device per shop per day). With bill number + mobile +
-    consent while a lucky draw runs, it also enters the draw; a mobile with consent joins the shop's customer list."""
+    consent while a lucky draw runs, it also enters the draw; a mobile with consent joins the shop's customer list.
+    Once WhatsApp sign-in is on, a draw entry needs the WhatsApp-verified mobile of the signed-in customer (428)."""
     ip = client_ip(request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
                    settings.trusted_proxy_hops)
-    return await _run(service.add_review(session, settings, slug, payload, ip))
+    return await _run(service.add_review(session, settings, slug, payload, ip, identity.mobile if identity else None))
 
 
 # ---------- signed-in visitors ----------
+
+
+@router.post("/{offer_id}/redeem-code", response_model=MyRedeemCode)
+async def redeem_code(offer_id: UUID, identity: AuthIdentity = Depends(get_auth_identity),
+                      session: AsyncSession = Depends(get_db)) -> MyRedeemCode:
+    """The customer's 6-digit claim code for a "first N customers" offer, tied to their WhatsApp-verified mobile (428
+    until verified). The same code comes back on every call; it counts once the shop enters it."""
+    return await _run(service.my_redeem_code(session, identity.auth_user_id, identity.mobile, offer_id))
 
 
 @router.get("/video-likes")
@@ -253,10 +265,11 @@ async def my_loyalty_cards(user: UUID = Depends(get_current_auth_user_id), sessi
 
 
 @router.post("/loyalty/cards", response_model=MyCard, status_code=status.HTTP_201_CREATED)
-async def join_loyalty_card(payload: JoinCardInput, user: UUID = Depends(get_current_auth_user_id),
+async def join_loyalty_card(payload: JoinCardInput, identity: AuthIdentity = Depends(get_auth_identity),
                             session: AsyncSession = Depends(get_db), settings: Settings = Depends(get_settings)) -> MyCard:
-    """Create the customer's card at a shop with their mobile (returns the existing card if they already have one)."""
-    return await _run(service.join_card(session, settings, user, payload))
+    """Create the customer's card at a shop with their mobile (returns the existing card if they already have one).
+    Once WhatsApp sign-in is on, the card uses the account's WhatsApp-verified mobile (428 until they verify it)."""
+    return await _run(service.join_card(session, settings, identity.auth_user_id, payload, identity.mobile))
 
 
 @router.delete("/loyalty/cards/{card_id}", status_code=status.HTTP_204_NO_CONTENT)

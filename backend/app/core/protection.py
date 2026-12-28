@@ -39,7 +39,9 @@ IMAGE_PATH = re.compile(r"^/offers/(posters|offer-images|video-covers|menu)/[^/]
 COUNTER_RULE = Rule("offer-events", 60, 60, "ip", strike=False)
 COUNTER_PATH = re.compile(r"^/offers/events$|^/offers/shops/[^/]+/events$|^/offers/videos/[^/]+/(play|share)$")
 WRITE_RULES = (Rule("write-ip", 60, 60, "ip"), Rule("write-user", 30, 60, "user"))
-EXEMPT = (re.compile(r"^/health(/db)?$"), re.compile(r"^/payments/webhook$"))
+EXEMPT = (re.compile(r"^/health(/db)?$"), re.compile(r"^/payments/webhook$"),
+          # Signed by Supabase (Standard Webhooks); Supabase applies its own per-number code limits.
+          re.compile(r"^/auth/hooks/send-sms$"))
 PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     # Public search and type-ahead: generous, but stops scraping the whole directory.
     ("GET", re.compile(r"^/(profiles|workers|workers/jobs|services/suggest)$|^/locations/"), (Rule("search", 120, 60, "ip"),)),
@@ -72,6 +74,7 @@ PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     ("POST", re.compile(r"^/offers/loyalty/cards$"), (Rule("offer-loyalty-join", 10, 3600, "user"),)),
     # Owners record each customer of a "first N customers" offer at the counter, so this allows a busy day.
     ("POST", re.compile(r"^/offers/owner/offers/[^/]+/redemptions$"), (Rule("offer-redeem", 300, 3600, "user"),)),
+    ("POST", re.compile(r"^/offers/[^/]+/redeem-code$"), (Rule("offer-code", 30, 3600, "user"),)),
     ("POST", re.compile(r"^/offers/owner/shops(/[^/]+/(offers|menu|menu/pdf|videos|packs/grant|qr/trial|draws))?$|^/offers/owner/offers/[^/]+/(banners|images)$|^/offers/owner/draws/[^/]+/(pick|cancel)$"),
      (Rule("offer-upload", 30, 3600, "user"),)),
     ("POST", re.compile(r"^/offers/owner/packs/(order|verify)$"), (Rule("offer-payments", 20, 600, "user"),)),

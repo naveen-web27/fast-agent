@@ -22,7 +22,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&display=swap" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="/assets/location.js?v=20261218b"></script>
-  <script defer src="/assets/offers.js?v=20261227b"></script>
+  <script defer src="/assets/wa-signin.js?v=20261227a"></script>
+  <script defer src="/assets/offers.js?v=20261227e"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -176,6 +177,9 @@
     .chips { margin-top:8px; }
     .chips button { flex:none; padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--muted); font-size:13px; font-weight:700; cursor:pointer; }
     .chips button[aria-pressed="true"] { color:var(--chip-on-ink); border-color:var(--chip-on-line); background:var(--chip-on-bg); }
+    .wa-btn { display:inline-flex; align-items:center; gap:6px; color:#fff !important; background:#128c4a !important; border-color:#128c4a !important; }
+    .wa-btn svg { flex:none; }
+    .verified-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:999px; background:#e6f6ec; color:#0b6b3a; font-size:12px; font-weight:800; vertical-align:middle; }
     .sub-chips { margin-top:6px; }
     .sub-chips button { padding:4px 11px; font-size:12px; }
     .sub-chips[hidden] { display:none; }
@@ -272,6 +276,11 @@
     .redeem-field .redeem-limit input[type=number] { width:96px; }
     .redeem-field .redeem-modes { margin:8px 0 4px; }
     .redeem-form .actions { margin-top:4px; }
+    .redeem-code { display:grid; gap:2px; justify-items:center; padding:10px; border-radius:12px; border:2px dashed #c9972b; background:var(--surface); }
+    .redeem-code strong { font-size:30px; letter-spacing:.25em; font-variant-numeric:tabular-nums; }
+    .redeem-code small { text-align:center; }
+    .redeem-code-form input { font-size:22px; letter-spacing:.3em; text-align:center; }
+    .redeem-manual { margin:6px 0 10px; } .redeem-manual summary { cursor:pointer; color:var(--muted); font-weight:700; font-size:13px; }
     /* Big banner sponsor tag, admin tools and owner videos */
     .sponsored { display:table; margin:0 0 12px; padding:3px 9px; border-radius:8px; font-size:11px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; color:#1b1029; background:rgba(255,255,255,.85); vertical-align:middle; }
     .slide .copy .shop-line .state { vertical-align:middle; margin-right:6px; }

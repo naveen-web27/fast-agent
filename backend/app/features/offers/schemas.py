@@ -267,13 +267,14 @@ class LoyaltyInput(Strict):
 class JoinCardInput(Strict):
     """A signed-in customer creates their loyalty card at a shop with their mobile (the owner finds it by mobile)."""
     shop: str = Field(pattern=r"^[a-z0-9]{6,16}$")
-    mobile: str = Field(max_length=20)
+    # Ignored once WhatsApp sign-in is on: the card uses the account's WhatsApp-verified mobile.
+    mobile: str | None = Field(default=None, max_length=20)
     name: str = Field(default="", max_length=40)
 
     @field_validator("mobile")
     @classmethod
-    def valid_mobile(cls, value: str) -> str:
-        return rules.phone_number(value, mobile=True)
+    def valid_mobile(cls, value: str | None) -> str | None:
+        return rules.phone_number(value, mobile=True, required=False)
 
 
 class EarnInput(Strict):
@@ -283,14 +284,22 @@ class EarnInput(Strict):
 
 
 class RedeemInput(Strict):
-    """Owner records a customer who got a "first N customers" offer."""
-    mobile: str = Field(max_length=20)
+    """Owner records a customer who got a "first N customers" offer: the customer's 6-digit claim code (from their
+    WhatsApp-verified account), or their mobile typed in (email optional)."""
+    code: str | None = Field(default=None, pattern=r"^[0-9]{6}$")
+    mobile: str | None = Field(default=None, max_length=20)
     email: str | None = Field(default=None, max_length=254)
 
     @field_validator("mobile")
     @classmethod
-    def valid_mobile(cls, value: str) -> str:
-        return rules.phone_number(value, mobile=True)
+    def valid_mobile(cls, value: str | None) -> str | None:
+        return rules.phone_number(value, mobile=True, required=False)
+
+    @model_validator(mode="after")
+    def code_or_mobile(self) -> "RedeemInput":
+        if bool(self.code) == bool(self.mobile):
+            raise ValueError("Enter the customer's code or their mobile number.")
+        return self
 
     @field_validator("email")
     @classmethod
@@ -323,6 +332,8 @@ class ShopBrief(BaseModel):
     area: str
     district: str
     pincode: str
+    # The shop's phone or WhatsApp is its owner's WhatsApp-verified mobile ("✅ Verified shop", migration 050).
+    verified: bool = False
 
 
 class LoyaltyTier(BaseModel):
@@ -419,7 +430,20 @@ class RedemptionOut(BaseModel):
     id: UUID
     mobile: str
     email: str | None
+    # When the owner confirmed it (or typed it in).
     created_at: datetime
+    # Confirmed with the customer's claim code from their WhatsApp-verified account.
+    verified: bool = False
+
+
+class MyRedeemCode(BaseModel):
+    """A customer's claim code for a "first N customers" offer (shown at the counter or sent on WhatsApp)."""
+    offer_id: UUID
+    code: str
+    mobile: str
+    confirmed: bool
+    limit: int | None
+    count: int
 
 
 class RedemptionPage(BaseModel):
@@ -645,6 +669,8 @@ class OwnerShop(BaseModel):
     id: UUID
     slug: str
     name: str
+    # "✅ Verified shop": phone or WhatsApp is the owner's WhatsApp-verified mobile.
+    phone_verified: bool = False
     category: str
     about: str
     phone: str

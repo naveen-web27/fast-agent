@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import secrets
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
@@ -26,7 +27,7 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, 
                                          ReviewOut, ReviewPage, ReviewResult, ShopBrief, ShopDetail, ContactOut, ContactPage,
                                          DrawEntryOut, DrawEntryPage, DrawInput, DrawOut, DrawWinnerPublic, PublicDraw,
                                          ClaimInput, EarnInput, JoinCardInput, LoyaltyEntryOut, LoyaltyInput, RedeemInput,
-                                         RedemptionOut, RedemptionPage,
+                                         RedemptionOut, RedemptionPage, MyRedeemCode,
                                          LoyaltyPage, LoyaltyPublic, LoyaltyTier, MonthTotal, MyCard, OwnerCard,
                                          ShopInput, ShopPage, SpotlightItem, SpotlightOut, VideoCard, VideoCreate, VideoPage,
                                          VideoText)
@@ -47,6 +48,11 @@ class NotFoundError(Exception):
 
 class ConflictError(Exception):
     """The action clashes with current state (no free slot, too many shops, already reported)."""
+
+
+class MobileNeededError(Exception):
+    """The caller must verify their WhatsApp number first (HTTP 428; the page opens WhatsApp verification and retries).
+    Raised only while WhatsApp sign-in is set up (Settings.whatsapp_signin)."""
 
 
 class ForbiddenError(Exception):
@@ -118,7 +124,7 @@ async def extra_images(session: AsyncSession, offer_ids: list[UUID]) -> dict[UUI
 
 def brief(shop: OfferShop) -> ShopBrief:
     return ShopBrief(slug=shop.slug, name=shop.name, category=shop.category, area=shop.area, district=shop.district,
-                     pincode=shop.pincode)
+                     pincode=shop.pincode, verified=shop.phone_verified_at is not None)
 
 
 def hhmm(value) -> str | None:
@@ -457,9 +463,10 @@ async def save_member(session: AsyncSession, auth_user_id: UUID, phone: str | No
 
 @dataclass(frozen=True)
 class Actor:
-    """Who is calling an owner endpoint. Admins can manage every shop."""
+    """Who is calling an owner endpoint. Admins can manage every shop. `mobile` = WhatsApp-verified mobile or None."""
     auth_id: UUID
     is_admin: bool = False
+    mobile: str | None = None
 
 
 def owner_clause(actor: Actor):
@@ -520,6 +527,23 @@ def _shop_fields(payload: ShopInput) -> dict:
     return payload.model_dump(exclude={"owner_email"})
 
 
+def _owner_number(shop: OfferShop, actor: Actor) -> bool:
+    """The owner (not an admin acting for them) has this shop's phone or WhatsApp as their WhatsApp-verified mobile."""
+    return bool(actor.mobile and not actor.is_admin and shop.owner_auth_id == actor.auth_id
+                and actor.mobile in (shop.phone, shop.whatsapp))
+
+
+def _sync_verified(shop: OfferShop, actor: Actor, now: datetime, numbers_changed: bool = False) -> bool:
+    """Keep the "Verified shop" mark right: set when the owner's verified mobile is the shop's number, cleared when the
+    shop's numbers change to ones they have not verified. Returns True if it changed."""
+    before = shop.phone_verified_at
+    if _owner_number(shop, actor):
+        shop.phone_verified_at = before if before and not numbers_changed else now
+    elif numbers_changed:
+        shop.phone_verified_at = None
+    return shop.phone_verified_at != before
+
+
 async def create_shop(session: AsyncSession, settings: Settings, actor: Actor, payload: ShopInput) -> OwnerShop:
     """Owners add their own shop. Admins can add one for an owner's Google email; it moves to them when they sign in."""
     rules.check_text(settings.offer_blocked_words, payload.name, payload.about, payload.address, payload.order_note)
@@ -532,6 +556,7 @@ async def create_shop(session: AsyncSession, settings: Settings, actor: Actor, p
     await _check_profile_link(session, actor, payload.profile_id)
     shop = OfferShop(slug=rules.new_slug(), owner_email=payload.owner_email,
                      owner_auth_id=None if payload.owner_email else actor.auth_id, **_shop_fields(payload))
+    _sync_verified(shop, actor, now_utc())
     session.add(shop)
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
@@ -545,8 +570,10 @@ async def update_shop(session: AsyncSession, settings: Settings, actor: Actor, s
     shop = await _owned_shop(session, actor, shop_id, lock=True)
     if payload.profile_id != shop.profile_id:
         await _check_profile_link(session, actor, payload.profile_id)
+    numbers = (shop.phone, shop.whatsapp)
     for key, value in _shop_fields(payload).items():
         setattr(shop, key, value)
+    _sync_verified(shop, actor, now_utc(), numbers_changed=(shop.phone, shop.whatsapp) != numbers)
     # A new owner email hands the shop over: the next person to sign in with that email gets it.
     if payload.owner_email and payload.owner_email != (shop.owner_email or "").lower():
         shop.owner_email = payload.owner_email
@@ -652,7 +679,7 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
             id=banner.id, pincode=banner.pincode, starts_at=banner.starts_at, ends_at=banner.ends_at, position=banner.position,
             amount_paise=banner.amount_paise, note=banner.note))
     return OwnerShop(
-        id=shop.id, slug=shop.slug, name=shop.name, category=shop.category, about=shop.about, phone=shop.phone,
+        id=shop.id, slug=shop.slug, name=shop.name, phone_verified=shop.phone_verified_at is not None, category=shop.category, about=shop.about, phone=shop.phone,
         whatsapp=shop.whatsapp, address=shop.address, area=shop.area, district=shop.district, pincode=shop.pincode,
         maps_url=shop.maps_url, order_url=shop.order_url, profile_id=shop.profile_id, status=shop.status,
         admin_note=shop.admin_note, owner_email=shop.owner_email, claimed=shop.owner_auth_id is not None,
@@ -708,6 +735,8 @@ async def dashboard(session: AsyncSession, settings: Settings, actor: Actor, que
     else:
         stmt = stmt.where(OfferShop.owner_auth_id == actor.auth_id).order_by(OfferShop.created_at)
     shops = (await session.scalars(stmt)).all()
+    if any([_sync_verified(shop, actor, now) for shop in shops]):
+        await session.commit()
     member = await session.get(OfferMember, actor.auth_id)
     return OwnerDashboard(shops=[await _owner_shop(session, shop, now, settings) for shop in shops],
                           pricing=pricing(settings), member_phone=member.phone if member else None,
@@ -742,6 +771,7 @@ async def create_offer(session: AsyncSession, settings: Settings, actor: Actor, 
     await _owned_shop(session, actor, shop_id, lock=True)
     pack = rules.pick_pack(await _pack_slots(session, shop_id, now, lock=True), now)
     if pack is None:
+        _check_free_verified(settings, shop, actor, now)
         pack = await _start_free_pack(session, settings, shop, now)
     ends_at = rules.offer_window(now, pack.expires_at, payload.ends_on, settings.offer_default_days, settings.offer_max_days)
     offer = Offer(shop_id=shop_id, pack_id=pack.pack_id, slug=rules.new_slug(), poster=poster, poster_type=poster_type,
@@ -749,6 +779,20 @@ async def create_offer(session: AsyncSession, settings: Settings, actor: Actor, 
     session.add(offer)
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
+
+
+def _check_free_verified(settings: Settings, shop: OfferShop, actor: Actor, now: datetime) -> None:
+    """Free offers are counted by shop phone, so once WhatsApp sign-in is on they need a verified shop: its phone or
+    WhatsApp must be the owner's WhatsApp-verified mobile. Admins acting for an owner are not checked."""
+    if not settings.whatsapp_signin or actor.is_admin:
+        return
+    _sync_verified(shop, actor, now)
+    if shop.phone_verified_at is not None:
+        return
+    if not actor.mobile:
+        raise MobileNeededError("Verify your WhatsApp number to use free offers.")
+    raise ConflictError(f"Free offers need the shop's phone or WhatsApp to be your verified number (+91 {actor.mobile}). "
+                        f"Change it in ✎ Edit shop details, or pay to publish.")
 
 
 async def _free_usage(session: AsyncSession, shop: OfferShop, now: datetime) -> tuple[int, bool]:
@@ -1081,7 +1125,8 @@ def review_client_key(shop_id: UUID, device: str | None, ip: str) -> str:
     return hashlib.sha256(f"{shop_id}:{f'd:{device}' if device else f'ip:{ip}'}".encode()).hexdigest()
 
 
-async def add_review(session: AsyncSession, settings: Settings, slug: str, payload: ReviewInput, ip: str) -> ReviewResult:
+async def add_review(session: AsyncSession, settings: Settings, slug: str, payload: ReviewInput, ip: str,
+                     verified: str | None = None) -> ReviewResult:
     now = now_utc()
     shop = await session.scalar(select(OfferShop).where(OfferShop.slug == slug, OfferShop.status == "active").with_for_update())
     if shop is None:
@@ -1102,6 +1147,13 @@ async def add_review(session: AsyncSession, settings: Settings, slug: str, paylo
     # Lucky draw: only while one runs, and only with all four of rating, review, bill number and mobile.
     draw = await _running_draw(session, shop.id, now) if payload.bill_no else None
     if draw is not None:
+        # Once WhatsApp sign-in is on, entries use the customer's WhatsApp-verified mobile: one real person, one entry.
+        if settings.whatsapp_signin:
+            if not verified:
+                raise MobileNeededError("Verify your WhatsApp number to join the lucky draw.")
+            if not payload.consent:
+                raise rules.RuleError("Please tick the box to agree, to join the lucky draw.")
+            mobile = verified
         if not mobile:
             raise rules.RuleError("Add your mobile number to join the lucky draw.")
         if len(comment) < rules.DRAW_REVIEW_MIN_CHARS:
@@ -1264,8 +1316,10 @@ async def my_cards(session: AsyncSession, settings: Settings, user: UUID) -> lis
     return [await _my_card(session, settings, card, shop, entries[card.id], now) for card, shop in rows]
 
 
-async def join_card(session: AsyncSession, settings: Settings, user: UUID, payload: JoinCardInput) -> MyCard:
-    """The customer creates their card at a shop (one per account and one per mobile at that shop)."""
+async def join_card(session: AsyncSession, settings: Settings, user: UUID, payload: JoinCardInput,
+                    verified: str | None = None) -> MyCard:
+    """The customer creates their card at a shop (one per account and one per mobile at that shop). Once WhatsApp
+    sign-in is on, the card uses their WhatsApp-verified mobile, so nobody can take someone else's number."""
     now = now_utc()
     shop = await session.scalar(select(OfferShop).where(OfferShop.slug == payload.shop, OfferShop.status == "active"))
     if shop is None:
@@ -1276,11 +1330,18 @@ async def join_card(session: AsyncSession, settings: Settings, user: UUID, paylo
         return await _my_card(session, settings, mine, shop, (await _card_entries(session, [mine.id]))[mine.id], now)
     if not shop.loyalty_mode or not await _qr_open(session, settings, shop, now, start_trial=False):
         raise ConflictError("This shop has no loyalty card right now.")
+    mobile = payload.mobile
+    if settings.whatsapp_signin:
+        if not verified:
+            raise MobileNeededError("Verify your WhatsApp number to get a loyalty card.")
+        mobile = verified
+    if not mobile:
+        raise rules.RuleError("Enter your 10-digit mobile number.")
     name = payload.name.strip()
     rules.check_text(settings.offer_blocked_words, name)
-    if await session.scalar(select(exists().where(OfferLoyaltyCard.shop_id == shop.id, OfferLoyaltyCard.mobile == payload.mobile))):
+    if await session.scalar(select(exists().where(OfferLoyaltyCard.shop_id == shop.id, OfferLoyaltyCard.mobile == mobile))):
         raise ConflictError("This mobile number already has a card at this shop. If it is yours, ask the shop to remove it.")
-    card = OfferLoyaltyCard(shop_id=shop.id, auth_user_id=user, mobile=payload.mobile, name=name)
+    card = OfferLoyaltyCard(shop_id=shop.id, auth_user_id=user, mobile=mobile, name=name)
     session.add(card)
     try:
         await session.commit()
@@ -1406,16 +1467,16 @@ async def remove_loyalty_card(session: AsyncSession, actor: Actor, card_id: UUID
 
 
 async def _redemption_page(session: AsyncSession, offer: Offer, page: int, search: str | None = None) -> RedemptionPage:
-    query = select(OfferRedemption).where(OfferRedemption.offer_id == offer.id)
+    query = select(OfferRedemption).where(OfferRedemption.offer_id == offer.id, OfferRedemption.confirmed_at.is_not(None))
     if search:
         query = query.where(OfferRedemption.mobile.like(f"%{search}"))
     total = await session.scalar(select(func.count()).select_from(query.subquery())) or 0
-    rows = (await session.scalars(query.order_by(OfferRedemption.created_at.desc(), OfferRedemption.id)
+    rows = (await session.scalars(query.order_by(OfferRedemption.confirmed_at.desc(), OfferRedemption.id)
                                   .offset((page - 1) * rules.REDEEM_PAGE_SIZE).limit(rules.REDEEM_PAGE_SIZE))).all()
     return RedemptionPage(offer_id=offer.id, title=offer.title, limit=offer.redeem_limit, count=offer.redeem_count,
                           mode=offer.redeem_mode, total=total, page=page, page_size=rules.REDEEM_PAGE_SIZE,
-                          results=[RedemptionOut(id=row.id, mobile=row.mobile, email=row.email, created_at=row.created_at)
-                                   for row in rows])
+                          results=[RedemptionOut(id=row.id, mobile=row.mobile, email=row.email, created_at=row.confirmed_at,
+                                                 verified=row.auth_user_id is not None) for row in rows])
 
 
 async def owner_redemptions(session: AsyncSession, actor: Actor, offer_id: UUID, page: int,
@@ -1426,8 +1487,8 @@ async def owner_redemptions(session: AsyncSession, actor: Actor, offer_id: UUID,
 
 
 async def add_redemption(session: AsyncSession, actor: Actor, offer_id: UUID, payload: RedeemInput) -> RedemptionPage:
-    """Owner records a customer who got the offer: +1 on its count. The offer row stays locked until commit, so two
-    staff saving at once cannot pass the limit."""
+    """Owner records a customer who got the offer: +1 on its count. By the customer's claim code (WhatsApp-verified) or
+    their mobile typed in. The offer row stays locked until commit, so two staff saving at once cannot pass the limit."""
     offer, shop = await _owned_offer(session, actor, offer_id)
     now = now_utc()
     if offer.redeem_limit is None:
@@ -1436,12 +1497,21 @@ async def add_redemption(session: AsyncSession, actor: Actor, offer_id: UUID, pa
         raise ConflictError("Customers can be added only while the offer is running.")
     if rules.redeem_full(offer.redeem_limit, offer.redeem_count):
         raise ConflictError(f"All {offer.redeem_limit} spots are taken. Raise the limit in Edit offer to add more.")
-    earlier = await session.scalar(select(OfferRedemption.created_at).where(OfferRedemption.offer_id == offer.id,
-                                                                            OfferRedemption.mobile == payload.mobile))
-    if earlier is not None:
-        day = earlier.astimezone(rules.IST).strftime("%d %b")
-        raise ConflictError(f"This mobile already got this offer on {day}.")
-    session.add(OfferRedemption(offer_id=offer.id, mobile=payload.mobile, email=payload.email, created_by=actor.auth_id))
+    match = (OfferRedemption.code == payload.code) if payload.code else (OfferRedemption.mobile == payload.mobile)
+    row = await session.scalar(select(OfferRedemption).where(OfferRedemption.offer_id == offer.id, match))
+    if row is not None and row.confirmed_at is not None:
+        day = row.confirmed_at.astimezone(rules.IST).strftime("%d %b")
+        raise ConflictError(f"{'This code was already used' if payload.code else 'This mobile already got this offer'} on {day}.")
+    if row is None and payload.code:
+        raise NotFoundError("No customer has this code for this offer. Check the 6 digits on their phone.")
+    if row is None:
+        session.add(OfferRedemption(offer_id=offer.id, mobile=payload.mobile, email=payload.email, created_by=actor.auth_id,
+                                    confirmed_at=now))
+    else:
+        # A customer who got a code: the owner confirms it (by the code, or by typing the same mobile).
+        row.confirmed_at, row.created_by = now, actor.auth_id
+        if payload.email and not row.email:
+            row.email = payload.email
     # updated_at is left alone: it versions the poster image URL.
     offer.redeem_count += 1
     await session.commit()
@@ -1458,9 +1528,47 @@ async def remove_redemption(session: AsyncSession, actor: Actor, redemption_id: 
         raise NotFoundError("Customer entry not found")
     redemption, offer = row
     await session.delete(redemption)
-    offer.redeem_count = max(0, offer.redeem_count - 1)
+    if redemption.confirmed_at is not None:
+        offer.redeem_count = max(0, offer.redeem_count - 1)
     await session.commit()
     return await _redemption_page(session, offer, 1)
+
+
+async def my_redeem_code(session: AsyncSession, user: UUID, mobile: str | None, offer_id: UUID) -> MyRedeemCode:
+    """A customer's 6-digit claim code for a "first N customers" offer, made with their WhatsApp-verified mobile.
+    One per account and per mobile per offer; asking again returns the same code. It counts once the owner enters it."""
+    if not mobile:
+        raise MobileNeededError("Verify your WhatsApp number to get your code.")
+    now = now_utc()
+    found = (await session.execute(select(Offer, OfferShop).join(OfferShop, OfferShop.id == Offer.shop_id)
+                                   .where(Offer.id == offer_id, live_offer(now)).options(*NO_IMAGES)
+                                   .with_for_update(of=Offer))).first()
+    if found is None:
+        raise NotFoundError("This offer has ended.")
+    offer = found[0]
+    if offer.redeem_limit is None:
+        raise ConflictError("This offer is for everyone — no code needed.")
+    row = await session.scalar(select(OfferRedemption).where(
+        OfferRedemption.offer_id == offer.id, or_(OfferRedemption.auth_user_id == user, OfferRedemption.mobile == mobile)))
+    if row is None:
+        if rules.redeem_full(offer.redeem_limit, offer.redeem_count):
+            raise ConflictError(f"All {offer.redeem_limit} spots are taken.")
+        taken = set(await session.scalars(select(OfferRedemption.code).where(OfferRedemption.offer_id == offer.id,
+                                                                             OfferRedemption.code.is_not(None))))
+        code = next(code for code in (f"{secrets.randbelow(1_000_000):06d}" for _ in range(50)) if code not in taken)
+        row = OfferRedemption(offer_id=offer.id, mobile=mobile, auth_user_id=user, code=code)
+        session.add(row)
+        await session.commit()
+    elif row.code is None:
+        # The owner typed this mobile in earlier: it is already counted, so give it a code for the record.
+        row.code, row.auth_user_id = f"{secrets.randbelow(1_000_000):06d}", user
+        try:
+            await session.commit()
+        except IntegrityError:
+            await session.rollback()
+            raise ConflictError("Please try again.") from None
+    return MyRedeemCode(offer_id=offer.id, code=row.code, mobile=row.mobile, confirmed=row.confirmed_at is not None,
+                        limit=offer.redeem_limit, count=offer.redeem_count)
 
 
 # ---------- table QR: lucky draw ----------
