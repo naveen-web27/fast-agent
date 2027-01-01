@@ -15,6 +15,15 @@ test.describe('Shop owner · analytics and shop bar', () => {
     await expect(bar.locator('[data-analytics]')).toBeVisible();
   });
 
+  test('owners with a shop see it first (pitch folded) and the section tabs stay visible', async ({ page, offers }, info) => {
+    await offers.open('?view=business');
+    await expect(page.locator('#view-business .pitch-fold')).toBeVisible();
+    await expect(page.locator('#view-business .pitch-fold .biz-hero')).toBeHidden();
+    await page.locator(`[data-shop-panel="${SHOP}"] [data-qr-panel]`).scrollIntoViewIfNeeded();
+    await expect(page.locator('.switcher [data-view="business"]')).toBeInViewport();
+    if (info.project.name !== 'mobile') await expect(page.locator('.switcher-sep')).toHaveText('For shops');
+  });
+
   test('analytics shows totals, the funnel, busy hours, areas and past offers', async ({ page, api, offers }) => {
     await offers.open('?view=business');
     await page.locator(`[data-shop-panel="${SHOP}"] .shop-bar [data-analytics]`).click();

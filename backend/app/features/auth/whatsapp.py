@@ -1,5 +1,6 @@
 """Sends WhatsApp sign-in codes through Meta's WhatsApp Cloud API (a dedicated number, no Business-app coexistence)."""
 import logging
+import re
 
 import httpx
 
@@ -32,13 +33,31 @@ def configured(settings: Settings) -> bool:
     return bool(settings.whatsapp_token and settings.whatsapp_phone_number_id and settings.whatsapp_otp_template)
 
 
+def setup_problem(settings: Settings) -> str | None:
+    """A clear message for common setting mix-ups (Meta only answers "template does not exist"), else None."""
+    template, language = settings.whatsapp_otp_template.strip(), settings.whatsapp_otp_language.strip()
+    if template.isdigit():
+        return (f"WHATSAPP_OTP_TEMPLATE is a number ({template}); it must be the template's name, e.g. "
+                "rightoffers_login_code (WhatsApp Manager -> Message templates)")
+    if not re.fullmatch(r"[a-z0-9_]{1,512}", template):
+        return "WHATSAPP_OTP_TEMPLATE must be the template name: lowercase letters, digits and underscores only"
+    if not re.fullmatch(r"[a-z]{2,3}(_[A-Z]{2})?", language):
+        return f"WHATSAPP_OTP_LANGUAGE must be the template's language code, e.g. en_US or en (got {language!r})"
+    if not settings.whatsapp_phone_number_id.strip().isdigit():
+        return "WHATSAPP_PHONE_NUMBER_ID must be the numeric Phone number ID from WhatsApp -> API Setup, not the phone number"
+    return None
+
+
 async def send_otp(settings: Settings, to: str, code: str) -> str:
     """Send the code to `to` ('919876543210'); returns Meta's message id."""
     if not configured(settings):
         logger.error("WhatsApp sign-in is not configured (WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_OTP_TEMPLATE)")
         raise WhatsAppNotConfiguredError("WhatsApp sign-in is not configured")
-    url = f"{GRAPH_URL}/{settings.whatsapp_api_version}/{settings.whatsapp_phone_number_id}/messages"
-    body = otp_message(to, code, settings.whatsapp_otp_template, settings.whatsapp_otp_language)
+    if problem := setup_problem(settings):
+        logger.error("WhatsApp sign-in setting problem: %s", problem)
+        raise WhatsAppDeliveryError("WhatsApp sign-in is not set up correctly yet. Please sign in with Google for now.", 503)
+    url = f"{GRAPH_URL}/{settings.whatsapp_api_version}/{settings.whatsapp_phone_number_id.strip()}/messages"
+    body = otp_message(to, code, settings.whatsapp_otp_template.strip(), settings.whatsapp_otp_language.strip())
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.post(url, json=body, headers={"Authorization": f"Bearer {settings.whatsapp_token}"})
@@ -57,6 +76,10 @@ async def send_otp(settings: Settings, to: str, code: str) -> str:
                      str(error.get("message") or response.text)[:300])
         if code_no in RECIPIENT_ERRORS:
             raise WhatsAppDeliveryError(RECIPIENT_ERRORS[code_no], 400)
+        if code_no == 132001:
+            logger.error("Template %r in language %r is not approved in the WhatsApp account of this phone number: check "
+                         "WHATSAPP_OTP_TEMPLATE / WHATSAPP_OTP_LANGUAGE against WhatsApp Manager -> Message templates",
+                         settings.whatsapp_otp_template, settings.whatsapp_otp_language)
         if code_no in RATE_ERRORS:
             raise WhatsAppDeliveryError("Too many codes right now. Please wait a minute and try again.", 429)
         raise WhatsAppDeliveryError("We could not send the WhatsApp code. Please try again or sign in with Google.")

@@ -181,6 +181,11 @@ class WiringTests(unittest.TestCase):
         route = deps.split("async def get_auth_identity(", 1)[1]
         self.assertLess(route.index("server_tokens.is_ours(token)"), route.index("_supabase_user_id("))
 
+    def test_common_setting_mixups_are_named_in_the_logs(self):
+        source = (ROOT / "app/features/auth/whatsapp.py").read_text()
+        for phrase in ["template.isdigit()", "WHATSAPP_OTP_LANGUAGE must be", "WHATSAPP_PHONE_NUMBER_ID must be", "132001"]:
+            self.assertIn(phrase, source)
+
     def test_migration_schema_and_models_agree(self):
         import re
         migration = (ROOT.parent / "db/migrations/052_server_auth.sql").read_text()

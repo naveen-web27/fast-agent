@@ -241,6 +241,10 @@ on only while WhatsApp sign-in is set up (`Settings.whatsapp_signin`); before th
 
 ## Shop owner bar and poster shortcut
 
+- The section tabs (Offers · Shops & menus · Offer videos | **For shops**: Shop owners · Create poster) stay under the
+  header while scrolling on desktop (phones keep the bottom tab bar); the owner tabs are a separate gold group so
+  shoppers and shop owners each find their part. Owners who already have a shop see it first; the pitch and pricing
+  fold into "How RightOffers works & pricing".
 - Each shop on the **Shop owners** tab starts with a bar (shop name, **+ New offer poster**, **📊 Analytics**, **🎨 Poster maker**) that stays under the top bar while scrolling through that shop; on phones the buttons scroll sideways.
 - **🎨 Poster maker** on a shop now has **📣 Use for new offer**: the poster becomes the first image of a New offer form with the title, discount, details, coupon and end date filled in — no download and upload again. **Download** still works for printing or WhatsApp status.
 

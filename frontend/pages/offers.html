@@ -132,9 +132,17 @@
     .pill-btn[disabled] { opacity:.5; cursor:not-allowed; }
 
     /* Section switcher (top on wide screens, bottom tab bar on phones) */
-    .switcher { max-width:1240px; margin:14px auto 0; padding:0 16px; display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; }
+    /* Section tabs stay under the header while scrolling (phones: bottom tab bar, below). --top-h / --switch-h are
+       measured by offers.js; other sticky bars sit under both (--sticky-top). */
+    :root { --sticky-top:calc(var(--top-h,58px) + var(--switch-h,60px)); }
+    .switcher { position:sticky; top:var(--top-h,58px); z-index:35; margin:0; padding:10px max(16px, calc((100% - 1240px) / 2 + 16px)); display:flex; align-items:center; gap:8px; overflow-x:auto; scrollbar-width:none;
+      background:var(--header-bg); backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%); border-bottom:1px solid var(--line); }
+    /* Shopper tabs, then a clearly separate "For shops" group (Play review: owner features were hard to find). */
+    .switcher-sep { flex:none; display:flex; align-items:center; gap:8px; margin-left:auto; padding-left:6px; color:var(--muted); font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; }
+    .switcher-sep::before { content:""; width:1px; height:26px; background:var(--line); }
+    .switcher button.for-shops { border-color:var(--accent-line); background:var(--accent-soft); }
     .switcher::-webkit-scrollbar { display:none; }
-    .switcher button { flex:none; display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:16px; border:1px solid var(--line); background:var(--surface); cursor:pointer; font-weight:800; font-size:15px; transition:all .25s; }
+    .switcher button { flex:none; display:flex; align-items:center; gap:8px; padding:9px 15px; border-radius:16px; border:1px solid var(--line); background:var(--surface); cursor:pointer; font-weight:800; font-size:15px; transition:all .25s; }
     .switcher button[aria-current="page"] { color:var(--accent-ink); background:var(--accent-grad); border-color:transparent; box-shadow:0 12px 30px var(--glow); }
     main { max-width:1240px; margin:0 auto; padding:8px 16px 90px; }
 
@@ -188,7 +196,7 @@
     .spot-nav.prev { left:12px; } .spot-nav.next { right:12px; }
 
     /* Toolbar: tabs, categories, search */
-    .toolbar { position:sticky; top:58px; z-index:30; margin:18px -16px 0; padding:10px 16px; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); background:var(--toolbar-bg); border-bottom:1px solid var(--line); }
+    .toolbar { position:sticky; top:var(--sticky-top); z-index:30; margin:18px -16px 0; padding:10px 16px; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); background:var(--toolbar-bg); border-bottom:1px solid var(--line); }
     .tabs, .chips { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; }
     .tabs::-webkit-scrollbar, .chips::-webkit-scrollbar { display:none; }
     .tabs button { flex:none; padding:9px 15px; border-radius:999px; border:1px solid transparent; background:transparent; color:var(--muted); font-weight:800; cursor:pointer; transition:all .2s; }
@@ -549,6 +557,9 @@
 
     /* Business dashboard */
     .biz { margin-top:20px; display:grid; gap:18px; }
+    .pitch-fold { padding:12px 18px; }
+    .pitch-fold summary { cursor:pointer; font-weight:800; color:var(--muted); }
+    .pitch-fold[open] summary { margin-bottom:12px; }
     .panel { min-width:0; padding:20px; border-radius:24px; border:1px solid var(--line); background:var(--bg-2); box-shadow:var(--card-shadow); }
     .panel h2 { margin:0 0 4px; font-size:22px; }
     .panel > p { margin:0 0 12px; color:var(--muted); }
@@ -570,7 +581,7 @@
     .slot-bar i.used { background:var(--accent-grad); border-color:transparent; }
     .owner-offers { display:grid; gap:12px; margin-top:14px; }
     /* Shop owner bar: stays under the top bar while scrolling through a shop's offers, menu and QR. */
-    .shop-bar { position:sticky; top:var(--top-h,58px); z-index:25; display:flex; align-items:center; gap:10px; justify-content:space-between; margin:-20px -20px 14px; padding:10px 16px; border-radius:24px 24px 0 0; background:var(--bg-2); border-bottom:1px solid var(--line); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+    .shop-bar { position:sticky; top:var(--sticky-top); z-index:25; display:flex; align-items:center; gap:10px; justify-content:space-between; margin:-20px -20px 14px; padding:10px 16px; border-radius:24px 24px 0 0; background:var(--bg-2); border-bottom:1px solid var(--line); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
     .shop-bar > strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:15px; }
     .shop-bar-actions { display:flex; gap:6px; min-width:0; overflow-x:auto; scrollbar-width:none; }
     .shop-bar-actions::-webkit-scrollbar { display:none; }
@@ -898,7 +909,11 @@
     }
     /* Phones: app-style bottom tab bar instead of the top switcher */
     @media (max-width:720px) {
-      .switcher { position:fixed; left:0; right:0; bottom:0; z-index:60; margin:0; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); gap:4px; justify-content:space-around; overflow:visible;
+      :root { --sticky-top:var(--top-h,58px); }
+      .switcher-sep { margin:0; padding:0; font-size:0; gap:0; }
+      .switcher-sep::before { height:30px; }
+      .switcher button.for-shops { border-color:transparent; background:transparent; }
+      .switcher { position:fixed; top:auto; left:0; right:0; bottom:0; z-index:60; margin:0; padding:6px 6px calc(6px + env(safe-area-inset-bottom)); gap:4px; justify-content:space-around; overflow:visible; border-bottom:0;
         background:var(--header-bg); backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%); border-top:1px solid var(--line); }
       .switcher button { flex:1; flex-direction:column; gap:2px; padding:6px 2px; border:0; border-radius:14px; background:transparent; font-size:11px; font-weight:800; color:var(--muted); box-shadow:none; }
       .switcher button span:first-child { font-size:20px; line-height:1; }
@@ -958,8 +973,9 @@
     <button type="button" data-view="offers" aria-current="page"><span aria-hidden="true">🔥</span><span data-t="navOffers">Offers</span></button>
     <button type="button" data-view="shops"><span aria-hidden="true">🏪</span><span class="long" data-t="navShops">Shops & menus</span><span class="short" data-t="navShopsShort">Shops</span></button>
     <button type="button" data-view="videos"><span aria-hidden="true">▶️</span><span class="long" data-t="navVideos">Offer videos</span><span class="short" data-t="navVideosShort">Videos</span></button>
-    <button type="button" data-view="business"><span aria-hidden="true">💼</span><span class="long" data-t="navBusiness">Shop owners</span><span class="short" data-t="navBusinessShort">Owners</span></button>
-    <button type="button" data-view="poster"><span aria-hidden="true">🎨</span><span class="long" data-t="navPoster">Create poster</span><span class="short" data-t="navPosterShort">Poster</span></button>
+    <span class="switcher-sep" aria-hidden="true" data-t="navForShops">For shops</span>
+    <button type="button" class="for-shops" data-view="business"><span aria-hidden="true">💼</span><span class="long" data-t="navBusiness">Shop owners</span><span class="short" data-t="navBusinessShort">Owners</span></button>
+    <button type="button" class="for-shops" data-view="poster"><span aria-hidden="true">🎨</span><span class="long" data-t="navPoster">Create poster</span><span class="short" data-t="navPosterShort">Poster</span></button>
   </nav>
   <main id="main">
     <section id="view-offers" aria-labelledby="hero-title">

@@ -155,7 +155,7 @@
       loyMyTitle: '🎟️ My loyalty cards', loyMySub: 'All your shop loyalty cards in one place.', loyMyEmpty: 'No cards yet. Open a shop with 🎟️ Loyalty card and tap "Get loyalty card".',
       loyMyReady: '{n} reward(s) ready to claim', loyMySignIn: 'Sign in to see your loyalty cards.', loyMonthly: 'Last 6 months', loyRecent: 'Recent', loyOpenShop: 'Open shop',
       loyTotalSpend: 'spent (last 6 months)', loyTotalVisits: 'visits (last 6 months)', loyBalanceSpend: 'on your card', loyBalanceVisits: 'on your card',
-      navMyCards: 'My cards', accountLabel: 'Your account', menuCards: 'My loyalty cards', menuShops: 'My shops & offers',
+      navForShops: 'For shops', pitchFold: 'ℹ️ How RightOffers works & pricing', navMyCards: 'My cards', accountLabel: 'Your account', menuCards: 'My loyalty cards', menuShops: 'My shops & offers',
       menuVerify: 'Verify my WhatsApp', viaGoogle: 'Signed in with Google', viaWhatsApp: 'Signed in with WhatsApp', accountUser: 'RightOffers user',
       videoCardFlag: '▶ Video', videoWatch: 'Watch video', videoShareText: '▶ {t} — {s}', videoMoreOffers: 'Videos from shops near you',
       endsPlanNote: 'Your plan ends {d}, so this cannot run longer. Buy a new pack to extend it into the next month.',
@@ -456,6 +456,18 @@
     if (state.view === 'business') renderBusiness();
     if (state.view === 'poster') prefillPosterShop();
   }
+  // Heights of the sticky header and section tabs, so sticky bars below them line up (CSS --top-h, --switch-h).
+  function measureStickyBars() {
+    const root = document.documentElement.style;
+    const top = $('.top');
+    const tabs = $('.switcher');
+    if (top) root.setProperty('--top-h', `${top.offsetHeight}px`);
+    if (tabs && getComputedStyle(tabs).position === 'sticky') root.setProperty('--switch-h', `${tabs.offsetHeight}px`);
+  }
+  measureStickyBars();
+  window.addEventListener('resize', measureStickyBars);
+  if ('ResizeObserver' in window) new ResizeObserver(measureStickyBars).observe($('.top'));
+
   // ---------- account button ----------
   function renderAccount() {
     closeAccountMenu();
@@ -1329,14 +1341,14 @@
     const { shops, is_admin: isAdmin } = state.dashboard;
     root.innerHTML = `<div class="biz">${isAdmin ? `<section class="panel admin-panel"><h2>${esc(t('adminTitle'))}</h2><p>${esc(t('adminHelp'))}</p>
         <form class="search" data-admin-search><input name="q" type="search" maxlength="80" value="${esc(state.adminQuery || '')}" placeholder="${esc(t('adminSearch'))}">
-        <button class="pill-btn" type="submit">🔍</button><button class="pill-btn glow" type="button" data-new-shop>${esc(t('adminAdd'))}</button></form></section>` : pitchHtml(config)}
+        <button class="pill-btn" type="submit">🔍</button><button class="pill-btn glow" type="button" data-new-shop>${esc(t('adminAdd'))}</button></form></section>`
+        // Owners who already have a shop see it first; the pitch folds away (new owners still get it in full).
+        : shops.length ? `<details class="panel pitch-fold"><summary>${esc(t('pitchFold'))}</summary>${pitchHtml(config)}</details>` : pitchHtml(config)}
       ${shops.map(shopPanelHtml).join('')}
       <div class="panel" style="text-align:center"><button class="pill-btn glow" type="button" data-new-shop>${esc(shops.length ? t('addShop') : t('createShop'))}</button>
       <p style="margin:10px 0 0;font-size:13px">${esc(state.session.user.email || (verifiedMobile() ? `+91 ${verifiedMobile()}` : ''))}</p></div>
       ${isAdmin ? '' : `<div class="panel help-panel"><div><h3>${esc(t('contactTitle'))}</h3><p>${esc(t('contactText'))}</p></div><div class="actions">${contactLinksHtml()}</div></div>`}</div>`;
     handlePendingPoster();
-    const top = $('.top');
-    if (top) document.documentElement.style.setProperty('--top-h', `${top.offsetHeight}px`);
   }
   // A designed cover for PDF menus (no page preview): category icon, shop name and an "Open menu" call to action.
   function menuCoverHtml(shop, page, small = false) {

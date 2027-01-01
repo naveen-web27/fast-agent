@@ -15,6 +15,14 @@ def test_shop_bar_stays_visible_while_scrolling(offers, page):
     expect(bar.locator("[data-analytics]")).to_be_visible()
 
 
+def test_owner_sees_shop_first_and_section_tabs_stay_visible(offers, page):
+    offers.open("?view=business")
+    expect(page.locator("#view-business .pitch-fold")).to_be_visible()
+    expect(page.locator("#view-business .pitch-fold .biz-hero")).to_be_hidden()
+    page.locator(f'[data-shop-panel="{ANBU}"] [data-qr-panel]').scroll_into_view_if_needed()
+    expect(page.locator('.switcher [data-view="business"]')).to_be_in_viewport()
+
+
 def test_analytics_shows_totals_funnel_hours_areas_and_past_offers(offers, page, api):
     offers.open("?view=business")
     page.locator(f'[data-shop-panel="{ANBU}"] .shop-bar [data-analytics]').click()
