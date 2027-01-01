@@ -13,6 +13,7 @@ def test_visitor_is_asked_to_sign_in(offers, page, api):
 @pytest.mark.role("customer")
 def test_my_cards_button_opens_the_empty_list(offers, page):
     offers.open()
+    page.locator("#account").click()
     expect(page.locator("#my-cards")).to_be_visible()
     page.locator("#my-cards").click()
     expect(page.locator("#view-cards h1")).to_have_text("🎟️ My loyalty cards")

@@ -14,6 +14,7 @@ test.describe('Customer · my loyalty cards', () => {
 
     test('the My cards button opens the (empty) card list', async ({ page, offers }) => {
       await offers.open();
+      await page.locator('#account').click();
       await expect(page.locator('#my-cards')).toBeVisible();
       await page.locator('#my-cards').click();
       await expect(page.locator('#view-cards h1')).toHaveText('🎟️ My loyalty cards');

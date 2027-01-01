@@ -17,10 +17,13 @@ def test_sign_in_starts_google_and_returns_to_same_page(offers, page):
 @pytest.mark.role("customer")
 def test_sign_out_returns_to_visitor_view(offers, page):
     offers.open()
-    expect(page.locator("#logout")).to_be_visible()
+    expect(page.locator("#account")).to_be_visible()
     expect(page.locator("#login")).to_be_hidden()
+    page.locator("#account").click()
+    expect(page.locator("#account-menu")).to_contain_text("Signed in with Google")
     page.locator("#logout").click()
     expect(page.locator("#login")).to_be_visible()
+    expect(page.locator("#account")).to_be_hidden()
     expect(page.locator("#my-cards")).to_be_hidden()
 
 

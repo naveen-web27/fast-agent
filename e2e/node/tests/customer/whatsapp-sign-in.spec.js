@@ -21,16 +21,23 @@ test.describe('Customer · WhatsApp sign-in', () => {
     await expect(dialog.locator('.rcwa-error')).toHaveText('That code is wrong. Check WhatsApp and try again.');
     await dialog.locator('#rcwa-code').fill('123456');
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator('#logout')).toBeVisible();
+    await expect(page.locator('#account')).toBeVisible();
+    await page.locator('#account').click();
+    await expect(page.locator('#account-menu')).toContainText('Signed in with WhatsApp');
+    await expect(page.locator('#account-sub')).toHaveText('+91 98765 43210');
+    await expect(page.locator('#account-verify')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#account-menu')).toBeHidden();
 
     await offers.card('Christmas plum cake festival').locator('[data-like]').click();
     await expect.poll(() => api.calls('PUT', /\/vote$/).length).toBe(1);
     expect(api.calls('PUT', /\/vote$/)[0].role).toBe('customer');
 
     await page.reload();
-    await expect(page.locator('#logout')).toBeVisible();
+    await expect(page.locator('#account')).toBeVisible();
     expect(api.calls('GET', '/offers/votes').at(-1).role).toBe('customer');
 
+    await page.locator('#account').click();
     await page.locator('#logout').click();
     await expect(page.locator('#login')).toBeVisible();
     await expect.poll(() => api.calls('POST', '/auth/session/logout').length).toBe(1);

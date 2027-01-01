@@ -30,16 +30,23 @@ def test_signs_in_with_a_whatsapp_code_stays_after_reload_and_signs_out(offers, 
     expect(dialog.locator(".rcwa-error")).to_have_text("That code is wrong. Check WhatsApp and try again.")
     dialog.locator("#rcwa-code").fill("123456")
     expect(dialog).to_have_count(0)
-    expect(page.locator("#logout")).to_be_visible()
+    expect(page.locator("#account")).to_be_visible()
+    page.locator("#account").click()
+    expect(page.locator("#account-menu")).to_contain_text("Signed in with WhatsApp")
+    expect(page.locator("#account-sub")).to_have_text("+91 98765 43210")
+    expect(page.locator("#account-verify")).to_be_hidden()
+    page.keyboard.press("Escape")
+    expect(page.locator("#account-menu")).to_be_hidden()
 
     offers.card("Christmas plum cake festival").locator("[data-like]").click()
     eventually(page, lambda: len(api.calls("PUT", VOTE)) == 1)
     assert api.calls("PUT", VOTE)[0].role == "customer"
 
     page.reload()
-    expect(page.locator("#logout")).to_be_visible()
+    expect(page.locator("#account")).to_be_visible()
     assert api.calls("GET", "/offers/votes")[-1].role == "customer"
 
+    page.locator("#account").click()
     page.locator("#logout").click()
     expect(page.locator("#login")).to_be_visible()
     eventually(page, lambda: len(api.calls("POST", "/auth/session/logout")) == 1)

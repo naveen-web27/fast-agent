@@ -17,10 +17,13 @@ test.describe('Customer · sign in and out', () => {
 
     test('shows Sign out, and signing out returns to the visitor view', async ({ page, offers }) => {
       await offers.open();
-      await expect(page.locator('#logout')).toBeVisible();
+      await expect(page.locator('#account')).toBeVisible();
       await expect(page.locator('#login')).toBeHidden();
+      await page.locator('#account').click();
+      await expect(page.locator('#account-menu')).toContainText('Signed in with Google');
       await page.locator('#logout').click();
       await expect(page.locator('#login')).toBeVisible();
+      await expect(page.locator('#account')).toBeHidden();
       await expect(page.locator('#my-cards')).toBeHidden();
     });
 

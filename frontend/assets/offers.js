@@ -155,7 +155,8 @@
       loyMyTitle: '🎟️ My loyalty cards', loyMySub: 'All your shop loyalty cards in one place.', loyMyEmpty: 'No cards yet. Open a shop with 🎟️ Loyalty card and tap "Get loyalty card".',
       loyMyReady: '{n} reward(s) ready to claim', loyMySignIn: 'Sign in to see your loyalty cards.', loyMonthly: 'Last 6 months', loyRecent: 'Recent', loyOpenShop: 'Open shop',
       loyTotalSpend: 'spent (last 6 months)', loyTotalVisits: 'visits (last 6 months)', loyBalanceSpend: 'on your card', loyBalanceVisits: 'on your card',
-      navMyCards: 'My cards',
+      navMyCards: 'My cards', accountLabel: 'Your account', menuCards: 'My loyalty cards', menuShops: 'My shops & offers',
+      menuVerify: 'Verify my WhatsApp', viaGoogle: 'Signed in with Google', viaWhatsApp: 'Signed in with WhatsApp', accountUser: 'RightOffers user',
       videoCardFlag: '▶ Video', videoWatch: 'Watch video', videoShareText: '▶ {t} — {s}', videoMoreOffers: 'Videos from shops near you',
       endsPlanNote: 'Your plan ends {d}, so this cannot run longer. Buy a new pack to extend it into the next month.',
       sharesLabel: '{n} shares', likesLabel: '{n} likes',
@@ -361,6 +362,7 @@
   function applyLanguage() {
     $$('[data-t]').forEach((node) => { node.textContent = t(node.dataset.t); });
     $$('[data-tp]').forEach((node) => { node.placeholder = t(node.dataset.tp); });
+    $$('[data-ta]').forEach((node) => { node.setAttribute('aria-label', t(node.dataset.ta)); });
   }
 
   // ---------- sheets ----------
@@ -382,10 +384,12 @@
   }
   function closeSheet() { $$('.scrim').forEach((node) => node.closeSheet ? node.closeSheet() : node.remove()); }
   function askLogin(reason = 'signInLike') {
+    // WhatsApp first when it is on: most shoppers have WhatsApp, fewer use Gmail.
     const sheet = openSheet(`<h2>${esc(t('signInTitle'))}</h2><p>${esc(t(reason))}</p>
-      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('cancel'))}</button>
-      <button type="button" class="pill-btn glow" data-google>${esc(t('google'))}</button>
-      ${state.waSignin ? `<button type="button" class="pill-btn wa-btn" data-wa-signin>${window.RCWhatsApp.icon} ${esc(t('waContinue'))}</button>` : ''}</div>`);
+      <div class="login-choices">
+      ${state.waSignin ? `<button type="button" class="pill-btn wa-btn" data-wa-signin>${window.RCWhatsApp.icon} ${esc(t('waContinue'))}</button>` : ''}
+      <button type="button" class="pill-btn ${state.waSignin ? '' : 'glow'}" data-google>${esc(t('google'))}</button>
+      <button type="button" class="pill-btn ghost" data-close>${esc(t('cancel'))}</button></div>`);
     $('[data-google]', sheet).addEventListener('click', () => googleSignIn());
     $('[data-wa-signin]', sheet)?.addEventListener('click', () => { sheet.closeSheet(); whatsAppSignIn(); });
   }
@@ -434,8 +438,8 @@
       || (window.RCWhatsApp && window.RCWhatsApp.verifiedMobile(state.session) !== window.RCWhatsApp.verifiedMobile(session));
     state.session = session;
     $('#login').hidden = !!session;
-    $('#logout').hidden = !session;
-    $('#my-cards').hidden = !session;
+    $('#account-wrap').hidden = !session;
+    renderAccount();
     if (!changed) return;
     state.myCards = null;
     state.redeemCodes = {};
@@ -452,6 +456,42 @@
     if (state.view === 'business') renderBusiness();
     if (state.view === 'poster') prefillPosterShop();
   }
+  // ---------- account button ----------
+  function renderAccount() {
+    closeAccountMenu();
+    const user = state.session?.user;
+    if (!user) return;
+    const mobile = verifiedMobile();
+    const viaWhatsApp = Boolean(window.RCAuth?.isOwn(state.session));
+    const name = user.user_metadata?.full_name || user.user_metadata?.name || (user.email ? user.email.split('@')[0] : '') || t('accountUser');
+    const sub = user.email || (mobile ? `+91 ${mobile.slice(0, 5)} ${mobile.slice(5)}` : '');
+    const avatar = user.user_metadata?.avatar_url || user.user_metadata?.picture || '';
+    $$('.account-av').forEach((slot) => {
+      if (avatar && safeUrl(avatar)) slot.innerHTML = `<img src="${esc(safeUrl(avatar))}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover">`;
+      else if (window.RCAvatar) slot.innerHTML = window.RCAvatar.svg({ name: viaWhatsApp && !user.user_metadata?.full_name ? (mobile || name) : name, seed: user.id, round: true });
+      else slot.innerHTML = `<span class="fallback">${esc([...name][0] || '?').toUpperCase()}</span>`;
+    });
+    $('#account-name').textContent = name;
+    $('#account-sub').textContent = sub;
+    const via = $('#account-via');
+    via.textContent = viaWhatsApp ? `💬 ${t('viaWhatsApp')}` : `G ${t('viaGoogle')}`;
+    via.classList.toggle('wa', viaWhatsApp);
+    $('#account-verify').hidden = !(state.waSignin && !mobile);
+  }
+  function closeAccountMenu() {
+    const menu = $('#account-menu');
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    $('#account').setAttribute('aria-expanded', 'false');
+  }
+  function toggleAccountMenu() {
+    const menu = $('#account-menu');
+    const open = menu.hidden;
+    menu.hidden = !open;
+    $('#account').setAttribute('aria-expanded', String(open));
+    if (open) $('[role="menuitem"]:not([hidden])', menu)?.focus();
+  }
+
   async function initAuth() {
     try {
       const config = await (await fetch(`${API}/auth/provider-config`, { cache: 'no-store' })).json();
@@ -4012,7 +4052,13 @@
     new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting) && !$('#more').hidden && state.view === 'offers') loadOffers(); }, { rootMargin: '400px' }).observe($('#more'));
   }
   $('#login').addEventListener('click', () => signIn());
-  $('#logout').addEventListener('click', async () => { if (state.client) await state.client.auth.signOut(); await applySession(null); });
+  $('#logout').addEventListener('click', async () => { closeAccountMenu(); if (state.client) await state.client.auth.signOut(); await applySession(null); });
+  $('#account').addEventListener('click', (event) => { event.stopPropagation(); toggleAccountMenu(); });
+  $('#account-verify').addEventListener('click', async () => { closeAccountMenu(); if (await ensureMobile('waNeedTitle')) renderAccount(); });
+  // Any choice in the menu, a click outside it, or Escape closes it.
+  $('#account-menu').addEventListener('click', (event) => { if (event.target.closest('[role="menuitem"]')) setTimeout(closeAccountMenu, 0); });
+  document.addEventListener('click', (event) => { if (!event.target.closest('#account-wrap')) closeAccountMenu(); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !$('#account-menu').hidden) { closeAccountMenu(); $('#account').focus(); } });
   window.addEventListener('popstate', route);
 
   // ---------- theme, hero stats, area prompt, back to top, countdowns ----------

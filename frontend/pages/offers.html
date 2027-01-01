@@ -25,7 +25,8 @@
   <script defer src="/assets/rc-auth.js?v=20270101"></script>
   <script defer src="/assets/location.js?v=20261218b"></script>
   <script defer src="/assets/wa-signin.js?v=20270101"></script>
-  <script defer src="/assets/offers.js?v=20261227e"></script>
+  <script defer src="/assets/avatar.js?v=20270101"></script>
+  <script defer src="/assets/offers.js?v=20270101"></script>
   <style>
     /* Light = RightConnect green & white (default). Night = dark gold/pink cinema. Spotlight and the offer viewer
        stay dark "cinema screens" in both themes. */
@@ -110,6 +111,23 @@
     .pill-btn.glow:hover { box-shadow:0 12px 34px var(--glow); }
     .pill-btn.ghost { background:transparent; }
     .pill-btn.small { min-height:32px; padding:0 11px; font-size:13px; }
+    /* Account: avatar button with a small menu (who is signed in, how, and shortcuts). */
+    .account { position:relative; }
+    .account-btn { width:38px; height:38px; padding:0; border-radius:50%; border:2px solid var(--line); background:var(--surface); cursor:pointer; overflow:hidden; display:grid; place-items:center; }
+    .account-btn:focus-visible, .account-btn[aria-expanded="true"] { border-color:var(--gold); box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 25%,transparent); }
+    .account-av { display:block; width:100%; height:100%; border-radius:50%; overflow:hidden; }
+    .account-av .fallback { display:grid; place-items:center; width:100%; height:100%; background:var(--accent-grad); color:#fff; font-weight:800; font-size:15px; }
+    .account-av.big { width:46px; height:46px; flex:none; }
+    .account-menu { position:absolute; right:0; top:calc(100% + 8px); z-index:60; width:min(290px,calc(100vw - 24px)); padding:8px; border-radius:18px; border:1px solid var(--line); background:var(--bg-2); box-shadow:0 18px 50px rgba(8,12,28,.22); }
+    .account-head { display:flex; gap:12px; align-items:center; padding:10px 10px 12px; margin-bottom:6px; border-bottom:1px solid var(--line); }
+    .account-head div { min-width:0; display:grid; gap:2px; }
+    .account-head strong { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .account-head small { color:var(--muted); font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .account-via { justify-self:start; margin-top:3px; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:800; background:var(--surface-2); color:var(--muted); }
+    .account-via.wa { background:#e3f6ec; color:#0f7a40; }
+    .account-menu [role="menuitem"] { display:flex; align-items:center; gap:10px; width:100%; min-height:42px; padding:0 12px; border:0; border-radius:12px; background:none; color:var(--text); font:inherit; font-size:14px; font-weight:600; text-align:left; cursor:pointer; }
+    .account-menu [role="menuitem"]:hover, .account-menu [role="menuitem"]:focus-visible { background:var(--surface-2); outline:none; }
+    .account-menu .out { color:var(--danger-text, #b42335); }
     .pill-btn.danger { color:var(--danger-text); border-color:var(--danger-soft); }
     .pill-btn[disabled] { opacity:.5; cursor:not-allowed; }
 
@@ -181,6 +199,8 @@
     .chips button[aria-pressed="true"] { color:var(--chip-on-ink); border-color:var(--chip-on-line); background:var(--chip-on-bg); }
     .wa-btn { display:inline-flex; align-items:center; gap:6px; color:#fff !important; background:#128c4a !important; border-color:#128c4a !important; }
     .wa-btn svg { flex:none; }
+    .login-choices { display:grid; gap:10px; margin-top:16px; }
+    .login-choices .pill-btn { width:100%; min-height:48px; justify-content:center; font-size:15px; }
     .verified-badge { display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:999px; background:#e6f6ec; color:#0b6b3a; font-size:12px; font-weight:800; vertical-align:middle; }
     .sub-chips { margin-top:6px; }
     .sub-chips button { padding:4px 11px; font-size:12px; }
@@ -919,9 +939,18 @@
       <div class="top-actions">
         <div class="loc-slot" id="loc-slot"></div>
         <button class="theme-btn" id="theme" type="button" aria-pressed="false" aria-label="Night mode" title="Night mode">🌙</button>
-        <button class="pill-btn small" id="my-cards" type="button" hidden data-goto="cards">🎟️ <span data-t="navMyCards">My cards</span></button>
-        <button class="pill-btn small" id="login" type="button" data-t="login">Sign in</button>
-        <button class="pill-btn small ghost" id="logout" type="button" hidden data-t="logout">Sign out</button>
+        <button class="pill-btn small" id="login" type="button">👤 <span data-t="login">Sign in</span></button>
+        <div class="account" id="account-wrap" hidden>
+          <button class="account-btn" id="account" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu" data-ta="accountLabel" aria-label="Your account"><span class="account-av" aria-hidden="true"></span></button>
+          <div class="account-menu" id="account-menu" role="menu" hidden>
+            <div class="account-head"><span class="account-av big" aria-hidden="true"></span>
+              <div><strong id="account-name"></strong><small id="account-sub"></small><span class="account-via" id="account-via"></span></div></div>
+            <button type="button" role="menuitem" id="my-cards" data-goto="cards">🎟️ <span data-t="menuCards">My loyalty cards</span></button>
+            <button type="button" role="menuitem" data-goto="business">🏪 <span data-t="menuShops">My shops &amp; offers</span></button>
+            <button type="button" role="menuitem" id="account-verify" hidden>✅ <span data-t="menuVerify">Verify my WhatsApp</span></button>
+            <button type="button" role="menuitem" id="logout" class="out">🚪 <span data-t="logout">Sign out</span></button>
+          </div>
+        </div>
       </div>
     </div>
   </header>
