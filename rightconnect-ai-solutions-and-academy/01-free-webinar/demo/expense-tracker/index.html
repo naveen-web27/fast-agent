@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop Expense Tracker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f4f6fb; color: #1f2937; }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 16px; }
+    h1 { margin: 0 0 4px; font-size: 1.8rem; }
+    .subtitle { margin: 0 0 24px; color: #6b7280; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    form { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; font-weight: 600; }
+    input, select { padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; }
+    button { padding: 10px 16px; border: 0; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+    .primary { grid-column: 1 / -1; background: #2563eb; color: #fff; font-weight: 600; }
+    .error { grid-column: 1 / -1; color: #dc2626; margin: 0; min-height: 1.2em; }
+    .total { font-size: 2rem; font-weight: 700; margin: 0; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e5e7eb; }
+    li:last-child { border-bottom: 0; }
+    .meta { color: #6b7280; font-size: .85rem; }
+    .delete { background: #fee2e2; color: #b91c1c; padding: 6px 10px; }
+    .empty { color: #6b7280; }
+    @media (max-width: 520px) { form { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Shop Expense Tracker</h1>
+    <p class="subtitle">RightConnect AI Academy · Webinar demo</p>
+
+    <section class="card">
+      <form id="expense-form" novalidate>
+        <label>Date <input type="date" id="date" required></label>
+        <label>Category
+          <select id="category">
+            <option>Rent</option>
+            <option>Stock</option>
+            <option>Salary</option>
+            <option>Utilities</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Description <input type="text" id="description" placeholder="e.g. Electricity bill" maxlength="80"></label>
+        <label>Amount (₹) <input type="number" id="amount" min="0.01" step="0.01" placeholder="0"></label>
+        <p class="error" id="error" role="alert"></p>
+        <button type="submit" class="primary">Add expense</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <p class="meta">Total spent</p>
+      <p class="total" id="total">₹0.00</p>
+    </section>
+
+    <section class="card">
+      <h2>By category</h2>
+      <ul id="summary"></ul>
+    </section>
+
+    <section class="card">
+      <h2>Expenses</h2>
+      <ul id="list"></ul>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "rc-academy-expenses";
+    const form = document.getElementById("expense-form");
+    const dateInput = document.getElementById("date");
+    const categoryInput = document.getElementById("category");
+    const descriptionInput = document.getElementById("description");
+    const amountInput = document.getElementById("amount");
+    const errorEl = document.getElementById("error");
+    const totalEl = document.getElementById("total");
+    const summaryEl = document.getElementById("summary");
+    const listEl = document.getElementById("list");
+
+    const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+
+    function loadExpenses() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(saved) ? saved : [];
+      } catch {
+        return [];
+      }
+    }
+
+    let expenses = loadExpenses();
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+    }
+
+    function makeItem(main, meta, amount, onDelete) {
+      const li = document.createElement("li");
+      const info = document.createElement("div");
+      const title = document.createElement("div");
+      title.textContent = main;
+      info.appendChild(title);
+      if (meta) {
+        const metaEl = document.createElement("div");
+        metaEl.className = "meta";
+        metaEl.textContent = meta;
+        info.appendChild(metaEl);
+      }
+      const right = document.createElement("div");
+      right.textContent = rupees.format(amount) + " ";
+      if (onDelete) {
+        const btn = document.createElement("button");
+        btn.className = "delete";
+        btn.textContent = "Delete";
+        btn.addEventListener("click", onDelete);
+        right.appendChild(btn);
+      }
+      li.append(info, right);
+      return li;
+    }
+
+    function render() {
+      const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+      totalEl.textContent = rupees.format(total);
+
+      const byCategory = {};
+      expenses.forEach(e => { byCategory[e.category] = (byCategory[e.category] || 0) + e.amount; });
+
+      summaryEl.replaceChildren();
+      listEl.replaceChildren();
+
+      if (expenses.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "No expenses yet. Add your first one above.";
+        listEl.appendChild(empty);
+        summaryEl.appendChild(empty.cloneNode(true));
+        return;
+      }
+
+      Object.entries(byCategory)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([category, amount]) => summaryEl.appendChild(makeItem(category, "", amount)));
+
+      [...expenses]
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .forEach(e => listEl.appendChild(
+          makeItem(e.description, `${e.date} · ${e.category}`, e.amount, () => {
+            expenses = expenses.filter(x => x.id !== e.id);
+            save();
+            render();
+          })
+        ));
+    }
+
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const description = descriptionInput.value.trim();
+      const amount = Number(amountInput.value);
+
+      if (!dateInput.value) { errorEl.textContent = "Please choose a date."; return; }
+      if (!description) { errorEl.textContent = "Please enter a description."; return; }
+      if (!Number.isFinite(amount) || amount <= 0) { errorEl.textContent = "Amount must be greater than zero."; return; }
+
+      errorEl.textContent = "";
+      expenses.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+        date: dateInput.value,
+        category: categoryInput.value,
+        description,
+        amount: Math.round(amount * 100) / 100
+      });
+      save();
+      render();
+      descriptionInput.value = "";
+      amountInput.value = "";
+      descriptionInput.focus();
+    });
+
+    const today = new Date();
+    dateInput.value = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    render();
+  </script>
+</body>
+</html>
