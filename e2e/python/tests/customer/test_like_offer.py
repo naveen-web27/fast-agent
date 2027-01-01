@@ -13,7 +13,7 @@ VOTE = re.compile(r"/vote$")
 def test_visitor_is_asked_to_sign_in_and_nothing_is_sent(offers, page, api):
     offers.open()
     offers.card("Christmas plum cake festival").locator("[data-like]").click()
-    expect(offers.sheet()).to_contain_text("Sign in with Google to like or report")
+    expect(offers.sheet()).to_contain_text("Sign in to like or report")
     assert api.calls("PUT", VOTE) == []
     offers.sheet().locator("[data-google]").click()
     oauth = page.evaluate("window.__E2E_OAUTH_CALLS__")

@@ -467,3 +467,76 @@ class OfferVideoLike(Base):
                                                 primary_key=True)
     auth_user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
+
+
+class OfferStatsDaily(Base):
+    """Per offer per India day: card views, opens and shares. No FK to offers, so history outlives the poster. Migration 051."""
+    __tablename__ = "offer_stats_daily"
+    __table_args__ = (Index("offer_stats_daily_shop_idx", "shop_id", "day"), Index("offer_stats_daily_day_idx", "day"))
+
+    offer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    views: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    opens: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    shares: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+
+
+class OfferShopStatsDaily(Base):
+    """Per shop per India day: shop page views and contact taps. Migration 051."""
+    __tablename__ = "offer_shop_stats_daily"
+    __table_args__ = (Index("offer_shop_stats_daily_day_idx", "day"),)
+
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    views: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    whatsapp: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    maps: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    shares: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    scans: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    orders: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+
+
+class OfferShopReach(Base):
+    """Per shop per India day: activity by hour ('hour', '00'-'23') and visitor postal district ('area', '636'). Migration 051."""
+    __tablename__ = "offer_shop_reach"
+    __table_args__ = (CheckConstraint("kind IN ('hour', 'area')", name="offer_shop_reach_kind_check"),
+                      Index("offer_shop_reach_day_idx", "day"))
+
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(4), primary_key=True)
+    key: Mapped[str] = mapped_column(String(3), primary_key=True)
+    hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+
+
+class OfferSearchStats(Base):
+    """Anonymous feed searches and taps per India day, for the admin dashboard. Migration 051."""
+    __tablename__ = "offer_search_stats"
+    __table_args__ = (CheckConstraint("kind IN ('search', 'category', 'product', 'tab', 'area', 'hour')",
+                                      name="offer_search_stats_kind_check"),)
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(8), primary_key=True)
+    term: Mapped[str] = mapped_column(String(40), primary_key=True)
+    hits: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+
+
+class OfferResult(Base):
+    """An offer's results, copied when the offer is deleted (the owner's "Past offers"). Migration 051."""
+    __tablename__ = "offer_results"
+    __table_args__ = (Index("offer_results_shop_idx", "shop_id", "ends_at"),)
+
+    offer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    shop_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("offer_shops.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(80), nullable=False)
+    discount_label: Mapped[str | None] = mapped_column(String(24))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    click_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    share_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    like_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    redeem_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    archived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())

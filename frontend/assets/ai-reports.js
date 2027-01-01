@@ -282,6 +282,13 @@
     ta: ['அசுவினி', 'பரணி', 'கார்த்திகை', 'ரோகிணி', 'மிருகசீரிடம்', 'திருவாதிரை', 'புனர்பூசம்', 'பூசம்', 'ஆயில்யம்', 'மகம்', 'பூரம்', 'உத்திரம்', 'அஸ்தம்', 'சித்திரை', 'சுவாதி', 'விசாகம்', 'அனுஷம்', 'கேட்டை', 'மூலம்', 'பூராடம்', 'உத்திராடம்', 'திருவோணம்', 'அவிட்டம்', 'சதயம்', 'பூரட்டாதி', 'உத்திரட்டாதி', 'ரேவதி'],
     en: ['Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashirsha', 'Ardra', 'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati']
   };
+  // Razorpay checkout: the signed-in email and/or WhatsApp-verified mobile (WhatsApp sign-in has no email).
+  function payerPrefill() {
+    const user = state.session && state.session.user;
+    if (!user) return {};
+    const digits = String(user.phone || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '');
+    return { ...(user.email ? { email: user.email } : {}), ...(user.phone_confirmed_at && /^[6-9]\d{9}$/.test(digits) ? { contact: `+91${digits}` } : {}) };
+  }
   const state = {
     language: 'ta', services: [], aiAvailable: false, selected: null, session: null,
     client: null, members: [], membersLoaded: false, report: null, inputs: null,
@@ -1448,11 +1455,10 @@
       if (!window.Razorpay) throw error('payUnavailable');
       const order = await porutham(`/${kattam.kind}/order`, kattamBody(kattam));
       if (!order || typeof order.order_id !== 'string' || typeof order.key_id !== 'string' || !Number.isInteger(order.amount)) throw error('invalidResponse');
-      const email = state.session && state.session.user && state.session.user.email;
       const checkout = new window.Razorpay({
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR',
         name: 'RightConnect', description: t(lockedKey('lockedTitle')), theme: { color: '#7d1410' },
-        prefill: email ? { email } : {},
+        prefill: payerPrefill(),
         ...(/\bRightOffersAndroid\//.test(navigator.userAgent) ? { webview_intent: true } : {}),
         handler: response => { confirmKattamPayment(kattam, response); },
         modal: { ondismiss: () => { if (state.kattamPaying && !state.kattamPending) { setPaying(false); setPayStatus(t('payCancelled')); } } }
@@ -1653,7 +1659,7 @@
       const checkout = new window.Razorpay({
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect',
         description: t('packOffer').replace('{price}', rupees(order.amount)).replace('{n}', order.reports).replace('{days}', order.days),
-        theme: { color: '#7d1410' }, prefill: state.session.user && state.session.user.email ? { email: state.session.user.email } : {},
+        theme: { color: '#7d1410' }, prefill: payerPrefill(),
         ...(/\bRightOffersAndroid\//.test(navigator.userAgent) ? { webview_intent: true } : {}),
         handler: response => { confirmPack(response); },
         modal: { ondismiss: () => { if (state.kattamPaying && !state.packConfirming) { setPaying(false); setPayStatus(t('payCancelled')); } } }

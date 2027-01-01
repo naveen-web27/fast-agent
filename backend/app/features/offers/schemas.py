@@ -216,10 +216,13 @@ class ReportInput(Strict):
 class EventInput(Strict):
     kind: Literal["view", "share", "click"]
     offer_ids: list[UUID] = Field(min_length=1, max_length=30)
+    # The visitor's chosen PIN code; only its postal district (first 3 digits) is kept, for "where viewers are".
+    near: str | None = Field(default=None, pattern=r"^[1-9][0-9]{5}$")
 
 
 class ShopEventInput(Strict):
     kind: Literal["view", "call", "whatsapp", "maps", "share", "scan", "order"]
+    near: str | None = Field(default=None, pattern=r"^[1-9][0-9]{5}$")
 
 
 class ReviewInput(Strict):
@@ -871,3 +874,123 @@ class AdminSummary(BaseModel):
     paid_packs_30d: int
     revenue_paise_30d: int
     banner_revenue_paise_30d: int
+
+
+# ---------- analytics (migration 051) ----------
+
+
+class StatTotals(BaseModel):
+    """Offer cards seen in the feed (views), offers opened (opens) and shared, plus shop page views and contact taps."""
+    views: int = 0
+    opens: int = 0
+    shares: int = 0
+    shop_views: int = 0
+    calls: int = 0
+    whatsapp: int = 0
+    maps: int = 0
+    orders: int = 0
+    scans: int = 0
+    shop_shares: int = 0
+    feeds: int = 0
+
+
+class StatDay(StatTotals):
+    day: date
+
+
+class AreaHits(BaseModel):
+    area: str
+    name: str | None = None
+    hits: int
+
+
+class TermHits(BaseModel):
+    term: str
+    hits: int
+
+
+class OfferResultOut(BaseModel):
+    """One offer's results: all-time totals, plus views/opens within the chosen period."""
+    offer_id: UUID
+    slug: str | None = None
+    title: str
+    discount_label: str | None = None
+    starts_at: datetime
+    ends_at: datetime
+    status: Literal["live", "paused", "ended", "hidden", "deleted"]
+    views: int = 0
+    opens: int = 0
+    shares: int = 0
+    likes: int = 0
+    redeemed: int = 0
+    open_rate: float | None = None
+    period_views: int = 0
+    period_opens: int = 0
+
+
+class ShopAnalytics(BaseModel):
+    days: int
+    since: date
+    until: date
+    totals: StatTotals
+    previous: StatTotals
+    series: list[StatDay]
+    hours: list[int]
+    peak_hour: int | None = None
+    areas: list[AreaHits]
+    offers: list[OfferResultOut]
+
+
+class TopOffer(BaseModel):
+    offer_id: UUID
+    slug: str | None = None
+    title: str
+    shop_name: str
+    shop_slug: str
+    category: str
+    views: int
+    opens: int
+    shares: int
+    open_rate: float | None = None
+
+
+class TopShop(BaseModel):
+    shop_id: UUID
+    slug: str
+    name: str
+    category: str
+    area: str
+    views: int
+    opens: int
+    shop_views: int
+    contacts: int
+
+
+class CategoryStats(BaseModel):
+    category: str
+    views: int
+    opens: int
+    contacts: int
+
+
+class AdminAnalytics(BaseModel):
+    days: int
+    since: date
+    until: date
+    totals: StatTotals
+    previous: StatTotals
+    series: list[StatDay]
+    hours: list[int]
+    peak_hour: int | None = None
+    new_shops: int
+    new_offers: int
+    active_shops: int
+    top_offers: list[TopOffer]
+    top_shops: list[TopShop]
+    categories: list[CategoryStats]
+    visitor_areas: list[AreaHits]
+    viewer_areas: list[AreaHits]
+    searches: list[TermHits]
+    products: list[TermHits]
+    category_taps: list[TermHits]
+    tabs: list[TermHits]

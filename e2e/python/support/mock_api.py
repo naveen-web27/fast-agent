@@ -139,6 +139,12 @@ class MockApi:
         return {**shop, **copy.deepcopy(self.data["ownerShopExtras"]), "offers": offers,
                 "menu": self.data["menu"] if key == "anbu" else [], **extra}
 
+    def wa_session(self, mobile: str | None) -> dict:
+        customer = self.users["customer"]
+        return {"access_token": customer["token"], "refresh_token": "e2e-refresh-customer-000000", "token_type": "bearer",
+                "expires_in": 3600, "expires_at": 4102444800,
+                "user": {"id": customer["id"], "phone": f"+91{mobile}", "phone_confirmed_at": "2027-01-01T00:00:00Z", "email": ""}}
+
     def role_for(self, token: str | None) -> str:
         if not token:
             return "visitor"
@@ -182,6 +188,27 @@ class MockApi:
 
         if method == "GET" and p == "/auth/provider-config":
             return Result(200, self.data["providerConfig"])
+        # RightConnect's own WhatsApp sign-in (code 123456 works; the session belongs to the e2e customer).
+        if method == "GET" and p == "/auth/whatsapp/me":
+            return need_auth() or Result(200, {"mobile": None})
+        if method == "POST" and p == "/auth/whatsapp/code":
+            if not re.fullmatch(r"[6-9]\d{9}", str(body.get("mobile") or "")):
+                return validation("Enter your 10-digit WhatsApp number (starts with 6, 7, 8 or 9).")
+            if body.get("purpose") == "verify" and not signed_in:
+                return need_auth()
+            return Result(204)
+        if method == "POST" and p == "/auth/whatsapp/verify":
+            if body.get("code") != "123456":
+                return Result(400, {"detail": "That code is wrong. Check WhatsApp and try again."})
+            if body.get("purpose") == "verify":
+                return need_auth() or Result(200, {"mobile": body.get("mobile")})
+            return Result(200, self.wa_session(body.get("mobile")))
+        if method == "POST" and p == "/auth/session/refresh":
+            if body.get("refresh_token") != "e2e-refresh-customer-000000":
+                return Result(401, {"detail": "Please sign in again."})
+            return Result(200, self.wa_session("9876543210"))
+        if method == "POST" and p == "/auth/session/logout":
+            return Result(204)
         if method == "GET" and p == "/locations/search":
             return Result(200, self.data["places"])
         if method == "GET" and (m := re.fullmatch(r"/locations/(\d+)", p)):
@@ -322,6 +349,13 @@ class MockApi:
                     return not_found("Shop not found")
                 shop.update({**body, "id": shop["id"], "slug": shop["slug"]})
                 return Result(200, shop)
+            if method == "GET" and (m := re.fullmatch(r"/offers/owner/shops/([^/]+)/analytics", p)):
+                if not find(m.group(1)):
+                    return not_found("Shop not found")
+                days = int(query.get("days") or 30) if str(query.get("days") or "30").isdigit() else 0
+                if days not in (7, 30, 90):
+                    return validation("days must be 7, 30 or 90")
+                return Result(200, {**copy.deepcopy(self.data["shopAnalytics"]), "days": days})
             if method == "PUT" and (m := re.fullmatch(r"/offers/owner/offers/([^/]+)/today", p)):
                 shop = next((s for s in shops if any(o["id"] == m.group(1) for o in s["offers"])), None)
                 if not shop:

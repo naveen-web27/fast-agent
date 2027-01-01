@@ -15,7 +15,8 @@ from app.core.config import Settings, get_settings
 from app.core.protection import client_ip
 from app.db.session import get_db
 from app.features.admin.router import require_platform_admin
-from app.features.offers import payments, rules, service
+from app.features.auth import server_tokens
+from app.features.offers import analytics, analytics_service, payments, rules, service
 from app.features.offers.moderation import PosterRejected
 from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, AdminSummary, Category, EventInput, MemberInput,
                                          OfferCreate, OfferDetail, OfferPage, OfferText, OwnerDashboard, OwnerShop,
@@ -24,7 +25,8 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          BannerInput, VideoCreate, VideoText, VideoPage, SpotlightOut, ImageInput, PauseInput,
                                          QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryPage, DrawInput, DrawOut,
                                          ContactPage, ClaimInput, EarnInput, JoinCardInput, LoyaltyInput, LoyaltyPage, MyCard,
-                                         OwnerCard, VideoCard, VideoLikeInput, RedeemInput, RedemptionPage, MyRedeemCode)
+                                         OwnerCard, VideoCard, VideoLikeInput, RedeemInput, RedemptionPage, MyRedeemCode,
+                                         AdminAnalytics, ShopAnalytics)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import (AuthIdentity, bearer_scheme, get_auth_identity, get_current_auth_user_id,
                                        get_optional_identity)
@@ -69,6 +71,9 @@ _email_cache: dict[str, tuple[str | None, float]] = {}
 
 async def verified_email(token: str, settings: Settings) -> str | None:
     """The caller's confirmed email from Supabase (Google sign-in emails are confirmed), lower-case; None if unknown."""
+    # WhatsApp sessions are ours and carry no email; only Google (Supabase) sign-ins can claim admin-added shops.
+    if server_tokens.is_ours(token):
+        return None
     key = hashlib.sha256(token.encode()).hexdigest()
     cached = _email_cache.get(key)
     if cached and cached[1] > time.monotonic():
@@ -113,6 +118,8 @@ async def feed(
 ) -> OfferPage:
     """Live offers, nearest first. Tabs: trending (recent likes), new, ending (≤3 days left), liked, festival.
     `product` narrows to a product type (e.g. biryani): tagged offers first, then offers that mention it."""
+    if page == 1 and not shop:
+        analytics.BUFFER.feed(tab, category, product, q, near)
     return await service.list_offers(session, tab, page, page_size, near, near_city, category, q, shop, product)
 
 
@@ -201,14 +208,14 @@ async def menu_file(page_id: UUID, session: AsyncSession = Depends(get_db)) -> R
 
 
 @router.post("/events", status_code=status.HTTP_204_NO_CONTENT)
-async def offer_events(payload: EventInput, session: AsyncSession = Depends(get_db)) -> None:
-    """Anonymous view/share/click counters for owner stats."""
-    await service.count_offer_event(session, payload.kind, payload.offer_ids)
+async def offer_events(payload: EventInput) -> None:
+    """Anonymous view/share/click counters for owner stats. Added up in memory and written in batches (no DB call here)."""
+    analytics.BUFFER.offer_event(payload.kind, payload.offer_ids, payload.near)
 
 
 @router.post("/shops/{slug}/events", status_code=status.HTTP_204_NO_CONTENT)
-async def shop_events(slug: Slug, payload: ShopEventInput, session: AsyncSession = Depends(get_db)) -> None:
-    await service.count_shop_event(session, slug, payload.kind)
+async def shop_events(slug: Slug, payload: ShopEventInput) -> None:
+    analytics.BUFFER.shop_event(slug, payload.kind, payload.near)
 
 
 @router.get("/qr/{slug}", response_model=QrShop)
@@ -309,6 +316,14 @@ async def member(payload: MemberInput, user: UUID = Depends(get_current_auth_use
 
 
 # ---------- shop owners ----------
+
+
+@router.get("/owner/shops/{shop_id}/analytics", response_model=ShopAnalytics)
+async def shop_analytics(shop_id: UUID, days: Literal[7, 30, 90] = 30, user: service.Actor = Depends(current_actor),
+                         session: AsyncSession = Depends(get_db)) -> ShopAnalytics:
+    """The owner's analytics: daily chart, funnel, best hours, viewer districts and every offer's results (past ones too)."""
+    shop = await _run(service._owned_shop(session, user, shop_id))
+    return await analytics_service.shop_analytics(session, shop, days, service.now_utc())
 
 
 @router.get("/owner", response_model=OwnerDashboard)
@@ -583,6 +598,13 @@ async def remove_banner(banner_id: UUID, user: service.Actor = Depends(current_a
 
 
 # ---------- admin (/admin/offers) ----------
+
+
+@admin_router.get("/analytics", response_model=AdminAnalytics)
+async def admin_analytics(days: Literal[7, 30, 90] = 30, _: User = Depends(require_platform_admin),
+                          session: AsyncSession = Depends(get_db)) -> AdminAnalytics:
+    """Platform analytics: traffic, most viewed/opened offers, top shops and categories, visitor areas and searches."""
+    return await analytics_service.admin_analytics(session, days, service.now_utc())
 
 
 @admin_router.get("/summary", response_model=AdminSummary)

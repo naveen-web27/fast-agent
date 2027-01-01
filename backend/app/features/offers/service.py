@@ -17,7 +17,7 @@ from sqlalchemy.orm import defer
 
 from app.core.config import Settings
 from app.core.location import proximity_rank
-from app.features.offers import rules
+from app.features.offers import analytics_service, rules
 from app.features.offers.moderation import check_poster
 from app.features.showcases.links import parse_video_link
 from app.features.offers.schemas import (AdminOffer, AdminReport, AdminSummary, BannerInput, BannerOut, GrantPackInput,
@@ -426,22 +426,6 @@ async def report_offer(session: AsyncSession, settings: Settings, auth_user_id: 
     if offer.report_count >= max(settings.offer_report_hide_threshold, 1) and offer.status == "active":
         offer.status = "hidden"
         offer.hidden_reason = f"Hidden automatically after {offer.report_count} reports. Waiting for admin review."
-    await session.commit()
-
-
-async def count_offer_event(session: AsyncSession, kind: str, offer_ids: list[UUID]) -> None:
-    column = {"view": Offer.view_count, "share": Offer.share_count, "click": Offer.click_count}[kind]
-    await session.execute(update(Offer).where(Offer.id.in_(set(offer_ids)))
-                          .values({column.key: column + 1}).execution_options(synchronize_session=False))
-    await session.commit()
-
-
-async def count_shop_event(session: AsyncSession, slug: str, kind: str) -> None:
-    column = {"view": OfferShop.view_count, "call": OfferShop.call_count, "whatsapp": OfferShop.whatsapp_count,
-              "maps": OfferShop.maps_count, "share": OfferShop.share_count, "scan": OfferShop.scan_count,
-              "order": OfferShop.order_count}[kind]
-    await session.execute(update(OfferShop).where(OfferShop.slug == slug)
-                          .values({column.key: column + 1}).execution_options(synchronize_session=False))
     await session.commit()
 
 
@@ -907,6 +891,8 @@ async def delete_offer(session: AsyncSession, settings: Settings, actor: Actor, 
     offer, shop = await _owned_offer(session, actor, offer_id)
     if offer.status == "hidden":
         raise ConflictError("Hidden offers stay until an admin reviews them.")
+    # Keeps its results for the owner's "Past offers".
+    await session.execute(analytics_service.archive_offers(Offer.id == offer.id))
     await session.delete(offer)
     await session.commit()
     return await _owner_shop(session, shop, now_utc(), settings)
@@ -2021,11 +2007,13 @@ async def purge(session: AsyncSession) -> dict[str, int]:
     """Delete posters and videos that ended more than ENDED_KEEP_DAYS ago (hidden ones after 30 days, for admin review),
     banners that ended 30 days ago, checkouts never paid within two days, reviews older than REVIEW_KEEP_DAYS and lucky
     draws (with their mobile numbers) DRAW_KEEP_DAYS after they ended, customer contacts CONTACT_KEEP_DAYS after their
-    last visit, and loyalty entries (and cards idle that long) after LOYALTY_KEEP_DAYS."""
+    last visit, and loyalty entries (and cards idle that long) after LOYALTY_KEEP_DAYS. Deleted offers' results are
+    copied to offer_results first; old daily analytics are removed too."""
     now = now_utc()
     keep, review = now - timedelta(days=rules.ENDED_KEEP_DAYS), now - timedelta(days=30)
-    offers = await session.execute(delete(Offer).where(or_(and_(Offer.status == "active", Offer.ends_at < keep),
-                                                           Offer.ends_at < review)))
+    ended = or_(and_(Offer.status == "active", Offer.ends_at < keep), Offer.ends_at < review)
+    await session.execute(analytics_service.archive_offers(ended))
+    offers = await session.execute(delete(Offer).where(ended))
     videos = await session.execute(delete(OfferVideo).where(or_(and_(OfferVideo.status == "active", OfferVideo.ends_at < keep),
                                                                 OfferVideo.ends_at < review)))
     banners = await session.execute(delete(OfferBanner).where(OfferBanner.ends_at < review))
@@ -2038,8 +2026,9 @@ async def purge(session: AsyncSession) -> dict[str, int]:
     loyalty_cutoff = now - timedelta(days=rules.LOYALTY_KEEP_DAYS)
     stamps = await session.execute(delete(OfferLoyaltyEntry).where(OfferLoyaltyEntry.created_at < loyalty_cutoff))
     cards = await session.execute(delete(OfferLoyaltyCard).where(OfferLoyaltyCard.updated_at < loyalty_cutoff))
+    stats = await analytics_service.purge_old(session, now)
     await session.commit()
     return {"posters": offers.rowcount or 0, "videos": videos.rowcount or 0, "banners": banners.rowcount or 0,
             "unpaid checkouts": packs.rowcount or 0, "old reviews": reviews.rowcount or 0, "old lucky draws": draws.rowcount or 0,
             "old customer contacts": contacts.rowcount or 0, "old loyalty entries": stamps.rowcount or 0,
-            "idle loyalty cards": cards.rowcount or 0}
+            "idle loyalty cards": cards.rowcount or 0, **stats}

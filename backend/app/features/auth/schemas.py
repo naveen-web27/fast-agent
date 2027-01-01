@@ -278,3 +278,59 @@ class LookingRequest(BaseModel):
         if self.looking and self.need is None:
             raise ValueError("Tell us what you need help with now")
         return self
+
+
+# ---------- WhatsApp sign-in on RightConnect's own server (migration 052) ----------
+
+
+def _mobile(value: str) -> str:
+    digits = re.sub(r"\D", "", value or "")
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    elif len(digits) == 11 and digits.startswith("0"):
+        digits = digits[1:]
+    if not re.fullmatch(r"[6-9][0-9]{9}", digits):
+        raise ValueError("Enter your 10-digit WhatsApp number (starts with 6, 7, 8 or 9).")
+    return digits
+
+
+class WhatsAppCodeRequest(BaseModel):
+    """`login` signs in (no token needed); `verify` links the number to the signed-in account."""
+    model_config = {"extra": "forbid"}
+    mobile: str = Field(max_length=20)
+    purpose: Literal["login", "verify"] = "login"
+
+    @field_validator("mobile")
+    @classmethod
+    def _check_mobile(cls, value: str) -> str:
+        return _mobile(value)
+
+
+class WhatsAppVerifyRequest(WhatsAppCodeRequest):
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+class RefreshRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    refresh_token: str = Field(min_length=20, max_length=200)
+
+
+class SessionUser(BaseModel):
+    id: UUID
+    phone: str
+    phone_confirmed_at: datetime
+    email: str = ""
+
+
+class SessionResponse(BaseModel):
+    """Same shape as the browser's Supabase session, so pages read it the same way."""
+    access_token: str
+    refresh_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+    expires_at: int
+    user: SessionUser
+
+
+class LinkedMobileResponse(BaseModel):
+    mobile: str | None = None

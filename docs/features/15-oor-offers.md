@@ -227,6 +227,23 @@ on only while WhatsApp sign-in is set up (`Settings.whatsapp_signin`); before th
   then. **Free offers need a verified shop** (they are counted by shop phone); paid offers do not. Admins acting for
   an owner are not checked. Admin (document) verification is in the [backlog](10-backlog.md).
 
+## Analytics (migration 051)
+
+- **How counts are collected:** the page reports cards seen (once per browser session), offers opened, shares, shop visits, calls, WhatsApp, directions, orders and QR scans, plus the visitor's PIN code if they chose one. The API adds them up in memory (`analytics.py`, bounded to 50,000 keys) and writes them every 20 s as a few batched statements (`analytics_service.flush`), and once more on shutdown. A counter request never touches the database, so a busy offer cannot queue on its own row. A crash loses at most ~20 s of counts. The running totals on offers and shops still go up as before.
+- **Privacy:** no visitor ids, IPs or devices are stored — only the postal district (first 3 PIN digits) and the India hour. Search-box entries with 4 or more digits in a row (phone numbers, PIN codes) are not stored.
+- **Shop owner — 📊 Analytics** (in the sticky shop bar, for each shop; admins can open it for any shop):
+  - Last 7 / 30 / 90 days: card views, offers opened, shop page visits, and calls + WhatsApp + directions, each with ▲/▼ against the previous period.
+  - **Day by day** chart (views, opens, contacts line), **From a glance to a customer** funnel (seen → opened → visited shop → contacted, with step percentages), **When people look** (India hours, busiest 2 hours highlighted) and **Where your viewers are** (postal districts named from the India Post directory).
+  - **Every offer's results:** running, turned off, ended and **deleted** offers with views, opens, open rate, likes, shares and first-N claims, plus views/opens in the chosen period; the best offer of the period is marked. When an offer is deleted (by the owner or the 7-day cleanup) its totals are copied to `offer_results` first.
+- **Admin — `ADMIN_PATH/offers` → 📊 Analytics** (`?tab=analytics`): feed visits, card views, opens, shop visits, contacts, shares, open rate, shops with visitors, new shops and offers (vs the previous period); traffic chart; visits by India hour; categories; the 15 most opened and most viewed offers; top shops (contacts weigh most); what people search, product types, category chips and tabs; where visitors are (chosen area) and where offer viewers are.
+- **Kept for** 400 days (daily rows) and 2 years (offer results), removed by the hourly cleanup.
+- Endpoints: `GET /offers/owner/shops/{id}/analytics?days=7|30|90`, `GET /admin/offers/analytics?days=7|30|90`. `POST /offers/events` and `/offers/shops/{code}/events` accept an optional `near` PIN code.
+
+## Shop owner bar and poster shortcut
+
+- Each shop on the **Shop owners** tab starts with a bar (shop name, **+ New offer poster**, **📊 Analytics**, **🎨 Poster maker**) that stays under the top bar while scrolling through that shop; on phones the buttons scroll sideways.
+- **🎨 Poster maker** on a shop now has **📣 Use for new offer**: the poster becomes the first image of a New offer form with the title, discount, details, coupon and end date filled in — no download and upload again. **Download** still works for printing or WhatsApp status.
+
 ## API (`/api/v1/offers`)
 
 | Method & path | Auth | Purpose |
@@ -286,4 +303,4 @@ Rate limits (`app/core/protection.py`): counters 60/min per IP (instead of the g
 - Festival offers use a fixed festival list. A dated "festival season" banner is still to be built.
 - Optional mobile numbers are stored but no offer alerts are sent yet (needs WhatsApp/SMS provider).
 - Lucky draw winners are not sent an SMS/WhatsApp automatically; the owner calls them.
-- Counters live on the offer and shop rows, with no per-day history. Add a daily stats table if owners need charts.
+- Analytics counts are per API instance in memory until flushed (additive, so several instances are fine); there is no per-visitor de-duplication beyond the browser session.

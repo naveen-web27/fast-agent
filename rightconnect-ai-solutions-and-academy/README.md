@@ -29,8 +29,14 @@ rightconnect-ai-solutions-and-academy/
 │   ├── leads-tracker.csv             ← Import into Google Sheets or Excel
 │   ├── follow-up-messages.md         ← Post-webinar messages
 │   └── demo/expense-tracker/index.html ← Working backup demo
-└── 02-paid-live-session/
-    └── README.md                     ← Draft paid program, to finalize after the webinar
+├── 02-paid-live-session/
+│   └── README.md                     ← Draft paid program, to finalize after the webinar
+└── slides/
+    ├── README.md                     ← How to generate the PowerPoint decks
+    ├── config.py                     ← Your name, dates, price, and links
+    ├── build_decks.py                ← Run this to create the .pptx files
+    ├── content_free_webinar.py       ← Free webinar slide text (17 slides)
+    └── content_paid_program.py       ← Paid program slide text (32 slides)
 ```
 
 ## Decisions to confirm

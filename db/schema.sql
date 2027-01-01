@@ -389,6 +389,54 @@ CREATE INDEX pincode_areas_district_trgm ON pincode_areas USING gin (lower(distr
 REVOKE ALL ON pincode_areas FROM anon, authenticated;
 GRANT ALL ON pincode_areas TO service_role;
 
+-- ==================== 05_auth.sql ====================
+-- RightConnect's own sign-in (migration 052): WhatsApp codes and sessions issued by the API, not Supabase Auth.
+CREATE TABLE auth_logins (
+    provider VARCHAR(16) NOT NULL CONSTRAINT auth_logins_provider_check CHECK (provider IN ('whatsapp', 'google')),
+    subject VARCHAR(254) NOT NULL,
+    auth_user_id UUID NOT NULL,
+    verified_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_login_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (provider, subject),
+    CONSTRAINT auth_logins_user_provider_key UNIQUE (auth_user_id, provider)
+);
+
+CREATE TABLE auth_codes (
+    id UUID PRIMARY KEY,
+    mobile CHAR(10) NOT NULL CONSTRAINT auth_codes_mobile_check CHECK (mobile ~ '^[6-9][0-9]{9}$'),
+    purpose VARCHAR(8) NOT NULL CONSTRAINT auth_codes_purpose_check CHECK (purpose IN ('login', 'verify')),
+    auth_user_id UUID,
+    code_hash CHAR(64) NOT NULL,
+    tries SMALLINT NOT NULL DEFAULT 0,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX auth_codes_mobile_idx ON auth_codes(mobile, created_at DESC);
+CREATE INDEX auth_codes_created_idx ON auth_codes(created_at);
+
+CREATE TABLE auth_sessions (
+    id UUID PRIMARY KEY,
+    auth_user_id UUID NOT NULL,
+    refresh_hash CHAR(64) NOT NULL CONSTRAINT auth_sessions_refresh_key UNIQUE,
+    previous_hash CHAR(64),
+    rotated_at TIMESTAMPTZ,
+    user_agent VARCHAR(160) NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_used_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ
+);
+CREATE INDEX auth_sessions_user_idx ON auth_sessions(auth_user_id);
+CREATE INDEX auth_sessions_previous_idx ON auth_sessions(previous_hash) WHERE previous_hash IS NOT NULL;
+
+ALTER TABLE auth_logins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auth_codes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE auth_sessions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON auth_logins, auth_codes, auth_sessions FROM anon, authenticated;
+GRANT ALL ON auth_logins, auth_codes, auth_sessions TO service_role;
+
 -- ==================== 10_ai_reports.sql ====================
 -- RightConnect schema · Tamil AI reports & Porutham
 -- AI reports, family members, usage and the Porutham history / packs.
@@ -1268,6 +1316,72 @@ CREATE TABLE offer_images (
 );
 CREATE INDEX offer_images_offer_idx ON offer_images(offer_id, position);
 
+-- Analytics (migration 051): daily counts added in batches by the API; no visitor ids. offer_stats_daily and
+-- offer_results have no foreign key to offers, so the history stays after a poster is deleted.
+CREATE TABLE offer_stats_daily (
+    offer_id UUID NOT NULL,
+    day DATE NOT NULL,
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    views INTEGER NOT NULL DEFAULT 0,
+    opens INTEGER NOT NULL DEFAULT 0,
+    shares INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (offer_id, day)
+);
+CREATE INDEX offer_stats_daily_shop_idx ON offer_stats_daily(shop_id, day);
+CREATE INDEX offer_stats_daily_day_idx ON offer_stats_daily(day);
+
+CREATE TABLE offer_shop_stats_daily (
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    day DATE NOT NULL,
+    views INTEGER NOT NULL DEFAULT 0,
+    calls INTEGER NOT NULL DEFAULT 0,
+    whatsapp INTEGER NOT NULL DEFAULT 0,
+    maps INTEGER NOT NULL DEFAULT 0,
+    shares INTEGER NOT NULL DEFAULT 0,
+    scans INTEGER NOT NULL DEFAULT 0,
+    orders INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (shop_id, day)
+);
+CREATE INDEX offer_shop_stats_daily_day_idx ON offer_shop_stats_daily(day);
+
+-- Activity by India hour (kind 'hour', key '00'-'23') and visitor postal district (kind 'area', first 3 PIN digits).
+CREATE TABLE offer_shop_reach (
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    day DATE NOT NULL,
+    kind VARCHAR(4) NOT NULL CONSTRAINT offer_shop_reach_kind_check CHECK (kind IN ('hour', 'area')),
+    key VARCHAR(3) NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (shop_id, day, kind, key)
+);
+CREATE INDEX offer_shop_reach_day_idx ON offer_shop_reach(day);
+
+-- Anonymous feed searches and taps for the admin dashboard.
+CREATE TABLE offer_search_stats (
+    day DATE NOT NULL,
+    kind VARCHAR(8) NOT NULL CONSTRAINT offer_search_stats_kind_check
+        CHECK (kind IN ('search', 'category', 'product', 'tab', 'area', 'hour')),
+    term VARCHAR(40) NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, kind, term)
+);
+
+-- An offer's results, copied when the offer is deleted (owner's "Past offers").
+CREATE TABLE offer_results (
+    offer_id UUID PRIMARY KEY,
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    title VARCHAR(80) NOT NULL,
+    discount_label VARCHAR(24),
+    starts_at TIMESTAMPTZ NOT NULL,
+    ends_at TIMESTAMPTZ NOT NULL,
+    view_count INTEGER NOT NULL DEFAULT 0,
+    click_count INTEGER NOT NULL DEFAULT 0,
+    share_count INTEGER NOT NULL DEFAULT 0,
+    like_count INTEGER NOT NULL DEFAULT 0,
+    redeem_count INTEGER NOT NULL DEFAULT 0,
+    archived_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_results_shop_idx ON offer_results(shop_id, ends_at DESC);
+
 ALTER TABLE offer_shops ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_packs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offers ENABLE ROW LEVEL SECURITY;
@@ -1286,12 +1400,19 @@ ALTER TABLE offer_loyalty_cards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_loyalty_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_video_likes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_redemptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_stats_daily ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_shop_stats_daily ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_shop_reach ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_search_stats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_results ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
     offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
-    offer_loyalty_entries, offer_video_likes, offer_redemptions FROM anon, authenticated;
+    offer_loyalty_entries, offer_video_likes, offer_redemptions, offer_stats_daily, offer_shop_stats_daily, offer_shop_reach,
+    offer_search_stats, offer_results FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
     offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
-    offer_loyalty_entries, offer_video_likes, offer_redemptions TO service_role;
+    offer_loyalty_entries, offer_video_likes, offer_redemptions, offer_stats_daily, offer_shop_stats_daily, offer_shop_reach,
+    offer_search_stats, offer_results TO service_role;
 
 -- ==================== 60_notifications.sql ====================
 -- RightOffers app notifications (migration 046). Phones subscribe to Firebase topics "everyone" and "area-<first 3 PIN

@@ -1,18 +1,15 @@
 """HTTP endpoints for authentication handoff and role onboarding."""
-import json
 import logging
-import time
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
-from app.features.auth import whatsapp
+from app.features.auth import login_service, server_tokens
 from app.features.auth.email import EmailDeliveryError, EmailNotConfiguredError
-from app.features.auth.whatsapp_otp import HookSignatureError, hook_error, hook_target, verify_hook, whatsapp_to
 from app.features.auth.schemas import (
     CompanyMembership,
     CompanyRequest,
@@ -23,12 +20,17 @@ from app.features.auth.schemas import (
     IdentitiesResponse,
     InterestRequest,
     InterestsResponse,
+    LinkedMobileResponse,
     LookingRequest,
     MyProfileUpdate,
     OnboardingRequest,
     PhoneCheckRequest,
     PhoneCheckResponse,
+    RefreshRequest,
+    SessionResponse,
     UserResponse,
+    WhatsAppCodeRequest,
+    WhatsAppVerifyRequest,
 )
 from app.features.auth.service import (
     PHONE_TAKEN_MESSAGE,
@@ -55,7 +57,8 @@ from app.features.auth.service import (
     update_my_profile,
     verify_domain_otp,
 )
-from app.security.dependencies import get_current_auth_user_id
+from app.security.dependencies import (SUSPENDED_DETAIL, AuthIdentity, forget_user, get_auth_identity,
+                                       get_current_auth_user_id, get_optional_identity)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -72,33 +75,82 @@ async def get_provider_config() -> dict[str, str | bool]:
     }
 
 
-@router.post("/hooks/send-sms", include_in_schema=False)
-async def send_sms_hook(request: Request) -> JSONResponse:
-    """Supabase Auth's Send SMS hook: deliver the sign-in / number-check code on WhatsApp.
+def _session_out(issued: login_service.IssuedSession) -> SessionResponse:
+    now = int(datetime.now(timezone.utc).timestamp())
+    return SessionResponse(access_token=issued.access_token, refresh_token=issued.refresh_token,
+                           expires_in=max(issued.expires_at - now, 0), expires_at=issued.expires_at,
+                           user={"id": issued.auth_user_id, "phone": f"+91{issued.mobile}",
+                                 "phone_confirmed_at": datetime.now(timezone.utc)})
 
-    Signed with Standard Webhooks (SUPABASE_SMS_HOOK_SECRET). Errors are answered in Supabase's hook format so the
-    message reaches the person signing in."""
-    settings = get_settings()
-    body = await request.body()
+
+def _sign_in_error(exc: login_service.SignInError) -> HTTPException:
+    headers = {"Retry-After": str(exc.wait)} if exc.wait else None
+    return HTTPException(status_code=exc.status, detail=str(exc), headers=headers)
+
+
+@router.post("/whatsapp/code", status_code=status.HTTP_204_NO_CONTENT)
+async def send_whatsapp_code(
+    payload: WhatsAppCodeRequest,
+    identity: AuthIdentity | None = Depends(get_optional_identity),
+    settings: Settings = Depends(get_settings),
+    session: AsyncSession = Depends(get_db),
+) -> None:
+    """Send a 6-digit sign-in code on WhatsApp. `verify` (link the number to the signed-in account) needs a token."""
+    if payload.purpose == "verify" and identity is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign in first")
     try:
-        verify_hook(settings.supabase_sms_hook_secret, request.headers, body, time.time())
-    except HookSignatureError as exc:
-        logger.warning("Rejected Send SMS hook: %s", exc)
-        return JSONResponse(hook_error(401, "Unauthorized"), status_code=status.HTTP_401_UNAUTHORIZED)
+        await login_service.send_code(session, settings, payload.mobile, payload.purpose,
+                                      identity.auth_user_id if payload.purpose == "verify" else None)
+    except login_service.SignInError as exc:
+        raise _sign_in_error(exc) from exc
+
+
+@router.post("/whatsapp/verify", response_model=SessionResponse | LinkedMobileResponse)
+async def verify_whatsapp_code(
+    payload: WhatsAppVerifyRequest,
+    request: Request,
+    identity: AuthIdentity | None = Depends(get_optional_identity),
+    settings: Settings = Depends(get_settings),
+    session: AsyncSession = Depends(get_db),
+) -> SessionResponse | LinkedMobileResponse:
+    """`login`: check the code and return a new session (a new account the first time). `verify`: link the number to
+    the signed-in account and return it."""
+    if not settings.whatsapp_signin:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="WhatsApp sign-in is not available right now.")
     try:
-        phone, code = hook_target(json.loads(body))
-    except (ValueError, AttributeError):
-        return JSONResponse(hook_error(400, "Bad hook payload"))
-    to = whatsapp_to(phone)
-    if not to or not code:
-        return JSONResponse(hook_error(400, "WhatsApp sign-in works with Indian mobile numbers (+91) only."))
+        if payload.purpose == "verify":
+            if identity is None:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sign in first")
+            mobile = await login_service.link_number(session, settings, identity.auth_user_id, payload.mobile, payload.code)
+            forget_user(identity.auth_user_id)
+            return LinkedMobileResponse(mobile=mobile)
+        issued = await login_service.sign_in(session, settings, payload.mobile, payload.code,
+                                             request.headers.get("user-agent", ""), SUSPENDED_DETAIL)
+    except login_service.SignInError as exc:
+        raise _sign_in_error(exc) from exc
+    return _session_out(issued)
+
+
+@router.post("/session/refresh", response_model=SessionResponse)
+async def refresh_session(payload: RefreshRequest, settings: Settings = Depends(get_settings),
+                          session: AsyncSession = Depends(get_db)) -> SessionResponse:
+    """A new access token (and a new refresh token) for a WhatsApp session."""
     try:
-        await whatsapp.send_otp(settings, to, code)
-    except whatsapp.WhatsAppNotConfiguredError:
-        return JSONResponse(hook_error(503, "WhatsApp sign-in is not available right now. Please sign in with Google."))
-    except whatsapp.WhatsAppDeliveryError as exc:
-        return JSONResponse(hook_error(exc.status, str(exc)))
-    return JSONResponse({})
+        return _session_out(await login_service.refresh(session, settings, payload.refresh_token))
+    except login_service.SignInError as exc:
+        raise _sign_in_error(exc) from exc
+
+
+@router.post("/session/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout_session(payload: RefreshRequest, session: AsyncSession = Depends(get_db)) -> None:
+    """End this device's WhatsApp session (its access token stops working within a minute)."""
+    await login_service.sign_out(session, payload.refresh_token)
+
+
+@router.get("/whatsapp/me", response_model=LinkedMobileResponse)
+async def my_whatsapp(identity: AuthIdentity = Depends(get_auth_identity)) -> LinkedMobileResponse:
+    """The signed-in account's WhatsApp-verified mobile, if any."""
+    return LinkedMobileResponse(mobile=identity.mobile)
 
 
 @router.get("/me", response_model=UserResponse)
@@ -149,6 +201,9 @@ async def delete_account(
         await delete_my_account(session, auth_user_id)
     except IdentityNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    # The WhatsApp number is released and every device is signed out; signing in again makes a new account.
+    await login_service.forget_account(session, auth_user_id)
+    forget_user(auth_user_id)
 
 
 @router.delete("/identities/expert", status_code=status.HTTP_204_NO_CONTENT)
@@ -191,10 +246,16 @@ async def list_identities(
 @router.post("/onboarding", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def complete_onboarding(
     payload: OnboardingRequest,
-    auth_user_id: UUID = Depends(get_current_auth_user_id),
+    identity: AuthIdentity = Depends(get_auth_identity),
     session: AsyncSession = Depends(get_db),
 ) -> UserResponse:
     """Create a role-specific application profile after external verification."""
+    # WhatsApp-only accounts have no verified email: only their number's placeholder address is accepted.
+    if identity.source == "server" and (not identity.mobile
+                                        or str(payload.email).lower() != server_tokens.placeholder_email(identity.mobile)):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail="Sign in with Google to use an email address.")
+    auth_user_id = identity.auth_user_id
     try:
         return await create_user_profile(session, auth_user_id, payload)
     except OnboardingConflictError as exc:

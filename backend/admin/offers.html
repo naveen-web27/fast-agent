@@ -51,6 +51,30 @@
     .push input { min-height:36px; padding:0 10px; border-radius:9px; border:1px solid var(--line); font:inherit; }
     .push button { min-height:36px; padding:0 14px; border-radius:9px; border:0; background:var(--pink); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
     @media (max-width:760px) { .push form { grid-template-columns:1fr; } }
+    .modes { display:flex; gap:8px; margin:0 0 16px; }
+    .modes button { min-height:38px; padding:0 16px; border-radius:10px; border:1px solid var(--line); background:#fff; font:inherit; font-weight:700; cursor:pointer; }
+    .modes button[aria-pressed="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .an-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:12px; margin-top:12px; }
+    .card { padding:14px; border-radius:12px; background:#fff; border:1px solid var(--line); min-width:0; }
+    .card h2 { margin:0 0 10px; font-size:15px; }
+    .chg { display:block; margin-top:2px; font-size:12px; font-weight:800; }
+    .chg.up { color:var(--ok); } .chg.down { color:var(--danger); }
+    .chart { width:100%; height:auto; display:block; }
+    .chart .bv { fill:#d9e0ec; } .chart .bo { fill:var(--pink); } .chart .lc { stroke:var(--ok); stroke-width:2.5; fill:none; }
+    .chart text { font-size:12px; fill:var(--muted); }
+    .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); margin-top:4px; }
+    .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+    .hours { display:grid; grid-template-columns:repeat(24,1fr); gap:2px; align-items:end; height:80px; }
+    .hours span { height:calc(3px + var(--v) * 77px); background:#d9e0ec; border-radius:2px 2px 0 0; }
+    .hours span.peak { background:var(--pink); }
+    .axis { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:3px; }
+    table.t { width:100%; border-collapse:collapse; font-size:13px; }
+    table.t th { text-align:left; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em; padding:4px 6px; }
+    table.t td { padding:6px; border-top:1px solid var(--line); vertical-align:top; }
+    table.t td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    table.t th.n { text-align:right; }
+    .bar { position:relative; } .bar::before { content:""; position:absolute; inset:2px auto 2px 0; width:var(--w); background:#fde7ef; border-radius:4px; z-index:0; } .bar > * { position:relative; }
+    .muted { color:var(--muted); font-size:13px; }
     dialog { border:0; border-radius:14px; padding:0; max-width:min(520px,94vw); }
     dialog img { display:block; max-width:100%; max-height:85vh; }
     @media (max-width:640px) { .row { grid-template-columns:72px 1fr; } .thumb { width:72px; } .buttons { grid-column:1/-1; flex-direction:row; flex-wrap:wrap; } }
@@ -168,10 +192,83 @@
           ${o.report_count ? `<button data-show-reports>Reports</button>` : ''}
         </div></article>`;
     }
+    // ---------- analytics ----------
+    let mode = new URLSearchParams(location.search).get('tab') === 'analytics' ? 'analytics' : 'moderation';
+    let days = 30;
+    const num = (v) => Number(v || 0).toLocaleString('en-IN');
+    const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 1000) / 10}%` : '—');
+    const hourText = (h) => new Date(2000, 0, 1, h).toLocaleTimeString('en-IN', { hour: 'numeric', hour12: true }).replace(':00', '');
+    const contacts = (x) => (x.calls || 0) + (x.whatsapp || 0) + (x.maps || 0) + (x.orders || 0);
+    const modesHtml = () => `<div class="modes"><button data-mode="moderation" aria-pressed="${mode === 'moderation'}">🛡️ Moderation</button><button data-mode="analytics" aria-pressed="${mode === 'analytics'}">📊 Analytics</button></div>`;
+    function change(now, before) {
+      if (!now && !before) return '';
+      if (!before) return '<em class="chg up">new</em>';
+      const p = Math.round(((now - before) / before) * 100);
+      return `<em class="chg ${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}% vs previous ${days} days</em>`;
+    }
+    function chart(series) {
+      const max = Math.max(1, ...series.map((d) => Math.max(d.views, d.opens + d.shop_views, contacts(d), d.feeds || 0)));
+      const w = 720, h = 170, bw = w / series.length, y = (v) => h - (v / max) * (h - 6);
+      const bars = series.map((d, i) => `<g><title>${escapeHtml(`${d.day}: ${num(d.feeds)} feed loads, ${num(d.views)} card views, ${num(d.opens)} opens, ${num(contacts(d))} contacts`)}</title>
+        <rect class="bv" x="${i * bw + 1}" y="${y(d.views)}" width="${Math.max(1, bw - 2)}" height="${h - y(d.views)}"/>
+        <rect class="bo" x="${i * bw + bw * 0.3}" y="${y(d.opens)}" width="${Math.max(1, bw * 0.4)}" height="${h - y(d.opens)}"/></g>`).join('');
+      const line = series.map((d, i) => `${i ? 'L' : 'M'}${(i + 0.5) * bw},${y(contacts(d))}`).join(' ');
+      return `<svg class="chart" viewBox="0 0 ${w} ${h + 16}">${bars}<path class="lc" d="${line}"/><text x="0" y="${h + 14}">${series[0]?.day || ''}</text><text x="${w}" y="${h + 14}" text-anchor="end">${series.at(-1)?.day || ''}</text></svg>
+        <div class="legend"><span><i style="background:#d9e0ec"></i>Card views</span><span><i style="background:var(--pink)"></i>Offers opened</span><span><i style="background:var(--ok);height:3px"></i>Calls + WhatsApp + directions + orders</span></div>`;
+    }
+    const barRow = (cells, value, max) => `<tr class="bar" style="--w:${Math.max(1, (value / Math.max(1, max)) * 100).toFixed(1)}%">${cells}</tr>`;
+    function terms(title, list, empty) {
+      const max = Math.max(1, ...list.map((x) => x.hits));
+      return `<div class="card"><h2>${title}</h2>${list.length ? `<table class="t">${list.map((x) => barRow(`<td><span>${escapeHtml(x.term)}</span></td><td class="n"><span>${num(x.hits)}</span></td>`, x.hits, max)).join('')}</table>` : `<p class="muted">${empty}</p>`}</div>`;
+    }
+    function areas(title, list, empty) {
+      const max = Math.max(1, ...list.map((x) => x.hits));
+      return `<div class="card"><h2>${title}</h2>${list.length ? `<table class="t">${list.map((x) => barRow(`<td><span>📍 ${escapeHtml(x.name || '')} <span class="muted">${escapeHtml(x.area)}xxx</span></span></td><td class="n"><span>${num(x.hits)}</span></td>`, x.hits, max)).join('')}</table>` : `<p class="muted">${empty}</p>`}</div>`;
+    }
+    async function renderAnalytics() {
+      const content = document.querySelector('#content');
+      const a = await api(`/analytics?days=${days}`);
+      const t = a.totals, p = a.previous;
+      const kpi = (value, before, label) => `<div><strong>${num(value)}</strong><span>${label}</span>${change(value, before)}</div>`;
+      const maxHour = Math.max(1, ...a.hours);
+      const best = a.peak_hour;
+      content.innerHTML = `${modesHtml()}
+        <div class="toolbar">${[7, 30, 90].map((n) => `<button data-days="${n}" aria-pressed="${n === days}">Last ${n} days</button>`).join('')}
+          <span class="muted">${a.since} → ${a.until} · India time · updated every ~20 s</span></div>
+        <div class="summary">${kpi(t.feeds, p.feeds, 'Feed visits')}${kpi(t.views, p.views, 'Offer card views')}${kpi(t.opens, p.opens, 'Offers opened')}
+          ${kpi(t.shop_views, p.shop_views, 'Shop page visits')}${kpi(contacts(t), contacts(p), 'Calls · WhatsApp · maps · orders')}${kpi(t.shares + t.shop_shares, p.shares + p.shop_shares, 'Shares')}
+          <div><strong>${pct(t.opens, t.views)}</strong><span>Open rate (opened / seen)</span></div>
+          <div><strong>${num(a.active_shops)}</strong><span>Shops with visitors</span></div>
+          <div><strong>${num(a.new_shops)} · ${num(a.new_offers)}</strong><span>New shops · new offers</span></div></div>
+        <div class="an-grid">
+          <div class="card" style="grid-column:1/-1"><h2>📈 Traffic day by day</h2>${chart(a.series)}</div>
+          <div class="card"><h2>⏰ When visitors come (feed loads by India hour)</h2>
+            <div class="hours">${a.hours.map((v, h) => `<span class="${best !== null && (h === best || h === (best + 1) % 24) ? 'peak' : ''}" style="--v:${(v / maxHour).toFixed(3)}" title="${hourText(h)}: ${num(v)}"></span>`).join('')}</div>
+            <div class="axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>
+            <p class="muted">${best !== null ? `Busiest: ${hourText(best)}–${hourText((best + 2) % 24)}. Good time for app notifications and WhatsApp posts.` : 'No visits yet.'}</p></div>
+          <div class="card"><h2>🗂️ Categories</h2>${a.categories.length ? `<table class="t"><tr><th>Category</th><th class="n">Views</th><th class="n">Opens</th><th class="n">Contacts</th></tr>
+            ${a.categories.map((c) => `<tr><td>${escapeHtml(c.category)}</td><td class="n">${num(c.views)}</td><td class="n">${num(c.opens)}</td><td class="n">${num(c.contacts)}</td></tr>`).join('')}</table>` : '<p class="muted">No data yet.</p>'}</div>
+          <div class="card" style="grid-column:1/-1"><h2>🔥 Most opened and most viewed offers</h2>${a.top_offers.length ? `<table class="t"><tr><th>Offer</th><th>Shop</th><th class="n">Views</th><th class="n">Opens</th><th class="n">Open rate</th><th class="n">Shares</th></tr>
+            ${a.top_offers.map((o) => `<tr><td>${o.slug ? `<a href="/pages/offers.html?o=${encodeURIComponent(o.slug)}" target="_blank" rel="noopener">${escapeHtml(o.title)}</a>` : escapeHtml(o.title)}</td>
+              <td><a href="/pages/offers.html?shop=${encodeURIComponent(o.shop_slug)}" target="_blank" rel="noopener">${escapeHtml(o.shop_name)}</a> <span class="muted">${escapeHtml(o.category)}</span></td>
+              <td class="n">${num(o.views)}</td><td class="n">${num(o.opens)}</td><td class="n">${o.open_rate ?? '—'}${o.open_rate !== null ? '%' : ''}</td><td class="n">${num(o.shares)}</td></tr>`).join('')}</table>` : '<p class="muted">No offer views yet.</p>'}</div>
+          <div class="card" style="grid-column:1/-1"><h2>🏪 Top shops (by calls, opens and visits)</h2>${a.top_shops.length ? `<table class="t"><tr><th>Shop</th><th>Area</th><th class="n">Card views</th><th class="n">Opens</th><th class="n">Shop visits</th><th class="n">Contacts</th></tr>
+            ${a.top_shops.map((s) => `<tr><td><a href="/pages/offers.html?shop=${encodeURIComponent(s.slug)}" target="_blank" rel="noopener">${escapeHtml(s.name)}</a> <span class="muted">${escapeHtml(s.category)}</span></td><td>${escapeHtml(s.area)}</td>
+              <td class="n">${num(s.views)}</td><td class="n">${num(s.opens)}</td><td class="n">${num(s.shop_views)}</td><td class="n">${num(s.contacts)}</td></tr>`).join('')}</table>` : '<p class="muted">No shop activity yet.</p>'}</div>
+          ${terms('🔍 What people search', a.searches, 'No searches yet.')}
+          ${terms('🏷️ Product types tapped', a.products, 'No product filters yet.')}
+          ${terms('🗂️ Category chips tapped', a.category_taps, 'No category taps yet.')}
+          ${terms('📑 Tabs opened', a.tabs, 'No feed loads yet.')}
+          ${areas('📍 Where visitors are (chosen area)', a.visitor_areas, 'Visitors who set their area show here.')}
+          ${areas('👀 Where offer viewers are', a.viewer_areas, 'No data yet.')}
+        </div>
+        <p class="muted">Anonymous counts only: no visitor ids, only the PIN district (first 3 digits) and India hour. Search entries with 4+ digits in a row are not stored.</p>`;
+    }
+
     async function render() {
       const content = document.querySelector('#content');
       const tabs = [['flagged', 'Needs review'], ['live', 'Live'], ['hidden', 'Hidden'], ['all', 'All']];
-      content.innerHTML = `${await loadPush()}${await loadSummary()}
+      content.innerHTML = `${modesHtml()}${await loadPush()}${await loadSummary()}
         <div class="toolbar">${tabs.map(([key, label]) => `<button data-view="${key}" aria-pressed="${key === view}">${label}</button>`).join('')}
           <input id="q" type="search" placeholder="Search title or shop" value="${escapeHtml(query)}"></div>
         <div class="list">${offers.length ? offers.map(rowHtml).join('') : '<p class="notice">Nothing here. 🎉</p>'}</div>`;
@@ -198,6 +295,7 @@
     }
     async function reload() {
       try {
+        if (mode === 'analytics') { await renderAnalytics(); return; }
         offers = await api(`?view=${view}${query ? `&q=${encodeURIComponent(query)}` : ''}`);
         await render();
       } catch (error) { showToast(error.message, true); }
@@ -208,6 +306,11 @@
       const row = button.closest('[data-id]');
       try {
         if (button.dataset.view) { view = button.dataset.view; await reload(); }
+        else if (button.dataset.mode) {
+          mode = button.dataset.mode;
+          history.replaceState(null, '', mode === 'analytics' ? '?tab=analytics' : location.pathname);
+          await reload();
+        } else if (button.dataset.days) { days = Number(button.dataset.days); await reload(); }
         else if (button.dataset.poster || button.dataset.adminImage) {
           const zoom = document.querySelector('#zoom');
           zoom.querySelector('img').src = button.src;

@@ -5,7 +5,7 @@ test.describe('Customer · report an offer', () => {
   test('signed-out visitors must sign in before reporting', async ({ api, offers }) => {
     await offers.open('?o=saree0003');
     await offers.viewer().locator('[data-report]').click();
-    await expect(offers.sheet()).toContainText('Sign in with Google');
+    await expect(offers.sheet()).toContainText('Sign in to like or report');
     expect(api.calls('POST', /\/report$/)).toHaveLength(0);
   });
 

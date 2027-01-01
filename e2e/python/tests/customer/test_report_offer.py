@@ -12,7 +12,7 @@ REPORT = re.compile(r"/report$")
 def test_visitor_must_sign_in_before_reporting(offers, api):
     offers.open("?o=saree0003")
     offers.viewer().locator("[data-report]").click()
-    expect(offers.sheet()).to_contain_text("Sign in with Google")
+    expect(offers.sheet()).to_contain_text("Sign in to like or report")
     assert api.calls("POST", REPORT) == []
 
 

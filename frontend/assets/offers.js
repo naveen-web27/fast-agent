@@ -94,7 +94,18 @@
       offerTitle: 'Offer title', discountLabel: 'Discount (e.g. 50% OFF, Only ₹99)', details: 'Details', couponCode: 'Coupon code (for online orders, optional)',
       videoUrl: 'YouTube Shorts / Instagram Reel link (optional)', festival: 'Festival offer (optional)', none: '— None —',
       endsOnLabel: 'End date', endsHelp: 'Leave empty for {x} days. Latest {d}.', poster: 'Offer poster',
-      navPoster: 'Create poster', posterKicker: '✨ Free poster maker', posterHeadline: 'Make an eye-catching offer poster in 1 minute', posterSub: 'Type your offer, pick a style and download — free. Or let ChatGPT or Gemini design it for you.', posterPerk1: '🎨 6 festive styles', posterPerk2: '📱 Ready for WhatsApp status & printing', posterPerk3: '🤖 Ready-made ChatGPT / Gemini prompt', yourShop: 'Your shop', shopNameLabel: 'Shop name', shopPhoneLabel: 'Phone / WhatsApp', shopAreaLabel: 'Area / town', shopCatLabel: 'Shop type', yourShopName: 'Your shop name', publishThis: '📣 Publish this offer', posterCtaTitle: 'Show this offer to people near you', posterCtaText: 'Put your poster on RightOffers — customers in your area see it, like it and call you. ₹{p} for {d} days.', signInDownload: 'Sign in to download your poster — it is free. Your design is kept.', posterReadyOne: 'Your poster is ready — finish the offer details and publish.', posterReadyMany: 'Your poster is ready — tap “+ New offer poster” on the shop you want.', posterNeedShop: 'Add your shop first — your poster is kept and opens right after.', noPosterTitle: 'No poster? Make one in a minute', makeHere: '🎨 Make a poster here', makeAi: '🤖 Make with ChatGPT / Gemini', posterMakerBtn: '🎨 Poster maker', makerTitle: 'Poster maker', makerHelp: 'Pick a colour and an icon (or your product photo). The poster updates as you type the offer title, discount and details.', makerTheme: 'Colour', makerIcon: 'Icon', makerPhoto: 'Product photo (optional — replaces the icon)', makerPhone: 'Show phone number', useThisPoster: '✅ Use this poster', downloadPoster: '⬇ Download', posterAdded: 'Poster added ✓ You can add 2 more images.', aiTitle: 'Make a poster with ChatGPT or Gemini', aiHelp: 'Free to use with a Google or ChatGPT account. AI posters look great, but check the spelling of prices and your phone number.', aiStyle: 'Style', aiLanguage: 'Text on poster', copyPrompt: '📋 Copy prompt', openChatgpt: 'Open ChatGPT ↗', openGemini: 'Open Gemini ↗', promptCopied: 'Prompt copied ✓ Paste it in the chat (long-press → Paste).', step1: 'Copy the prompt', step2: 'Open ChatGPT or Gemini and sign in', step3: 'Paste the prompt and send', step4: 'Open the image and tap Download', step5: 'Come back here and tap “Choose poster”', aiTip: 'Tip: if a word or price is wrong, reply “Fix the spelling: …” in the same chat.', makerTextTitle: 'Offer title', makerTextDiscount: 'Big text (e.g. 50% OFF, Buy 1 Get 1)', makerTextDetails: 'Details', makerTextCoupon: 'Coupon code', makerTextEnds: 'Valid till', specialOffer: 'SPECIAL OFFER', yourOffer: 'Your offer title', posterHelp: 'Choose up to 3 images — people swipe through them. Each is fitted to 4:5 automatically.', turnOff: '⏸ Turn off', turnOn: '▶ Turn on', offLabel: 'Turned off', offHelp: 'Hidden from visitors. The end date keeps running.', addImage: '+ Add image', imagesLabel: 'Images ({n}/3)', removeImage: 'Delete image', confirmImage: 'Delete this image?', swipePhotos: '← Swipe for more photos →', uploadingImages: 'Uploading images…', extraImageFailed: 'Offer published, but an extra image could not be added — use ＋ on the offer to try again.', choosePoster: '📷 Choose poster',
+      navPoster: 'Create poster', posterKicker: '✨ Free poster maker', posterHeadline: 'Make an eye-catching offer poster in 1 minute', posterSub: 'Type your offer, pick a style and download — free. Or let ChatGPT or Gemini design it for you.', posterPerk1: '🎨 6 festive styles', posterPerk2: '📱 Ready for WhatsApp status & printing', posterPerk3: '🤖 Ready-made ChatGPT / Gemini prompt', yourShop: 'Your shop', shopNameLabel: 'Shop name', shopPhoneLabel: 'Phone / WhatsApp', shopAreaLabel: 'Area / town', shopCatLabel: 'Shop type', yourShopName: 'Your shop name', publishThis: '📣 Publish this offer', posterCtaTitle: 'Show this offer to people near you', posterCtaText: 'Put your poster on RightOffers — customers in your area see it, like it and call you. ₹{p} for {d} days.', signInDownload: 'Sign in to download your poster — it is free. Your design is kept.', posterReadyOne: 'Your poster is ready — finish the offer details and publish.', posterReadyMany: 'Your poster is ready — tap “+ New offer poster” on the shop you want.', posterNeedShop: 'Add your shop first — your poster is kept and opens right after.', noPosterTitle: 'No poster? Make one in a minute', makeHere: '🎨 Make a poster here', makeAi: '🤖 Make with ChatGPT / Gemini', posterMakerBtn: '🎨 Poster maker', useForOffer: '📣 Use for new offer',
+      analyticsBtn: '📊 Analytics', anTitle: '📊 Analytics', anDays: 'Last {n} days', anLoading: 'Loading your numbers…',
+      anViews: 'Offer card views', anOpens: 'Offers opened', anShopViews: 'Shop page visits', anContacts: 'Calls, WhatsApp & directions',
+      anVsPrev: 'vs previous {n} days', anNew: 'new', anDaily: 'Day by day', anLegendViews: 'Card views', anLegendOpens: 'Opened',
+      anLegendContacts: 'Calls/WhatsApp/directions', anFunnel: 'From a glance to a customer', anFunnelViews: 'Saw your offer card',
+      anFunnelOpens: 'Opened the offer', anFunnelShop: 'Visited your shop page', anFunnelContact: 'Called, WhatsApped or took directions',
+      anHours: 'When people look at your offers (India time)', anPeak: 'Busiest time: {h}. Start offers and post on WhatsApp status just before it.',
+      anAreas: 'Where your viewers are', anNoAreas: 'Viewers who choose their area show here.', anOffers: 'Every offer\'s results (running and past)',
+      anNoOffers: 'No offers yet.', anOpenRate: '{p}% opened', anInPeriod: '{v} views · {o} opens in this period',
+      anEmpty: 'No activity in this period yet. Share your shop link on WhatsApp to get your first views.',
+      anSt_live: 'Live', anSt_paused: 'Turned off', anSt_ended: 'Ended', anSt_hidden: 'Hidden', anSt_deleted: 'Deleted',
+      anBest: '🏆 Best offer', anTip: 'Tip: offers with a clear price in the title (e.g. "Biryani ₹99") get opened more.', makerTitle: 'Poster maker', makerHelp: 'Pick a colour and an icon (or your product photo). The poster updates as you type the offer title, discount and details.', makerTheme: 'Colour', makerIcon: 'Icon', makerPhoto: 'Product photo (optional — replaces the icon)', makerPhone: 'Show phone number', useThisPoster: '✅ Use this poster', downloadPoster: '⬇ Download', posterAdded: 'Poster added ✓ You can add 2 more images.', aiTitle: 'Make a poster with ChatGPT or Gemini', aiHelp: 'Free to use with a Google or ChatGPT account. AI posters look great, but check the spelling of prices and your phone number.', aiStyle: 'Style', aiLanguage: 'Text on poster', copyPrompt: '📋 Copy prompt', openChatgpt: 'Open ChatGPT ↗', openGemini: 'Open Gemini ↗', promptCopied: 'Prompt copied ✓ Paste it in the chat (long-press → Paste).', step1: 'Copy the prompt', step2: 'Open ChatGPT or Gemini and sign in', step3: 'Paste the prompt and send', step4: 'Open the image and tap Download', step5: 'Come back here and tap “Choose poster”', aiTip: 'Tip: if a word or price is wrong, reply “Fix the spelling: …” in the same chat.', makerTextTitle: 'Offer title', makerTextDiscount: 'Big text (e.g. 50% OFF, Buy 1 Get 1)', makerTextDetails: 'Details', makerTextCoupon: 'Coupon code', makerTextEnds: 'Valid till', specialOffer: 'SPECIAL OFFER', yourOffer: 'Your offer title', posterHelp: 'Choose up to 3 images — people swipe through them. Each is fitted to 4:5 automatically.', turnOff: '⏸ Turn off', turnOn: '▶ Turn on', offLabel: 'Turned off', offHelp: 'Hidden from visitors. The end date keeps running.', addImage: '+ Add image', imagesLabel: 'Images ({n}/3)', removeImage: 'Delete image', confirmImage: 'Delete this image?', swipePhotos: '← Swipe for more photos →', uploadingImages: 'Uploading images…', extraImageFailed: 'Offer published, but an extra image could not be added — use ＋ on the offer to try again.', choosePoster: '📷 Choose poster',
       publish: 'Publish', publishing: 'Publishing…', saving: 'Saving…', newOffer: 'New offer', editOffer: 'Edit offer',
       payOpening: 'Opening payment…', payVerifying: 'Checking payment…', paid: 'Payment received ✓ You can post your posters now!',
       boostPaid: 'Boost is live ✓', payPending: 'Payment is being confirmed. Do not pay again; refresh in a few minutes.',
@@ -392,6 +403,9 @@
     return session;
   }
   const verifiedMobile = () => (window.RCWhatsApp ? window.RCWhatsApp.verifiedMobile(state.session) : '');
+  // Razorpay checkout: the signed-in email and/or WhatsApp-verified mobile, so the payer types less.
+  const payerPrefill = () => ({ ...(state.session?.user?.email ? { email: state.session.user.email } : {}),
+    ...(verifiedMobile() ? { contact: `+91${verifiedMobile()}` } : {}) });
   // The signed-in person's WhatsApp-verified mobile. Signed out: sign in first (WhatsApp sign-in verifies it).
   // Signed in with Google and no verified number: verify it now. Resolves to '' if they stop.
   async function ensureMobile(reason = 'signInLike', phone = '') {
@@ -716,6 +730,8 @@
       if (id && !seen.has(id)) { seen.add(id); pendingViews.add(id); }
     });
   }, { rootMargin: '0px 0px -8% 0px' }) : null;
+  // Only the postal district (first 3 digits) is kept on the server, for the owner's "where your viewers are".
+  const nearPin = () => { const p = place(); return p && /^[1-9]\d{5}$/.test(p.pincode || '') ? p.pincode : undefined; };
   setInterval(flushViews, 5000);
   window.addEventListener('pagehide', flushViews);
   function flushViews() {
@@ -723,15 +739,15 @@
     const ids = Array.from(pendingViews).slice(0, 30);
     ids.forEach((id) => pendingViews.delete(id));
     sessionStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(seen).slice(-400)));
-    fetch(`${API}/offers/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'view', offer_ids: ids }) }).catch(() => {});
+    fetch(`${API}/offers/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'view', offer_ids: ids, near: nearPin() }) }).catch(() => {});
   }
-  const track = (kind, ids) => fetch(`${API}/offers/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, offer_ids: ids }) }).catch(() => {});
+  const track = (kind, ids) => fetch(`${API}/offers/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, offer_ids: ids, near: nearPin() }) }).catch(() => {});
   // The shop's WhatsApp, else its phone if that is a mobile (landlines cannot get WhatsApp orders).
   const orderNumber = (shop) => [shop.whatsapp, shop.phone].find((number) => /^[6-9]\d{9}$/.test(number || '')) || null;
   // Loyalty amounts: visits or rupees.
   const loyAmount = (mode, value) => (mode === 'visits' ? (value === 1 ? t('loyVisit1') : t('loyVisits', { n: value })) : `₹${Number(value || 0).toLocaleString('en-IN')}`);
   const tiersText = (loyalty) => (loyalty?.tiers || []).map((tier) => `${loyAmount(loyalty.mode, tier.need)} → ${tier.reward}`).join(' · ');
-  const trackShop = (slug, kind) => fetch(`${API}/offers/shops/${encodeURIComponent(slug)}/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind }) }).catch(() => {});
+  const trackShop = (slug, kind) => fetch(`${API}/offers/shops/${encodeURIComponent(slug)}/events`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, near: nearPin() }) }).catch(() => {});
   const fineHover = matchMedia('(hover:hover) and (pointer:fine)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches;
   function prepareCard(card) {
     card.dataset.ready = '1';
@@ -1276,9 +1292,11 @@
         <button class="pill-btn" type="submit">🔍</button><button class="pill-btn glow" type="button" data-new-shop>${esc(t('adminAdd'))}</button></form></section>` : pitchHtml(config)}
       ${shops.map(shopPanelHtml).join('')}
       <div class="panel" style="text-align:center"><button class="pill-btn glow" type="button" data-new-shop>${esc(shops.length ? t('addShop') : t('createShop'))}</button>
-      <p style="margin:10px 0 0;font-size:13px">${esc(state.session.user.email || '')}</p></div>
+      <p style="margin:10px 0 0;font-size:13px">${esc(state.session.user.email || (verifiedMobile() ? `+91 ${verifiedMobile()}` : ''))}</p></div>
       ${isAdmin ? '' : `<div class="panel help-panel"><div><h3>${esc(t('contactTitle'))}</h3><p>${esc(t('contactText'))}</p></div><div class="actions">${contactLinksHtml()}</div></div>`}</div>`;
     handlePendingPoster();
+    const top = $('.top');
+    if (top) document.documentElement.style.setProperty('--top-h', `${top.offsetHeight}px`);
   }
   // A designed cover for PDF menus (no page preview): category icon, shop name and an "Open menu" call to action.
   function menuCoverHtml(shop, page, small = false) {
@@ -1317,13 +1335,16 @@
     }
     const slotBar = totalSlots ? `<div class="slot-bar" aria-label="${esc(t('slotsFree', { f: shop.free_slots, t: totalSlots }))}">${Array.from({ length: totalSlots }, (_, i) => `<i class="${i < totalSlots - shop.free_slots ? 'used' : ''}"></i>`).join('')}</div>` : '';
     return `<section class="panel" data-shop-panel="${esc(shop.id)}">
+      <nav class="shop-bar" aria-label="${esc(shop.name)}"><strong>🏪 ${esc(shop.name)}</strong>
+        <span class="shop-bar-actions">${shop.status === 'active' ? `<button class="pill-btn glow small" type="button" data-new-offer="${esc(shop.id)}">${esc(t('addOffer'))}</button>` : ''}
+          <button class="pill-btn small" type="button" data-analytics="${esc(shop.id)}">${esc(t('analyticsBtn'))}</button>
+          <button class="pill-btn small" type="button" data-poster-maker="${esc(shop.id)}">${esc(t('posterMakerBtn'))}</button></span></nav>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
         <div><h2>🏪 ${esc(shop.name)}</h2><p style="margin:0;color:var(--muted)">${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</p>
           ${shopVerifyHtml(shop)}
           ${state.dashboard?.is_admin ? `<p class="owner-line">${shop.owner_email ? `✉️ ${esc(shop.owner_email)} · ` : ''}<span class="badge-${shop.claimed ? 'ok' : 'wait'}">${esc(shop.claimed ? (shop.owner_email ? t('claimedBadge') : t('ownSelf')) : t('waitingBadge'))}</span></p>` : ''}</div>
         <div class="actions" style="margin:0"><button class="pill-btn small" type="button" data-edit-shop="${esc(shop.id)}">✎ ${esc(t('editShop'))}</button>
           ${state.dashboard?.is_admin ? `<button class="pill-btn small" type="button" data-grant="${esc(shop.id)}">${esc(t('grantPack'))}</button>` : ''}
-          <button class="pill-btn small" type="button" data-poster-maker="${esc(shop.id)}">${esc(t('posterMakerBtn'))}</button>
           ${shop.ever_paid ? `<button class="pill-btn small" type="button" data-shop="${esc(shop.slug)}">👁 ${esc(t('viewPublic'))}</button>
           <button class="pill-btn small" type="button" data-share-owner-shop="${esc(shop.slug)}">↗ ${esc(t('shareShop'))}</button>` : ''}</div>
       </div>
@@ -2307,7 +2328,7 @@
             <div class="field"><label>${esc(t('makerPhoto'))}<input type="file" accept="image/*" data-maker-photo></label></div>
             <label class="check"><input type="checkbox" data-maker-phone checked> ${esc(t('makerPhone'))}</label>
             <div class="actions">${withText ? '' : `<button type="button" class="pill-btn glow" data-maker-use>${esc(t('useThisPoster'))}</button>`}
-              ${extra.publish ? `<button type="button" class="pill-btn glow" data-maker-publish>${esc(t('publishThis'))}</button>` : ''}
+              ${extra.publish ? `<button type="button" class="pill-btn glow" data-maker-publish>${esc(extra.publishLabel || t('publishThis'))}</button>` : ''}
               <button type="button" class="pill-btn" data-maker-download>${esc(t('downloadPoster'))}</button></div>
           </div>
         </div>
@@ -2742,10 +2763,100 @@
   }
 
   function posterMakerSheet(shop) {
-    const sheet = openSheet(`<h2>${esc(t('makerTitle'))} · ${esc(shop.name)}</h2>${posterMakerHtml(true)}
+    const canPublish = shop.status === 'active';
+    const sheet = openSheet(`<h2>${esc(t('makerTitle'))} · ${esc(shop.name)}</h2>${posterMakerHtml(true, { publish: canPublish, publishLabel: t('useForOffer') })}
       <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('close'))}</button></div>`);
     $('.sheet', sheet).classList.add('wide');
-    wirePosterMaker(sheet, shop);
+    // No download and upload again: the poster and its text go straight into the New offer form.
+    wirePosterMaker(sheet, shop, canPublish ? {
+      onPublish: async (canvas, values) => {
+        state.pendingPoster = { made: await preparePosterImage(canvas), title: values.title, discount: values.discount, details: values.details,
+          coupon: values.coupon, endsOn: sheet.querySelector('[name="mk_ends"]')?.value || '' };
+        state.payNext = false;
+        offerForm(shop);
+        toast(t('posterAdded'));
+      },
+    } : {});
+  }
+
+  // ---------- owner analytics ----------
+  const num = (value) => Number(value || 0).toLocaleString('en-IN');
+  const hourText = (hour) => new Date(2000, 0, 1, hour).toLocaleTimeString('en-IN', { hour: 'numeric', hour12: true }).replace(':00', '');
+  function changeHtml(now, before, days) {
+    if (!now && !before) return '';
+    if (!before) return `<em class="an-chg up">${esc(t('anNew'))}</em>`;
+    const pct = Math.round(((now - before) / before) * 100);
+    return `<em class="an-chg ${pct >= 0 ? 'up' : 'down'}" title="${esc(t('anVsPrev', { n: days }))}">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%</em>`;
+  }
+  function dailyChartHtml(series) {
+    const contacts = (d) => (d.calls || 0) + (d.whatsapp || 0) + (d.maps || 0) + (d.orders || 0);
+    const max = Math.max(1, ...series.map((d) => Math.max(d.views || 0, (d.opens || 0) + (d.shop_views || 0), contacts(d))));
+    const w = 640, h = 180, gap = series.length > 40 ? 1 : 3, bw = w / series.length;
+    const y = (v) => h - (v / max) * (h - 8);
+    const bars = series.map((d, i) => {
+      const x = i * bw + gap / 2, width = Math.max(1, bw - gap);
+      const label = `${fmtDate(d.day)}: ${num(d.views)} ${t('anLegendViews')}, ${num(d.opens)} ${t('anLegendOpens')}, ${num(contacts(d))} ${t('anLegendContacts')}`;
+      return `<g><title>${esc(label)}</title><rect x="${x}" y="${y(d.views || 0)}" width="${width}" height="${h - y(d.views || 0)}" rx="2" class="b-views"/>
+        <rect x="${x + width * 0.25}" y="${y(d.opens || 0)}" width="${width * 0.5}" height="${h - y(d.opens || 0)}" rx="2" class="b-opens"/></g>`;
+    }).join('');
+    const line = series.map((d, i) => `${i ? 'L' : 'M'}${(i + 0.5) * bw},${y(contacts(d))}`).join(' ');
+    const first = series[0]?.day, last = series[series.length - 1]?.day;
+    return `<svg class="an-chart" viewBox="0 0 ${w} ${h + 18}" role="img" aria-label="${esc(t('anDaily'))}">${bars}
+        <path d="${line}" class="l-contacts" fill="none"/>
+        <text x="0" y="${h + 14}" class="an-axis">${esc(fmtDate(first))}</text><text x="${w}" y="${h + 14}" text-anchor="end" class="an-axis">${esc(fmtDate(last))}</text></svg>
+      <p class="an-legend"><i class="k-views"></i>${esc(t('anLegendViews'))} <i class="k-opens"></i>${esc(t('anLegendOpens'))} <i class="k-contacts"></i>${esc(t('anLegendContacts'))}</p>`;
+  }
+  function hoursHtml(hours, peak) {
+    const max = Math.max(1, ...hours);
+    return `<div class="an-hours">${hours.map((v, h) => `<span class="${peak !== null && (h === peak || h === (peak + 1) % 24) ? 'peak' : ''}" style="--v:${(v / max).toFixed(3)}" title="${esc(`${hourText(h)}: ${num(v)}`)}"></span>`).join('')}</div>
+      <div class="an-hour-axis"><span>12 AM</span><span>6 AM</span><span>12 PM</span><span>6 PM</span><span>11 PM</span></div>
+      ${peak !== null ? `<p class="an-note">⏰ ${esc(t('anPeak', { h: `${hourText(peak)}–${hourText((peak + 2) % 24)}` }))}</p>` : ''}`;
+  }
+  function analyticsHtml(shop, data) {
+    const tot = data.totals, prev = data.previous;
+    const contacts = (x) => x.calls + x.whatsapp + x.maps + x.orders;
+    const kpi = (value, before, label) => `<div class="stat"><strong>${num(value)}</strong><span>${esc(label)}</span>${changeHtml(value, before, data.days)}</div>`;
+    const steps = [[tot.views, 'anFunnelViews'], [tot.opens, 'anFunnelOpens'], [tot.shop_views, 'anFunnelShop'], [contacts(tot), 'anFunnelContact']];
+    const top = Math.max(1, ...steps.map(([v]) => v));
+    const funnel = steps.map(([value, key], i) => {
+      const before = i ? steps[i - 1][0] : 0;
+      return `<div class="an-step"><div class="an-step-bar" style="--w:${Math.max(2, (value / top) * 100).toFixed(1)}%"></div>
+        <span>${esc(t(key))}</span><b>${num(value)}</b>${i && before ? `<small>${Math.round((value / before) * 100)}%</small>` : '<small></small>'}</div>`;
+    }).join('');
+    const quiet = !tot.views && !tot.opens && !tot.shop_views && !contacts(tot);
+    const best = data.offers.filter((o) => o.period_opens || o.period_views).sort((a, b) => (b.period_opens * 3 + b.period_views) - (a.period_opens * 3 + a.period_views))[0];
+    const offers = data.offers.map((o) => `<div class="an-offer${best && o.offer_id === best.offer_id ? ' best' : ''}">
+        <div><strong>${esc([o.discount_label, o.title].filter(Boolean).join(' · '))}</strong>
+          <span class="status ${o.status === 'live' ? 'live' : o.status === 'hidden' ? 'hidden' : 'ended'}">${esc(t(`anSt_${o.status}`))}</span>
+          ${best && o.offer_id === best.offer_id ? `<span class="an-best">${esc(t('anBest'))}</span>` : ''}
+          <small>${esc(fmtDate(o.starts_at))} – ${esc(fmtDate(o.ends_at))}${o.period_views || o.period_opens ? ` · ${esc(t('anInPeriod', { v: num(o.period_views), o: num(o.period_opens) }))}` : ''}</small></div>
+        <div class="an-offer-nums"><span>👁 ${num(o.views)}</span><span>👆 ${num(o.opens)}</span><span>❤ ${num(o.likes)}</span><span>↗ ${num(o.shares)}</span>
+          ${o.redeemed ? `<span>🎯 ${num(o.redeemed)}</span>` : ''}${o.open_rate !== null ? `<span class="an-rate">${esc(t('anOpenRate', { p: o.open_rate }))}</span>` : ''}</div></div>`).join('');
+    return `<div class="an-range" role="group">${[7, 30, 90].map((n) => `<button type="button" class="pill-btn small" data-an-days="${n}" aria-pressed="${n === data.days}">${esc(t('anDays', { n }))}</button>`).join('')}</div>
+      ${quiet ? `<p class="locked-note">${esc(t('anEmpty'))}</p>` : ''}
+      <div class="stats">${kpi(tot.views, prev.views, t('anViews'))}${kpi(tot.opens, prev.opens, t('anOpens'))}${kpi(tot.shop_views, prev.shop_views, t('anShopViews'))}${kpi(contacts(tot), contacts(prev), t('anContacts'))}</div>
+      <h3>${esc(t('anDaily'))}</h3>${dailyChartHtml(data.series)}
+      <h3>${esc(t('anFunnel'))}</h3><div class="an-funnel">${funnel}</div>
+      <h3>${esc(t('anHours'))}</h3>${hoursHtml(data.hours, data.peak_hour)}
+      <h3>${esc(t('anAreas'))}</h3>${data.areas.length ? `<div class="an-areas">${data.areas.map((a) => `<div><span>📍 ${esc(a.name || `${a.area}xxx`)}</span><b>${num(a.hits)}</b></div>`).join('')}</div>` : `<p class="an-note">${esc(t('anNoAreas'))}</p>`}
+      <h3>${esc(t('anOffers'))}</h3>${offers ? `<div class="an-offers">${offers}</div>` : `<p class="an-note">${esc(t('anNoOffers'))}</p>`}
+      <p class="an-note">💡 ${esc(t('anTip'))}</p>`;
+  }
+  async function analyticsSheet(shop, days = 30) {
+    if (!shop) return;
+    const sheet = openSheet(`<h2>${esc(t('anTitle'))} · ${esc(shop.name)}</h2><div class="an-body"><p class="an-note">${esc(t('anLoading'))}</p></div>
+      <div class="actions"><button type="button" class="pill-btn" data-close>${esc(t('close'))}</button></div>`);
+    $('.sheet', sheet).classList.add('wide', 'analytics');
+    const body = $('.an-body', sheet);
+    const load = async (n) => {
+      body.setAttribute('aria-busy', 'true');
+      try {
+        body.innerHTML = analyticsHtml(shop, await api(`/offers/owner/shops/${shop.id}/analytics?days=${n}`, { auth: true }));
+      } catch (problem) { body.innerHTML = `<p class="error">${esc(errorText(problem))}</p>`; }
+      body.removeAttribute('aria-busy');
+    };
+    body.addEventListener('click', (event) => { const button = event.target.closest('[data-an-days]'); if (button) load(Number(button.dataset.anDays)); });
+    await load(days);
   }
 
   // ---------- owner offer videos ----------
@@ -3068,7 +3179,7 @@
         key: order.key_id, order_id: order.order_id, amount: order.amount, currency: order.currency || 'INR', name: 'RightConnect · RightOffers',
         description: kind === 'boost' ? t('boost', { p: rupees(order.amount) })
           : `${shop?.name || ''} · ${kind === 'qr' ? t('qrPerPack', { d: order.days }) : order.extend ? t('extendTitle', { d: order.days }) : t('perPack', { n: order.slots, d: order.days })}`,
-        theme: { color: '#ff4d8d' }, prefill: state.session.user?.email ? { email: state.session.user.email } : {},
+        theme: { color: '#ff4d8d' }, prefill: payerPrefill(),
         // Inside the RightOffers Android app, let checkout hand UPI payments to installed UPI apps.
         ...(/\bRightOffersAndroid\//.test(navigator.userAgent) ? { webview_intent: true } : {}),
         handler: (response) => confirmPayment(response, kind, opts),
@@ -3819,6 +3930,7 @@
     else if (data.pause) ownerAction(() => api(`/offers/owner/offers/${data.pause}/pause`, { method: 'PUT', auth: true, body: { paused: data.paused === 'true' } }));
     else if (data.delImage) { if (confirm(t('confirmImage'))) ownerAction(() => api(`/offers/owner/offers/${data.offerId}/images/${data.delImage}`, { method: 'DELETE', auth: true })); }
     else if (data.posterMaker) posterMakerSheet(ownerShop(data.posterMaker));
+    else if (data.analytics) analyticsSheet(ownerShop(data.analytics));
     else if (data.draftResume) resumeDraft(ownerShop(data.draftResume));
     else if ('draftDiscard' in data) { if (confirm(t('confirmDiscard'))) { clearDraft(); renderBusiness(); } }
     else if (data.grant) grantForm(ownerShop(data.grant));

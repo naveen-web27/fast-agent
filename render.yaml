@@ -25,8 +25,9 @@ services:
         sync: false
       - key: RESEND_FROM_EMAIL
         sync: false
-      # WhatsApp sign-in: Supabase Send SMS hook secret + WhatsApp Cloud API (dedicated number). Empty = off.
-      - key: SUPABASE_SMS_HOOK_SECRET
+      # WhatsApp sign-in runs on this API (own codes and sessions): a 32+ character random secret that signs sign-in
+      # tokens, plus the WhatsApp Cloud API (dedicated number). Empty = off.
+      - key: AUTH_TOKEN_SECRET
         sync: false
       - key: WHATSAPP_TOKEN
         sync: false

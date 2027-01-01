@@ -19,13 +19,19 @@ class Settings(BaseSettings):
     supabase_publishable_key: str = ""
     resend_api_key: str = ""
     resend_from_email: str = "RightConnect <onboarding@resend.dev>"
-    # WhatsApp sign-in (Supabase Send SMS hook -> WhatsApp Cloud API authentication template on a dedicated number).
-    supabase_sms_hook_secret: str = ""
+    # WhatsApp sign-in (the API makes and checks codes; sent as a WhatsApp Cloud API authentication template from a
+    # dedicated number).
+    # Signs RightConnect's own sign-in tokens (WhatsApp login). 32+ random characters; several joined by "|" while
+    # rotating (the first signs). Different per environment. Changing it signs everyone out of WhatsApp sessions.
+    auth_token_secret: str = ""
+    # Cost cap: at most this many WhatsApp sign-in codes a day in total (India date).
+    whatsapp_daily_code_limit: int = 2000
     whatsapp_token: str = ""
     whatsapp_phone_number_id: str = ""
     whatsapp_otp_template: str = ""
     whatsapp_otp_language: str = "en"
-    whatsapp_api_version: str = "v27.0"
+    # Graph API version for WhatsApp Cloud API calls; use the one shown in the app dashboard's API Setup code sample.
+    whatsapp_api_version: str = "v25.0"
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
@@ -103,8 +109,8 @@ class Settings(BaseSettings):
     @property
     def whatsapp_signin(self) -> bool:
         """WhatsApp sign-in is fully set up. Only then do offer features require a WhatsApp-verified mobile."""
-        return bool(self.supabase_sms_hook_secret and self.whatsapp_token and self.whatsapp_phone_number_id
-                    and self.whatsapp_otp_template)
+        return bool(len(self.auth_token_secret.split("|")[0].strip()) >= 32 and self.whatsapp_token
+                    and self.whatsapp_phone_number_id and self.whatsapp_otp_template)
 
     @property
     def admin_email_list(self) -> set[str]:

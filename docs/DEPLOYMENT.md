@@ -63,9 +63,11 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 | `APP_BASE_URL` | `https://rightconnect.app` (no trailing slash) |
 | `RESEND_API_KEY` | Resend API key (company email verification codes) |
 | `RESEND_FROM_EMAIL` | `RightConnect <no-reply@rightconnect.app>` (domain verified in Resend) |
-| `SUPABASE_SMS_HOOK_SECRET` | WhatsApp sign-in: the `v1,whsec_…` secret of the Supabase **Send SMS** HTTP hook (section 3). Different per environment |
+| `AUTH_TOKEN_SECRET` | WhatsApp sign-in (runs on this API, not Supabase): at least 32 random characters that sign sign-in tokens, e.g. `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`. Different per environment; never share or commit it. To rotate: set `new|old`, redeploy, remove `old` after 1 hour. Changing it without `|old` signs every WhatsApp user out |
+| `WHATSAPP_DAILY_CODE_LIMIT` | optional, default `2000`: most WhatsApp sign-in codes sent per day in total (cost cap) |
+| `WHATSAPP_API_VERSION` | optional, default `v25.0`: Graph API version for WhatsApp calls (match the version in WhatsApp → API Setup's code sample) |
 | `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp sign-in: permanent System User token and the Cloud API phone number ID of the dedicated sign-in number (section 3) |
-| `WHATSAPP_OTP_TEMPLATE` / `WHATSAPP_OTP_LANGUAGE` | WhatsApp sign-in: approved **Authentication** template name (e.g. `rightoffers_login_code`) and its language (`en`). WhatsApp sign-in and every "verified mobile" rule stay off until all of `SUPABASE_SMS_HOOK_SECRET`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_OTP_TEMPLATE` are set |
+| `WHATSAPP_OTP_TEMPLATE` / `WHATSAPP_OTP_LANGUAGE` | WhatsApp sign-in: approved **Authentication** template name (e.g. `rightoffers_login_code`) and its language (`en`). WhatsApp sign-in and every "verified mobile" rule stay off until all of `AUTH_TOKEN_SECRET`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_OTP_TEMPLATE` are set |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | **Live** keys |
 | `RAZORPAY_WEBHOOK_SECRET` | secret of the live webhook (section 3), different from dev |
 | `RAZORPAY_PRO_AMOUNT_PAISE` / `RAZORPAY_ENTERPRISE_AMOUNT_PAISE` | prices in paise, e.g. `49900` = ₹499 |
@@ -97,29 +99,31 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 
 ## 3. Third-party settings
 
-- **WhatsApp sign-in (Meta + Supabase, one-time, about an hour plus Meta's review):** Supabase makes and checks the
-  6-digit code; its Send SMS hook calls the API, which sends the code as a WhatsApp authentication template.
-  Use a **new dedicated number** (a fresh SIM that is not on any WhatsApp app). Your support number stays in the
-  WhatsApp Business app, so no coexistence or Meta partner is needed.
+- **WhatsApp sign-in (Meta only, one-time, about an hour plus Meta's review):** the API makes, sends and checks the
+  6-digit code itself and issues its own session (no Supabase Auth, no hook). Use a **new dedicated number** (a fresh
+  SIM that is not on any WhatsApp app); your support number stays in the WhatsApp Business app.
   1. **Meta:** business.facebook.com → verify the business (Business Settings → Security Center). developers.facebook.com →
      Create app → type **Business** → add **WhatsApp**. WhatsApp → API Setup → **Add phone number** → the new SIM →
-     verify by SMS/call. Set the display name `RightOffers` (Meta reviews it).
+     verify by SMS/call. Set the display name `RightOffers` (Meta reviews it). **Configure Webhooks is not needed**
+     (nothing comes back from Meta); leave it empty. App settings → Basic → privacy policy
+     `https://rightconnect.app/pages/privacy.html`, then switch the app to **Live**.
   2. **Template:** WhatsApp Manager → Message templates → Create → category **Authentication** → name
      `rightoffers_login_code`, language English (`en`) → **Copy code** button, tick the security recommendation, code
      expires in 10 minutes → submit. Authentication templates are usually approved within minutes.
   3. **Token:** Business Settings → Users → System users → Add (Admin) → Assign assets: the app and the WhatsApp account
      (full control) → Generate token with `whatsapp_business_messaging` and `whatsapp_business_management`, no expiry.
      Put it in `WHATSAPP_TOKEN`; the **Phone number ID** (API Setup) goes in `WHATSAPP_PHONE_NUMBER_ID`.
-  4. **Payment:** WhatsApp Manager → Payment methods → add a card. Authentication messages are charged per message at
-     Meta's India authentication rate (check the current rate card); Supabase's SMS rate limit caps codes per hour.
-  5. **Supabase:** Authentication → Providers → **Phone**: enable (no SMS provider needed with the hook), OTP length 6,
-     expiry 600 s. Authentication → **Hooks** → Send SMS → **HTTPS** → URL `https://rightconnect.app/api/v1/auth/hooks/send-sms`
-     (dev: the onrender.com URL) → **Generate secret** → copy it into `SUPABASE_SMS_HOOK_SECRET` → Save.
-     Authentication → Rate limits: keep "SMS/OTP sent per hour" modest (e.g. 30–60) to cap cost.
-  6. Set the five env vars in Render and redeploy. `GET /api/v1/auth/provider-config` then shows `"whatsapp_signin": true`.
+  4. **Payment:** WhatsApp Manager → Payment methods → add a card ("Add payment to send business-initiated messages").
+     Authentication messages are charged per message at Meta's India authentication rate. The API caps codes per number
+     (1 per 30 s, 5/hour, 10/day), per IP and per day (`WHATSAPP_DAILY_CODE_LIMIT`).
+  5. Apply migration `052_server_auth.sql` (dev first, then production).
+  6. Render: set `AUTH_TOKEN_SECRET` (new random value per environment), `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
+     `WHATSAPP_OTP_TEMPLATE=rightoffers_login_code`, `WHATSAPP_OTP_LANGUAGE=en`; redeploy.
+     `GET /api/v1/auth/provider-config` then shows `"whatsapp_signin": true`.
      Test: RightOffers → Sign in → **Continue with WhatsApp** → your number → the code arrives on WhatsApp from RightOffers →
-     enter it. Check Render logs for `WhatsApp Cloud API refused` if it does not arrive (wrong template name/language,
-     token without permissions, or no payment method).
+     enter it → signed in; reload (still signed in); Sign out. Check Render logs for `WhatsApp Cloud API refused` if it
+     does not arrive (wrong template name/language, token without permissions, or no payment method). Supabase's Phone
+     provider and Send SMS hook are not used; if you set them up earlier, turn the hook off.
 
 - **Razorpay** (Live mode): Settings → Webhooks → add `https://rightconnect.app/api/v1/payments/webhook`, event `order.paid`, same secret as `RAZORPAY_WEBHOOK_SECRET`. Keep `payment_link.paid` subscribed for legacy links. Enable automatic payment capture and complete KYC before switching on live keys. Apply migration 017 to existing databases before deploying Standard Checkout. See [backend payment setup](../backend/README.md#payment-setup-and-testing).
 - **Shared live Razorpay account (optional)**: dev can also use live keys, but dev payments charge real money. Create a second live webhook pointing to the dev service, with a different webhook secret. `APP_BASE_URL` must be unique and correct in each service: provider notes use it to route events to the owning environment. Refunds do not automatically revoke plan access.
@@ -196,6 +200,16 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
   2. Offers page → **🍛 Restaurant**: a second row of product chips appears → **Biryani** shows the tagged offer first, then older offers whose title or details mention biryani/briyani. Scroll: every loaded page stays filtered.
   3. Open the offer: its `#Biryani` `#Grill` tags show; tapping one closes the viewer and filters the feed by it.
   4. Type `biryani` in the search box with no category: tagged offers are found too.
+- **RightOffers analytics:** apply `051_offer_analytics.sql` after 050 (new tables `offer_stats_daily`, `offer_shop_stats_daily`, `offer_shop_reach`, `offer_search_stats`, `offer_results`; safe to run twice) **before** deploying: the owner-dashboard, delete-offer and hourly-cleanup code uses them. View/click/call counters are now added up in the API's memory and written every ~20 s (and on shutdown), so a counter request never waits for the database. Test once deployed:
+  1. Open the offers page, scroll, open an offer, tap Call on a shop. Wait 30 s.
+  2. Owner → **📊 Analytics** on that shop: today's bar, the funnel, the hour and your district show. Switch 7/30/90 days.
+  3. `ADMIN_PATH/offers` → **📊 Analytics**: traffic, top offers/shops, searches and areas load without an error.
+  4. Delete an ended test offer: it stays in the owner's analytics as **Deleted** with its numbers.
+- **WhatsApp sign-in on our own server:** apply `052_server_auth.sql` after 051 (adds `auth_logins`, `auth_codes`, `auth_sessions`; safe to run twice) before deploying, and replace `SUPABASE_SMS_HOOK_SECRET` with `AUTH_TOKEN_SECRET` in Render. Google sign-in keeps working unchanged. Test:
+  1. Continue with WhatsApp → code → signed in; reload → still signed in; a second tab stays signed in too; Sign out → the other tab signs out.
+  2. Ask for a code twice within 30 s → "Please wait … seconds". Enter a wrong code 5 times → "Too many wrong tries".
+  3. Signed in with Google: a feature that needs a verified mobile (loyalty card) → **Verify your WhatsApp number** → code → done; `GET /api/v1/auth/whatsapp/me` returns the number. The same number cannot be linked to a second account.
+  4. First WhatsApp login → onboarding on `/pages/auth.html` finishes with the mobile pre-filled.
 - **WhatsApp sign-in + verified mobiles:** apply `050_whatsapp_verified.sql` after 049 (adds `offer_shops.phone_verified_at` and claim codes on `offer_redemptions`) before deploying; every offers endpoint fails until it runs. Then do the WhatsApp setup in section 3. Until all WhatsApp env vars are set nothing changes for users (no WhatsApp button, typed mobiles still work). Test once it is on:
   1. `/pages/auth.html#sign-in` and RightOffers → Sign in: both **Continue with Google** and **Continue with WhatsApp** show. Sign in with WhatsApp on a new number → a new RightConnect account starts onboarding with the number filled in.
   2. Signed in with Google: open a shop's table QR → 🎟️ Loyalty card → join → "Verify your WhatsApp number" opens → after the code the card is created with that number.

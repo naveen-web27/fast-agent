@@ -37,7 +37,7 @@ Status: ❌ Not started. These are referenced in [PRODUCT.md](../../PRODUCT.md) 
 
 ## WhatsApp sign-in follow-ups
 
-- WhatsApp sign-in is built (Supabase Send SMS hook → WhatsApp Cloud API, see [01-auth-onboarding.md](01-auth-onboarding.md)).
+- WhatsApp sign-in is built on our own server (codes and sessions in `auth_*` tables → WhatsApp Cloud API, see [01-auth-onboarding.md](01-auth-onboarding.md)). Next: move Google sign-in off Supabase the same way.
 - **Admin verification of shops** (next step after the ✅ Verified shop badge, which only proves the owner's number):
   an admin checks GST/shop licence or visits, sets an `admin_verified_at` on `offer_shops`, and the badge becomes
   "✅ RightOffers verified". Needs a migration, an admin action in the offers console and a second badge style.

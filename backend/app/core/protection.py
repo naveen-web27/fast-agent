@@ -39,9 +39,7 @@ IMAGE_PATH = re.compile(r"^/offers/(posters|offer-images|video-covers|menu)/[^/]
 COUNTER_RULE = Rule("offer-events", 60, 60, "ip", strike=False)
 COUNTER_PATH = re.compile(r"^/offers/events$|^/offers/shops/[^/]+/events$|^/offers/videos/[^/]+/(play|share)$")
 WRITE_RULES = (Rule("write-ip", 60, 60, "ip"), Rule("write-user", 30, 60, "user"))
-EXEMPT = (re.compile(r"^/health(/db)?$"), re.compile(r"^/payments/webhook$"),
-          # Signed by Supabase (Standard Webhooks); Supabase applies its own per-number code limits.
-          re.compile(r"^/auth/hooks/send-sms$"))
+EXEMPT = (re.compile(r"^/health(/db)?$"), re.compile(r"^/payments/webhook$"))
 PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     # Public search and type-ahead: generous, but stops scraping the whole directory.
     ("GET", re.compile(r"^/(profiles|workers|workers/jobs|services/suggest)$|^/locations/"), (Rule("search", 120, 60, "ip"),)),
@@ -54,6 +52,12 @@ PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     ("POST", re.compile(r"^/auth/identities/companies/domain-otp/verify$|^/workers/claim$|^/claims$"), (Rule("verify-code", 10, 600, "ip"),)),
     ("POST", re.compile(r"^/auth/onboarding$"), (Rule("signup", 10, 3600, "ip"),)),
     ("POST", re.compile(r"^/auth/phone-check$"), (Rule("phone-check", 30, 600, "ip"),)),
+    # WhatsApp sign-in codes cost money: the API also limits each number (server_tokens.check_send_limits) and the day.
+    # Per IP stays roomy because many phones share one mobile-carrier IP.
+    ("POST", re.compile(r"^/auth/whatsapp/code$"), (Rule("wa-code-ip", 10, 600, "ip"), Rule("wa-code-ip-hour", 40, 3600, "ip"))),
+    # Guessing codes: each code also allows only 5 tries.
+    ("POST", re.compile(r"^/auth/whatsapp/verify$"), (Rule("wa-verify-ip", 30, 600, "ip"),)),
+    ("POST", re.compile(r"^/auth/session/(refresh|logout)$"), (Rule("session-ip", 60, 600, "ip"),)),
     # Personal worker links carry a secret key; limit guessing.
     (None, re.compile(r"^/workers/link(/|$)"), (Rule("worker-link", 60, 60, "ip"),)),
     ("POST", re.compile(r"^/payments/(create-order|verify-payment|checkout)$"), (Rule("payments", 20, 600, "user"),)),

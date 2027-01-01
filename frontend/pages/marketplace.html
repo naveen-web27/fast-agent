@@ -421,6 +421,7 @@
     <button class="nav-button" data-view="plans" type="button"><span class="nav-icon">◆</span><span>Plans</span></button>
   </nav>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/assets/rc-auth.js?v=20270101"></script>
   <script src="../assets/location.js"></script>
   <script src="../assets/avatar.js"></script>
   <div class="modal-scrim" id="modal-scrim" hidden></div>
@@ -1996,6 +1997,8 @@
       if (!/^(customer|profile|showcase)-[0-9a-f-]{36}$/i.test(imageKey)) throw new Error('Invalid image target.');
       const { data: { session } } = await authClient.auth.getSession();
       if (!session?.user?.id) throw new Error('Your sign-in session has expired. Sign in again.');
+      // Photos are stored in Supabase Storage, which needs a Google (Supabase) sign-in for now.
+      if (window.RCAuth?.isOwn(session)) throw new Error('Adding a photo needs Google sign-in for now. Sign out, continue with Google, and try again.');
       const bitmap = await createImageBitmap(file);
       const maxDimension = imageKey.startsWith('showcase-') ? 960 : 512;
       const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));

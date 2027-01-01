@@ -5,7 +5,7 @@ test.describe('Customer · like an offer (signed out)', () => {
   test('asks a signed-out visitor to sign in with Google and sends nothing', async ({ page, api, offers }) => {
     await offers.open();
     await offers.card('Christmas plum cake festival').locator('[data-like]').click();
-    await expect(offers.sheet()).toContainText('Sign in with Google to like or report');
+    await expect(offers.sheet()).toContainText('Sign in to like or report');
     expect(api.calls('PUT', /\/vote$/)).toHaveLength(0);
     await offers.sheet().locator('[data-google]').click();
     const oauth = await page.evaluate(() => window.__E2E_OAUTH_CALLS__);

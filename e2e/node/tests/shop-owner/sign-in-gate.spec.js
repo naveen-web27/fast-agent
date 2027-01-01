@@ -7,7 +7,7 @@ test.describe('Shop owner · sign-in gate', () => {
     const root = page.locator('#view-business');
     await expect(root.locator('.biz-hero')).toBeVisible();
     await expect(root.locator('.price-tag')).toContainText('₹99');
-    await expect(root).toContainText('Sign in with Google to manage your shop and offers.');
+    await expect(root).toContainText('Sign in to manage your shop and offers.');
     expect(api.calls('GET', '/offers/owner')).toHaveLength(0);
     await root.locator('[data-google]').click();
     const calls = await page.evaluate(() => window.__E2E_OAUTH_CALLS__);

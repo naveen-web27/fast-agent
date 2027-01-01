@@ -4,6 +4,8 @@ import asyncio
 import logging
 
 from app.db.session import SessionLocal
+from app.features.auth import login_service
+from app.features.offers import analytics, analytics_service
 from app.features.offers.service import purge
 
 logger = logging.getLogger(__name__)
@@ -17,8 +19,35 @@ async def run_offer_cleanup() -> None:
         try:
             async with SessionLocal() as session:
                 removed = await purge(session)
+            async with SessionLocal() as session:
+                removed["old sign-in codes and sessions"] = await login_service.purge(session)
             if any(removed.values()):
                 logger.info("offer cleanup removed %s", ", ".join(f"{count} {name}" for name, count in removed.items() if count))
         except Exception:  # noqa: BLE001 - housekeeping must never stop the app; the next run retries.
             logger.exception("offer cleanup failed")
         await asyncio.sleep(INTERVAL_SECONDS)
+
+
+async def run_stats_flush() -> None:
+    """Writes buffered analytics (views, opens, calls, searches) every FLUSH_SECONDS."""
+    if SessionLocal is None:
+        return
+    while True:
+        await asyncio.sleep(analytics.FLUSH_SECONDS)
+        try:
+            await analytics_service.flush(SessionLocal)
+        except Exception:  # noqa: BLE001 - counts stay in the buffer and the next run retries.
+            logger.exception("offer stats flush failed")
+        if analytics.BUFFER.dropped:
+            logger.warning("offer stats buffer full: dropped %s events", analytics.BUFFER.dropped)
+            analytics.BUFFER.dropped = 0
+
+
+async def flush_stats_now() -> None:
+    """On shutdown (a normal deploy): write what is buffered so no counts are lost."""
+    if SessionLocal is None:
+        return
+    try:
+        await analytics_service.flush(SessionLocal)
+    except Exception:  # noqa: BLE001
+        logger.exception("offer stats final flush failed")

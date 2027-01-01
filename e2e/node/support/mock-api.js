@@ -75,6 +75,12 @@ class MockApi {
     }));
     return { ...shop, ...structuredClone(this.data.ownerShopExtras), offers, menu: key === 'anbu' ? this.data.menu : [], ...extra };
   }
+  waSession(mobile) {
+    const customer = this.users.customer;
+    return { access_token: customer.token, refresh_token: 'e2e-refresh-customer-000000', token_type: 'bearer', expires_in: 3600,
+      expires_at: 4102444800, user: { id: customer.id, phone: `+91${mobile}`, phone_confirmed_at: '2027-01-01T00:00:00Z', email: '' } };
+  }
+
   roleFor(token) {
     if (!token) return 'visitor';
     const entry = Object.entries(this.users).find(([, user]) => user.token === token);
@@ -109,6 +115,23 @@ class MockApi {
     let m;
 
     if (method === 'GET' && p === '/auth/provider-config') return { status: 200, json: this.data.providerConfig };
+    // RightConnect's own WhatsApp sign-in (code 123456 works; the session belongs to the e2e customer).
+    if (method === 'GET' && p === '/auth/whatsapp/me') return needAuth() || { status: 200, json: { mobile: null } };
+    if (method === 'POST' && p === '/auth/whatsapp/code') {
+      if (!/^[6-9]\d{9}$/.test(String(body?.mobile || ''))) return validation('Enter your 10-digit WhatsApp number (starts with 6, 7, 8 or 9).');
+      if (body.purpose === 'verify' && !signedIn) return needAuth();
+      return { status: 204 };
+    }
+    if (method === 'POST' && p === '/auth/whatsapp/verify') {
+      if (body?.code !== '123456') return { status: 400, json: { detail: 'That code is wrong. Check WhatsApp and try again.' } };
+      if (body.purpose === 'verify') return needAuth() || { status: 200, json: { mobile: body.mobile } };
+      return { status: 200, json: this.waSession(body.mobile) };
+    }
+    if (method === 'POST' && p === '/auth/session/refresh') {
+      if (body?.refresh_token !== 'e2e-refresh-customer-000000') return { status: 401, json: { detail: 'Please sign in again.' } };
+      return { status: 200, json: this.waSession('9876543210') };
+    }
+    if (method === 'POST' && p === '/auth/session/logout') return { status: 204 };
     if (method === 'GET' && p === '/locations/search') return { status: 200, json: this.data.places };
     if (method === 'GET' && (m = /^\/locations\/(\d+)$/.exec(p))) return { status: 200, json: this.data.places.filter((place) => place.pincode === m[1]) };
 
@@ -221,6 +244,12 @@ class MockApi {
         if (!shop) return notFound('Shop not found');
         Object.assign(shop, body, { id: shop.id, slug: shop.slug });
         return { status: 200, json: shop };
+      }
+      if (method === 'GET' && (m = /^\/offers\/owner\/shops\/([^/]+)\/analytics$/.exec(p))) {
+        if (!findShop(m[1])) return notFound('Shop not found');
+        const days = Number(query.get('days') || 30);
+        if (![7, 30, 90].includes(days)) return validation('days must be 7, 30 or 90');
+        return { status: 200, json: { ...structuredClone(this.data.shopAnalytics), days } };
       }
       if (method === 'PUT' && (m = /^\/offers\/owner\/offers\/([^/]+)\/today$/.exec(p))) {
         const shop = shops.find((item) => item.offers.some((offer) => offer.id === m[1]));

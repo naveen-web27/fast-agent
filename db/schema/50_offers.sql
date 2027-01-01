@@ -366,6 +366,72 @@ CREATE TABLE offer_images (
 );
 CREATE INDEX offer_images_offer_idx ON offer_images(offer_id, position);
 
+-- Analytics (migration 051): daily counts added in batches by the API; no visitor ids. offer_stats_daily and
+-- offer_results have no foreign key to offers, so the history stays after a poster is deleted.
+CREATE TABLE offer_stats_daily (
+    offer_id UUID NOT NULL,
+    day DATE NOT NULL,
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    views INTEGER NOT NULL DEFAULT 0,
+    opens INTEGER NOT NULL DEFAULT 0,
+    shares INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (offer_id, day)
+);
+CREATE INDEX offer_stats_daily_shop_idx ON offer_stats_daily(shop_id, day);
+CREATE INDEX offer_stats_daily_day_idx ON offer_stats_daily(day);
+
+CREATE TABLE offer_shop_stats_daily (
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    day DATE NOT NULL,
+    views INTEGER NOT NULL DEFAULT 0,
+    calls INTEGER NOT NULL DEFAULT 0,
+    whatsapp INTEGER NOT NULL DEFAULT 0,
+    maps INTEGER NOT NULL DEFAULT 0,
+    shares INTEGER NOT NULL DEFAULT 0,
+    scans INTEGER NOT NULL DEFAULT 0,
+    orders INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (shop_id, day)
+);
+CREATE INDEX offer_shop_stats_daily_day_idx ON offer_shop_stats_daily(day);
+
+-- Activity by India hour (kind 'hour', key '00'-'23') and visitor postal district (kind 'area', first 3 PIN digits).
+CREATE TABLE offer_shop_reach (
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    day DATE NOT NULL,
+    kind VARCHAR(4) NOT NULL CONSTRAINT offer_shop_reach_kind_check CHECK (kind IN ('hour', 'area')),
+    key VARCHAR(3) NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (shop_id, day, kind, key)
+);
+CREATE INDEX offer_shop_reach_day_idx ON offer_shop_reach(day);
+
+-- Anonymous feed searches and taps for the admin dashboard.
+CREATE TABLE offer_search_stats (
+    day DATE NOT NULL,
+    kind VARCHAR(8) NOT NULL CONSTRAINT offer_search_stats_kind_check
+        CHECK (kind IN ('search', 'category', 'product', 'tab', 'area', 'hour')),
+    term VARCHAR(40) NOT NULL,
+    hits INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, kind, term)
+);
+
+-- An offer's results, copied when the offer is deleted (owner's "Past offers").
+CREATE TABLE offer_results (
+    offer_id UUID PRIMARY KEY,
+    shop_id UUID NOT NULL REFERENCES offer_shops(id) ON DELETE CASCADE,
+    title VARCHAR(80) NOT NULL,
+    discount_label VARCHAR(24),
+    starts_at TIMESTAMPTZ NOT NULL,
+    ends_at TIMESTAMPTZ NOT NULL,
+    view_count INTEGER NOT NULL DEFAULT 0,
+    click_count INTEGER NOT NULL DEFAULT 0,
+    share_count INTEGER NOT NULL DEFAULT 0,
+    like_count INTEGER NOT NULL DEFAULT 0,
+    redeem_count INTEGER NOT NULL DEFAULT 0,
+    archived_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX offer_results_shop_idx ON offer_results(shop_id, ends_at DESC);
+
 ALTER TABLE offer_shops ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_packs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offers ENABLE ROW LEVEL SECURITY;
@@ -384,9 +450,16 @@ ALTER TABLE offer_loyalty_cards ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_loyalty_entries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_video_likes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE offer_redemptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_stats_daily ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_shop_stats_daily ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_shop_reach ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_search_stats ENABLE ROW LEVEL SECURITY;
+ALTER TABLE offer_results ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
     offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
-    offer_loyalty_entries, offer_video_likes, offer_redemptions FROM anon, authenticated;
+    offer_loyalty_entries, offer_video_likes, offer_redemptions, offer_stats_daily, offer_shop_stats_daily, offer_shop_reach,
+    offer_search_stats, offer_results FROM anon, authenticated;
 GRANT ALL ON offer_shops, offer_packs, offers, offer_votes, offer_reports, offer_menu_pages, offer_members, offer_videos,
     offer_banners, offer_images, offer_reviews, offer_draws, offer_draw_entries, offer_shop_contacts, offer_loyalty_cards,
-    offer_loyalty_entries, offer_video_likes, offer_redemptions TO service_role;
+    offer_loyalty_entries, offer_video_likes, offer_redemptions, offer_stats_daily, offer_shop_stats_daily, offer_shop_reach,
+    offer_search_stats, offer_results TO service_role;

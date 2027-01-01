@@ -1,73 +1,10 @@
-"""WhatsApp sign-in codes: Supabase Send SMS hook checks and the Meta message body (standard library only).
+"""WhatsApp sign-in helpers (standard library only): Indian mobile numbers and the Meta message body.
 
-Supabase Auth makes and checks the one-time code (phone sign-in and "verify my number"); its Send SMS hook calls
-POST /api/v1/auth/hooks/send-sms, and RightConnect delivers the code as a WhatsApp authentication template.
+The API makes, sends and checks the code itself (login_service.py); see server_tokens.py for tokens and limits.
 """
 from __future__ import annotations
 
-import base64
-import binascii
-import hashlib
-import hmac
 import re
-from collections.abc import Mapping
-
-# Standard Webhooks: reject hooks signed more than 5 minutes before or after now (replays).
-SIGNATURE_TOLERANCE_SECONDS = 5 * 60
-
-
-class HookSignatureError(ValueError):
-    """The hook was not signed by Supabase with our secret (or is too old)."""
-
-
-def hook_keys(secrets: str) -> list[bytes]:
-    """Keys from SUPABASE_SMS_HOOK_SECRET: 'v1,whsec_<base64>' (several joined by '|' while rotating)."""
-    keys = []
-    for secret in (secrets or "").split("|"):
-        value = secret.strip().removeprefix("v1,").removeprefix("whsec_")
-        if not value:
-            continue
-        try:
-            keys.append(base64.b64decode(value, validate=True))
-        except (binascii.Error, ValueError) as exc:
-            raise HookSignatureError("SUPABASE_SMS_HOOK_SECRET is not a valid v1,whsec_ secret") from exc
-    return keys
-
-
-def sign_hook(key: bytes, msg_id: str, timestamp: str, body: bytes) -> str:
-    """The 'v1,<base64>' signature Supabase sends in webhook-signature."""
-    digest = hmac.new(key, f"{msg_id}.{timestamp}.".encode() + body, hashlib.sha256).digest()
-    return "v1," + base64.b64encode(digest).decode()
-
-
-def verify_hook(secrets: str, headers: Mapping[str, str], body: bytes, now: float) -> None:
-    """Raise HookSignatureError unless webhook-signature matches the body with one of our keys and is recent."""
-    keys = hook_keys(secrets)
-    if not keys:
-        raise HookSignatureError("SUPABASE_SMS_HOOK_SECRET is not set")
-    msg_id, timestamp, signatures = (headers.get("webhook-id"), headers.get("webhook-timestamp"),
-                                     headers.get("webhook-signature"))
-    if not msg_id or not timestamp or not signatures:
-        raise HookSignatureError("Missing webhook headers")
-    try:
-        sent = int(timestamp)
-    except ValueError as exc:
-        raise HookSignatureError("Bad webhook timestamp") from exc
-    if abs(now - sent) > SIGNATURE_TOLERANCE_SECONDS:
-        raise HookSignatureError("Webhook timestamp is too old or in the future")
-    offered = signatures.split()
-    for key in keys:
-        expected = sign_hook(key, msg_id, timestamp, body)
-        if any(hmac.compare_digest(expected, candidate) for candidate in offered):
-            return
-    raise HookSignatureError("Webhook signature does not match")
-
-
-def hook_target(event: Mapping) -> tuple[str | None, str | None]:
-    """(phone the code goes to, code) from a Send SMS hook event. A number change sends to the new number."""
-    sms = event.get("sms") or {}
-    user = event.get("user") or {}
-    return sms.get("phone") or user.get("new_phone") or user.get("phone") or None, sms.get("otp") or None
 
 
 def indian_mobile(phone: str | None) -> str | None:
@@ -103,8 +40,3 @@ def otp_message(to: str, code: str, template: str, language: str) -> dict:
             ],
         },
     }
-
-
-def hook_error(http_code: int, message: str) -> dict:
-    """Supabase shows `message` to the person signing in and answers with `http_code`."""
-    return {"error": {"http_code": http_code, "message": message}}

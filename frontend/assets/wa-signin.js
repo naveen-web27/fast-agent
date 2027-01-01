@@ -1,6 +1,7 @@
-// WhatsApp sign-in and "verify my WhatsApp number" for any page that has a Supabase client.
-// Supabase Auth makes and checks the 6-digit code; its Send SMS hook (POST /api/v1/auth/hooks/send-sms) delivers it on
-// WhatsApp. Usage: const session = await RCWhatsApp.signIn(client) / await RCWhatsApp.verify(client, { phone });
+// WhatsApp sign-in and "verify my WhatsApp number". Needs rc-auth.js: RightConnect's API makes, sends (WhatsApp) and
+// checks the 6-digit code and issues the session (no Supabase Auth). `client` is the page's Supabase client, used only
+// for a signed-in Google account's token when verifying a number.
+// Usage: const session = await RCWhatsApp.signIn(client) / await RCWhatsApp.verify(client, { phone });
 // Both resolve to the new session, or null if the person closes the dialog. Indian mobiles (+91) only.
 (() => {
   'use strict';
@@ -44,6 +45,9 @@
   }
   function friendly(error) {
     const text = String(error?.message || error || '');
+    // Our API's messages are written for the person signing in.
+    if (error?.status && error.status < 500 && text) return text;
+    if (error?.status === 503 && text) return text;
     if (/expired|invalid/i.test(text) && /otp|token|code/i.test(text)) return 'That code is wrong or has expired. Check WhatsApp or tap Send again.';
     if (/rate limit|too many|seconds/i.test(text)) return 'Too many tries. Please wait a minute and try again.';
     if (/already.*(registered|exists|used)/i.test(text)) return 'This number already has its own account. Sign out and use "Continue with WhatsApp" with it instead.';
@@ -109,10 +113,9 @@
       }
       async function send() {
         try {
-          const { error } = verifying
-            ? await client.auth.updateUser({ phone: `+91${mobile}` })
-            : await client.auth.signInWithOtp({ phone: `+91${mobile}`, options: { channel: 'whatsapp' } });
-          return error || null;
+          if (!window.RCAuth) throw new Error('WhatsApp sign-in is not available right now. Please sign in with Google.');
+          await window.RCAuth.sendCode(client, mobile, verifying ? 'verify' : 'login');
+          return null;
         } catch (problem) { return problem; }
       }
       function codeStep() {
@@ -148,9 +151,7 @@
           const button = form.querySelector('.rcwa-go');
           button.disabled = true; fail('');
           try {
-            const { data, error } = await client.auth.verifyOtp({ phone: `+91${mobile}`, token, type: verifying ? 'phone_change' : 'sms' });
-            if (error) throw error;
-            finish(data.session || (await client.auth.getSession()).data.session);
+            finish(await window.RCAuth.verifyCode(client, mobile, token, verifying ? 'verify' : 'login'));
           } catch (problem) { button.disabled = false; fail(friendly(problem)); }
         };
         form.addEventListener('submit', (event) => { event.preventDefault(); verify(); });

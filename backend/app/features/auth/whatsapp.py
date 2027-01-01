@@ -21,7 +21,7 @@ class WhatsAppNotConfiguredError(Exception):
 
 
 class WhatsAppDeliveryError(Exception):
-    """Meta refused or could not be reached. `message` is safe to show; `status` is the HTTP code for Supabase."""
+    """Meta refused or could not be reached. `message` is safe to show; `status` is the HTTP code to answer with."""
 
     def __init__(self, message: str, status: int = 502):
         super().__init__(message)
