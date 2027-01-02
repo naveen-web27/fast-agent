@@ -64,6 +64,8 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 | `RESEND_API_KEY` | Resend API key (company email verification codes) |
 | `RESEND_FROM_EMAIL` | `RightConnect <no-reply@rightconnect.app>` (domain verified in Resend) |
 | `AUTH_TOKEN_SECRET` | WhatsApp sign-in (runs on this API, not Supabase): at least 32 random characters that sign sign-in tokens, e.g. `python3 -c "import secrets; print(secrets.token_urlsafe(48))"`. Different per environment; never share or commit it. To rotate: set `new|old`, redeploy, remove `old` after 1 hour. Changing it without `|old` signs every WhatsApp user out |
+| `WHATSAPP_APP_SECRET` / `WHATSAPP_VERIFY_TOKEN` | WhatsApp chatbot (works before business verification): the Meta app's **App secret** (App settings → Basic) that signs webhook calls, and a random verify token of 16+ characters you type into Meta's Callback URL form. With `WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID` these switch the bot on |
+| `WHATSAPP_MARKETING_TEMPLATE` / `WHATSAPP_MARKETING_LANGUAGE` | Weekly offer messages (admin **📣 Marketing**): the approved **Marketing** template's name and language (default `en_US`). Empty = sending off (needs Meta business verification first) |
 | `WHATSAPP_DAILY_CODE_LIMIT` | optional, default `2000`: most WhatsApp sign-in codes sent per day in total (cost cap) |
 | `WHATSAPP_API_VERSION` | optional, default `v25.0`: Graph API version for WhatsApp calls (match the version in WhatsApp → API Setup's code sample) |
 | `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp sign-in: permanent System User token and the Cloud API phone number ID of the dedicated sign-in number (section 3) |
@@ -124,6 +126,30 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
      enter it → signed in; reload (still signed in); Sign out. Check Render logs for `WhatsApp Cloud API refused` if it
      does not arrive (wrong template name/language, token without permissions, or no payment method). Supabase's Phone
      provider and Send SMS hook are not used; if you set them up earlier, turn the hook off.
+
+- **WhatsApp chatbot (Meta webhook, about 15 minutes, no business verification needed):** customers message the
+  RightOffers number (+91 63747 09647) and get offers, deals and shop menus back; replies within 24 hours are free.
+  1. Render: set `WHATSAPP_APP_SECRET` (Meta app → App settings → Basic → App secret → Show) and `WHATSAPP_VERIFY_TOKEN`
+     (`python3 -c "import secrets; print(secrets.token_urlsafe(24))"`), plus `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`;
+     redeploy. Apply migration `054_whatsapp_bot.sql` first.
+  2. Meta app → WhatsApp → **Configuration** → Webhook → **Edit**: Callback URL `https://<your site>/api/v1/whatsapp/webhook`,
+     Verify token = `WHATSAPP_VERIFY_TOKEN` → **Verify and save**. Then under Webhook fields, **Subscribe** to `messages`.
+  3. App settings → Basic: privacy policy `https://rightconnect.app/pages/privacy.html`, app icon and category; switch the
+     app to **Live** (unpublished apps only get test webhooks).
+  4. Test: from your phone send "hi" to +91 63747 09647 → welcome with buttons; "636101" → offers near there; "biryani";
+     "buy 1 get 1"; "menu <shop name>"; from a shop's own number "stats"; "send me offers" then "STOP". Render logs show
+     `Rejected WhatsApp webhook: bad signature` when the App secret is wrong, and `WhatsApp Cloud API refused a chatbot
+     reply` with Meta's reason when a reply fails.
+  5. The website's **💬 Ask us** button opens the same assistant (`POST /api/v1/offers/bot`) and needs no Meta setup.
+
+- **Weekly offer messages (after Meta business verification):** WhatsApp Manager → Message templates → Create →
+  category **Marketing**, name `rightoffers_weekly`, English (US). Body:
+  `🔥 {{2}} new offers near {{1}} this week! Top pick: {{3}}. Tap See offers for all of them. Reply STOP to stop these messages.`
+  (samples: Idappadi, 7, 25% OFF · Plum cake at Anbu Bakery). Buttons: **Visit website** "See offers" →
+  `https://rightoffers.in/`, and Meta's **Marketing opt-out** quick reply ("Stop promotions"). When it is **Active**, set
+  `WHATSAPP_MARKETING_TEMPLATE=rightoffers_weekly` in Render. Admin → `ADMIN_PATH/offers?tab=marketing` → pick an area →
+  check the preview → **Send**. Each number gets at most one message every 6 days, only when its area has offers from the
+  last 7 days; Meta charges per message.
 
 - **Razorpay** (Live mode): Settings → Webhooks → add `https://rightconnect.app/api/v1/payments/webhook`, event `order.paid`, same secret as `RAZORPAY_WEBHOOK_SECRET`. Keep `payment_link.paid` subscribed for legacy links. Enable automatic payment capture and complete KYC before switching on live keys. Apply migration 017 to existing databases before deploying Standard Checkout. See [backend payment setup](../backend/README.md#payment-setup-and-testing).
 - **Shared live Razorpay account (optional)**: dev can also use live keys, but dev payments charge real money. Create a second live webhook pointing to the dev service, with a different webhook secret. `APP_BASE_URL` must be unique and correct in each service: provider notes use it to route events to the owning environment. Refunds do not automatically revoke plan access.
@@ -205,6 +231,9 @@ Afterwards everyone signs in once more (the new project issues new tokens). Remo
   2. Owner → **📊 Analytics** on that shop: today's bar, the funnel, the hour and your district show. Switch 7/30/90 days.
   3. `ADMIN_PATH/offers` → **📊 Analytics**: traffic, top offers/shops, searches and areas load without an error.
   4. Delete an ended test offer: it stays in the owner's analytics as **Deleted** with its numbers.
+- **Weekly offer messages screen:** apply `055_whatsapp_marketing.sql` after 054 (adds `whatsapp_contacts.last_marketing_at` and `marketing_campaigns`; safe to run twice) before deploying. Test without sending: from your phone send "send me offers" then "636101" to the WhatsApp bot → `ADMIN_PATH/offers?tab=marketing` shows you under 636xxx, with the preview; Send stays greyed out until `WHATSAPP_MARKETING_TEMPLATE` is set.
+- **WhatsApp chatbot + website assistant:** apply `054_whatsapp_bot.sql` after 053 (adds `whatsapp_contacts`, `whatsapp_inbound`; safe to run twice) before deploying. The website assistant works right away; the WhatsApp side needs the webhook setup in section 3.
+- **Deal types, discount filter and public ratings:** apply `053_offer_deals_and_ratings.sql` after 052 (adds `offers.deal_type|deal_source|discount_pct`, `offer_shops.show_rating|rating_avg|rating_count` (filled from existing reviews) and allows `deal` in `offer_search_stats`; safe to run twice) before deploying. Existing offers are classified automatically within an hour of the deploy. Test: tap **🍱 Combo** / **25%+ off** on the offers page; create an offer with **Deal type = Buy 1 Get 1** (badge shows without "auto"); create one left on automatic with "Flat ₹100 off" in the title (badge shows "💸 Flat ₹ off · AUTO" and the viewer shows the may-not-be-exact note).
 - **WhatsApp sign-in on our own server:** apply `052_server_auth.sql` after 051 (adds `auth_logins`, `auth_codes`, `auth_sessions`; safe to run twice) before deploying, and replace `SUPABASE_SMS_HOOK_SECRET` with `AUTH_TOKEN_SECRET` in Render. Google sign-in keeps working unchanged. Test:
   1. Continue with WhatsApp → code → signed in; reload → still signed in; a second tab stays signed in too; Sign out → the other tab signs out.
   2. Ask for a code twice within 30 s → "Please wait … seconds". Enter a wrong code 5 times → "Too many wrong tries".

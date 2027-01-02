@@ -42,8 +42,9 @@ test.describe('Customer · info pages and theme', () => {
     await expect(page.locator('#theme')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('floating WhatsApp help button points to the RightOffers number', async ({ page, offers }) => {
+  test('the floating help button opens the assistant, which links to the RightOffers WhatsApp number', async ({ page, offers }) => {
     await offers.open();
-    await expect(page.locator('a.wa-float')).toHaveAttribute('href', /^https:\/\/wa\.me\/916382595243/);
+    await page.locator('#chat-open').click();
+    await expect(page.locator('#chat-panel a.chat-human')).toHaveAttribute('href', /^https:\/\/wa\.me\/916382595243/);
   });
 });

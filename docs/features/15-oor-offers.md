@@ -181,6 +181,73 @@ Tester feedback asked for filtering finer than the 16 shop categories, so offers
 - The free-text search also matches tags. The list lives in `rules.PRODUCT_TYPES` (type → its words) and the same keys in
   `PRODUCT_TYPES` in `frontend/assets/offers.js`; `test_offers.py` fails if they differ.
 
+## Deal types and discount filter (migration 053)
+
+- **Deal types:** 🎁 Buy 1 Get 1 · 🛍️ Buy 2 Get 1 · 🛒 Buy more, get free (e.g. buy 3 get 2) · 🏷️ % off · 💸 Flat ₹ off ·
+  🍱 Combo · 🎀 Free gift · 💰 Special price (`rules.DEAL_TYPES`; the same keys in `DEAL_TYPES` in `offers.js`, checked by
+  `test_offers.py`).
+- **Owner first:** the offer form has **Deal type** ("✨ Detect automatically" by default) and an optional **Discount %**.
+  A picked type is stored as `offers.deal_source = 'owner'` and shown as is. Left on automatic, the type and % are
+  detected from the title, discount label and details (`rules.detect_deal`: English and common Tamil phrases such as
+  "1 வாங்கினால் 1 இலவசம்"; "free delivery" is not a free gift) and stored as `'auto'`. Editing the text re-detects;
+  an older app that does not send `deal_type` keeps the owner's choice. Offers from before 053 are classified by the
+  hourly cleanup (500 per run).
+- **Shown on the page:** cards and the viewer show a deal badge (e.g. "🏷️ 25% off", "🎁 Buy 1 Get 1"). Detected ones have
+  a dashed badge marked **AUTO**, and the viewer adds "Detected automatically from the offer text — may not be exact.
+  Please check with the shop." The owner's offer row says "Deal: … (detected automatically — edit to change)".
+- **Filter:** a chip row under the categories: All deals, each deal type, and **10%+ / 25%+ / 50%+ off**
+  (`GET /offers?deal=bogo&min_discount=25`). Buy 1 Get 1 counts as 50% and Buy 2 Get 1 as 33%, so they also appear
+  under discount filters. With a filter, owner-confirmed deals come before detected ones, bigger discounts first.
+  Deal taps are counted for the admin analytics ("🏷️ Deal types tapped").
+
+## Public star ratings (migration 053, owner opt-in)
+
+- Table-QR reviews stay private. An owner can tick **⭐ Show my star rating to customers** in Edit shop
+  (`offer_shops.show_rating`). With 3 or more reviews (`rules.RATING_MIN_REVIEWS`), the shop card, shop page, offer
+  cards and viewer show "★ 4.6 (12)". Review text and names are never shown. The terms page says so.
+- The average and count are kept on the shop (`rating_avg`, `rating_count`), updated when a review is added or deleted
+  and by the hourly cleanup when old reviews expire, so the feed does not recount reviews.
+- Shops directory: **⭐ 4+ rated** chip (`GET /offers/shops?min_rating=4`), best rated first.
+
+## Chatbot: WhatsApp and the website assistant (migration 054)
+
+One rule-based engine (`bot.py`: reading messages and writing replies; `bot_service.py`: database) answers on two
+channels. English only for now; an AI layer can be added later for free-text questions.
+
+- **WhatsApp** (+91 63747 09647): Meta sends each customer message to `POST /api/v1/whatsapp/webhook` (Callback URL,
+  signed with the app secret in `X-Hub-Signature-256`; `GET` answers Meta's verify check). The API answers 200 at
+  once and replies in the background with text or up to 3 reply buttons. Replies to customer messages are free within
+  24 hours and need neither templates nor business verification. A message Meta sends twice is answered once
+  (`whatsapp_inbound`, kept 7 days).
+- **Website/app:** the floating **💬 Ask us** button opens the **Offers assistant** (`POST /api/v1/offers/bot`, 30 per
+  minute per IP) with the visitor's chosen PIN code. Offers show as cards that open the offer viewer. The panel keeps
+  **Talk to our team on WhatsApp · 63825 95243** for a person.
+- **What it understands:** a PIN code or area name (remembered per WhatsApp number in `whatsapp_contacts`) → top 5 live
+  offers nearest first; product words ("biryani", "saree"); deal words ("buy 1 get 1", "50% off", "combo", using
+  `rules.detect_deal`); **menu <shop>** → shop page link; **stats** (WhatsApp only, from the shop's own phone/WhatsApp
+  number) → today's views, opens, calls, WhatsApp and directions; **send me offers** / **STOP** (WhatsApp only) →
+  offer-message consent; anything else → help with buttons and the support number.
+- **Marketing groundwork:** consent is stored (`opted_in_at` / `opted_out_at`, with the area). Weekly offer messages
+  to opted-in numbers need approved Marketing templates, which need Meta business verification first. Numbers
+  without consent are deleted after 180 days idle.
+
+## Weekly offer messages (admin 📣 Marketing, migration 055)
+
+- **Who:** only numbers that sent "send me offers" to the WhatsApp bot and not STOP (or Meta's "Stop promotions"
+  button) since, with a known area. At most one message every 6 days per number (`whatsapp_contacts.last_marketing_at`),
+  and only when their postal district has offers that started in the last 7 days.
+- **What:** the approved Marketing template with three values per district: area name, number of new offers and the top
+  offer ("🔥 18 new offers near Salem this week! Top pick: 25% OFF · Plum cake at Anbu Bakery…"), plus a See offers
+  button and Meta's opt-out button.
+- **Admin screen** (`ADMIN_PATH/offers?tab=marketing`): opted-in / stopped / no-area counts, who is due per district
+  with its new offers and top offer, a WhatsApp-style preview, **Send to N people** (all areas or one), and past sends
+  (sent / skipped / failed). Sending runs in the background (~20 a second); one send at a time. A number Meta reports as
+  having stopped marketing (error 131050) is marked stopped.
+- **Off until** Meta business verification and an approved template: set `WHATSAPP_MARKETING_TEMPLATE`. Until then the
+  screen shows the audience and preview with Send greyed out.
+- Endpoints (platform admins): `GET /api/v1/admin/offers/marketing?area=636`, `POST /api/v1/admin/offers/marketing/send`
+  `{area}`. Code: `marketing.py` (rules, standard library), `marketing_service.py`, `marketing_router.py`.
+
 ## First N customers (migration 049)
 
 Owners can limit an offer to its first N customers (e.g. "first 100 get biryani at ₹99"), next to loyalty cards and lucky

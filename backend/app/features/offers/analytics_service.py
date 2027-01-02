@@ -284,7 +284,7 @@ async def admin_analytics(session: AsyncSession, days: int, now: datetime) -> Ad
         by_day.setdefault(day, {})["feeds"] = int(hits or 0)
     series, totals, previous = _series(by_day, prev_since, since, today)
 
-    terms = await _top_terms(session, since, ("search", "product", "category", "tab", "hour", "area"), 24)
+    terms = await _top_terms(session, since, ("search", "product", "category", "tab", "hour", "area", "deal"), 24)
     hours = [0] * 24
     for item in terms["hour"]:
         if item.term.isdigit() and int(item.term) < 24:
@@ -368,4 +368,4 @@ async def admin_analytics(session: AsyncSession, days: int, now: datetime) -> Ad
                                          contacts=c.get("contacts", 0)) for name, c in categories.items()),
                           key=lambda item: (-(item.opens + item.contacts * 3), item.category)),
         visitor_areas=visitor_areas, viewer_areas=viewer_areas, searches=terms["search"], products=terms["product"],
-        category_taps=terms["category"], tabs=terms["tab"])
+        category_taps=terms["category"], tabs=terms["tab"], deals=terms["deal"])

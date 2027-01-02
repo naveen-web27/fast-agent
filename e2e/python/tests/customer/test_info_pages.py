@@ -43,6 +43,7 @@ def test_night_mode_is_remembered(offers, page):
     expect(page.locator("#theme")).to_have_attribute("aria-pressed", "true")
 
 
-def test_floating_whatsapp_button_number(offers, page):
+def test_floating_help_opens_assistant_with_whatsapp_number(offers, page):
     offers.open()
-    expect(page.locator("a.wa-float")).to_have_attribute("href", re.compile(r"^https://wa\.me/916382595243"))
+    page.locator("#chat-open").click()
+    expect(page.locator("#chat-panel a.chat-human")).to_have_attribute("href", re.compile(r"^https://wa\.me/916382595243"))

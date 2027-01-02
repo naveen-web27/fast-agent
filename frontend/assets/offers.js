@@ -155,6 +155,15 @@
       loyMyTitle: '🎟️ My loyalty cards', loyMySub: 'All your shop loyalty cards in one place.', loyMyEmpty: 'No cards yet. Open a shop with 🎟️ Loyalty card and tap "Get loyalty card".',
       loyMyReady: '{n} reward(s) ready to claim', loyMySignIn: 'Sign in to see your loyalty cards.', loyMonthly: 'Last 6 months', loyRecent: 'Recent', loyOpenShop: 'Open shop',
       loyTotalSpend: 'spent (last 6 months)', loyTotalVisits: 'visits (last 6 months)', loyBalanceSpend: 'on your card', loyBalanceVisits: 'on your card',
+      deal_bogo: 'Buy 1 Get 1', deal_b2g1: 'Buy 2 Get 1', deal_buy_get: 'Buy more, get free', deal_percent: '% off', deal_flat: 'Flat ₹ off',
+      deal_combo: 'Combo', deal_free_gift: 'Free gift', deal_special_price: 'Special price', allDeals: 'All deals', discountAtLeast: '{p}%+ off', discountOff: '{p}% off',
+      dealAutoNote: 'Detected automatically from the offer text — may not be exact. Please check with the shop.',
+      dealAutoShort: 'auto', dealLabel: 'Deal type', dealAutoOption: '✨ Detect automatically from my text', dealHelp: 'Pick it so shoppers can find your offer under the right deal. If you leave it on automatic, we guess from your text and show “may not be exact”.',
+      discountPctLabel: 'Discount % (optional)', discountPctHelp: 'Helps shoppers who filter by 10%+, 25%+ or 50%+ off.', dealDetected: 'Deal: {d} (detected automatically — edit to change)', dealOwner: 'Deal: {d}',
+      topRated: '4+ rated', ratingHelp: 'Average of {n} customer reviews from the shop\'s table QR',
+      showRating: '⭐ Show my star rating to customers', showRatingHelp: 'Shows the average stars from your table-QR reviews on your shop and offers once you have 3 or more. Review text stays private.',
+      chatOpen: 'Ask us', chatTitle: '🤖 Offers assistant', chatSub: 'Ask for offers, deals or a shop\'s menu', chatHuman: 'Talk to our team on WhatsApp · 63825 95243',
+      chatPlaceholder: 'e.g. biryani, 636101, buy 1 get 1', chatSend: 'Send', chatError: 'Sorry, I could not answer just now. Please try again.',
       navForShops: 'For shops', pitchFold: 'ℹ️ How RightOffers works & pricing', navMyCards: 'My cards', accountLabel: 'Your account', menuCards: 'My loyalty cards', menuShops: 'My shops & offers',
       menuVerify: 'Verify my WhatsApp', viaGoogle: 'Signed in with Google', viaWhatsApp: 'Signed in with WhatsApp', accountUser: 'RightOffers user',
       videoCardFlag: '▶ Video', videoWatch: 'Watch video', videoShareText: '▶ {t} — {s}', videoMoreOffers: 'Videos from shops near you',
@@ -165,6 +174,9 @@
       extendPaid: 'Offer extended till {d} ✓', endsPlanNoteOffer: 'Your plan ends {d}. Use ⏩ Extend on this offer to run it {n} more days.',
     },
   };
+  // Deal types: keys match rules.DEAL_TYPES in the API (test_offers.py fails if they differ).
+  const DEAL_TYPES = { bogo: '🎁', b2g1: '🛍️', buy_get: '🛒', percent: '🏷️', flat: '💸', combo: '🍱', free_gift: '🎀', special_price: '💰' };
+  const DISCOUNT_FILTERS = [10, 25, 50];
   const CATEGORY_ICONS = { food: '🍛', bakery: '🍰', grocery: '🛒', textiles: '🧵', fashion: '👟', jewellery: '💍', mobile: '📱', electronics: '📺', home: '🏠', beauty: '💇', health: '💊', education: '📚', auto: '🚗', hardware: '🔧', services: '🛠️', other: '✨' };
   const THEME_KEY = 'oor-offers-theme';
   const CATEGORIES = ['food', 'bakery', 'grocery', 'textiles', 'fashion', 'jewellery', 'mobile', 'electronics', 'home', 'beauty', 'health', 'education', 'auto', 'hardware', 'services', 'other'];
@@ -196,7 +208,7 @@
 
   const state = {
     lang: 'en',
-    view: 'offers', tab: 'trending', category: '', product: '', q: '', page: 1, total: 0, offers: [], loading: false,
+    view: 'offers', tab: 'trending', category: '', product: '', deal: '', minDiscount: 0, q: '', page: 1, total: 0, offers: [], loading: false,
     videos: [], videoPage: 1, videoTotal: 0, shops: [], shopPage: 1, shopTotal: 0, shopCategory: '', shopQ: '',
     votes: {}, client: null, session: null, waSignin: false, config: null, dashboard: null, viewer: null, shop: null, spotTimer: null, myCards: null, videoLikes: new Set(),
   };
@@ -254,6 +266,8 @@
   const CLOSED_STATES = ['starts_at', 'closed', 'out_of_stock', 'sold_out'];
   const STATE_ICONS = { live: '', crowded: '👥', ending_soon: '⏳', starts_at: '⏰', closed: '🌙', out_of_stock: '❌', sold_out: '🎯' };
   const verifiedBadge = (shop) => (shop?.verified ? ` <span class="verified-badge" title="${esc(t('verifiedShopHelp'))}">${esc(t('verifiedShop'))}</span>` : '');
+  // Public stars: only sent by the API when the owner shows them and there are 3+ reviews.
+  const ratingHtml = (shop) => (shop?.rating ? ` <span class="rating-badge" title="${esc(t('ratingHelp', { n: shop.rating_count }))}">★ ${esc(Number(shop.rating).toFixed(1))} <small>(${esc(shop.rating_count)})</small></span>` : '');
   const redeemLeft = (offer) => Math.max(0, (offer.redeem_limit || 0) - (offer.redeem_count || 0));
   function stateText(offer) {
     const at = fmtTime(offer.live_time);
@@ -468,6 +482,62 @@
   window.addEventListener('resize', measureStickyBars);
   if ('ResizeObserver' in window) new ResizeObserver(measureStickyBars).observe($('.top'));
 
+  // ---------- chat assistant (POST /offers/bot: same answers as the WhatsApp bot) ----------
+  function chatMessage(html, who = 'bot') {
+    const log = $('#chat-log');
+    log.insertAdjacentHTML('beforeend', `<div class="chat-msg ${who}">${html}</div>`);
+    log.scrollTop = log.scrollHeight;
+  }
+  function chatReply(reply) {
+    const offers = reply.offers.map((offer) => `<button type="button" class="chat-offer" data-chat-offer="${esc(offer.slug)}">
+        <img src="${esc(safeUrl(offer.thumb_url))}" alt="" loading="lazy"><span><strong>${esc(offer.title)}</strong>
+        <small>🏪 ${esc(offer.shop)} · 📍 ${esc(offer.area)}</small><small>${offer.deal ? `${esc(offer.deal)}${offer.deal_auto ? ` (${esc(t('dealAutoShort'))})` : ''} · ` : ''}⏳ ${esc(offer.ends)}</small></span></button>`).join('');
+    const links = reply.links.map((link) => `<a href="${esc(safeUrl(link.url))}" target="_blank" rel="noopener">🏪 ${esc(link.title)}</a>`).join('');
+    const buttons = reply.buttons.map((button) => `<button type="button" data-chat-say="${esc(button.id)}">${esc(button.title)}</button>`).join('');
+    // The assistant lists offers as cards, so the numbered lines are left out of its text.
+    const text = reply.offers.length ? reply.text.split('\n')[0] : reply.text;
+    chatMessage(`${esc(text)}${offers ? `<div class="chat-offers">${offers}</div>` : ''}${links || buttons ? `<div class="chat-buttons">${links}${buttons}</div>` : ''}`);
+  }
+  async function chatSend(text, shown = text) {
+    if (shown) chatMessage(esc(shown), 'me');
+    const input = $('#chat-input');
+    input.disabled = true;
+    try {
+      const pincode = place()?.pincode;
+      const reply = await api('/offers/bot', { method: 'POST', body: { text, ...(/^[1-9]\d{5}$/.test(pincode || '') ? { pincode } : {}) } });
+      chatReply(reply);
+    } catch (problem) {
+      chatMessage(esc(problem.status === 429 ? errorText(problem) : t('chatError')));
+    }
+    input.disabled = false;
+    input.focus();
+  }
+  function toggleChat(open = $('#chat-panel').hidden) {
+    $('#chat-panel').hidden = !open;
+    $('#chat-open').setAttribute('aria-expanded', String(open));
+    if (open && !$('#chat-log').children.length) chatSend('', '');
+    if (open) $('#chat-input').focus();
+  }
+  $('#chat-open').addEventListener('click', () => toggleChat());
+  $('#chat-close').addEventListener('click', () => toggleChat(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('#chat-panel').hidden && !$('.scrim, .viewer, .rcwa-scrim')) { toggleChat(false); $('#chat-open').focus(); }
+  });
+  $('#chat-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = $('#chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    chatSend(text);
+  });
+  $('#chat-log').addEventListener('click', (event) => {
+    const say = event.target.closest('[data-chat-say]');
+    if (say) { chatSend(say.dataset.chatSay, say.textContent); return; }
+    const offer = event.target.closest('[data-chat-offer]');
+    if (offer) openOfferBySlug(offer.dataset.chatOffer);
+  });
+
   // ---------- account button ----------
   function renderAccount() {
     closeAccountMenu();
@@ -592,8 +662,27 @@
     const chips = (current) => [`<button type="button" data-cat="" aria-pressed="${!current}">🌟 ${esc(t('all'))}</button>`,
       ...CATEGORIES.map((key) => `<button type="button" data-cat="${key}" aria-pressed="${current === key}">${CATEGORY_ICONS[key]} ${esc(t(`cat_${key}`))}</button>`)].join('');
     $('#chips').innerHTML = chips(state.category);
-    $('#shop-chips').innerHTML = chips(state.shopCategory);
+    $('#shop-chips').innerHTML = `<button type="button" data-top-rated aria-pressed="${Boolean(state.shopTopRated)}">⭐ ${esc(t('topRated'))}</button>${chips(state.shopCategory)}`;
     renderProductChips();
+    renderDealChips();
+  }
+  // Deal types and minimum discount, one row.
+  function renderDealChips() {
+    const row = $('#deal-chips');
+    if (!row) return;
+    row.innerHTML = [`<button type="button" data-deal="" aria-pressed="${!state.deal && !state.minDiscount}">🏷️ ${esc(t('allDeals'))}</button>`,
+      ...Object.entries(DEAL_TYPES).map(([key, icon]) => `<button type="button" data-deal="${key}" aria-pressed="${state.deal === key}">${icon} ${esc(t(`deal_${key}`))}</button>`),
+      ...DISCOUNT_FILTERS.map((pct) => `<button type="button" data-min-pct="${pct}" aria-pressed="${state.minDiscount === pct}">⬇️ ${esc(t('discountAtLeast', { p: pct }))}</button>`)].join('');
+  }
+  // A small deal label; detected ones are marked and explained (they can be wrong).
+  function dealBadgeHtml(offer, long = false) {
+    if (!offer.deal_type || !DEAL_TYPES[offer.deal_type]) return '';
+    const pct = offer.discount_pct;
+    const name = offer.deal_type === 'percent' && pct ? t('discountOff', { p: pct })
+      : `${t(`deal_${offer.deal_type}`)}${pct && offer.deal_type === 'buy_get' ? ` · ${pct}%` : ''}`;
+    const label = `${DEAL_TYPES[offer.deal_type]} ${name}`;
+    const badge = `<span class="deal-badge${offer.deal_auto ? ' auto' : ''}"${offer.deal_auto ? ` title="${esc(t('dealAutoNote'))}"` : ''}>${esc(label)}${offer.deal_auto ? ` <small>${esc(t('dealAutoShort'))}</small>` : ''}</span>`;
+    return long && offer.deal_auto ? `${badge}<p class="deal-note">ℹ️ ${esc(t('dealAutoNote'))}</p>` : badge;
   }
   // Second chip row: the chosen category's product types, plus a tag picked from an offer card if it is not listed.
   function renderProductChips() {
@@ -605,12 +694,14 @@
     row.innerHTML = types.length ? [`<button type="button" data-product="" aria-pressed="${!state.product}">${esc(t('allTypes'))}</button>`,
       ...types.map((key) => `<button type="button" data-product="${esc(key)}" aria-pressed="${state.product === key}">${esc(tagLabel(key))}</button>`)].join('') : '';
   }
-  const plainFeed = () => !state.category && !state.product && !state.q;
+  const plainFeed = () => !state.category && !state.product && !state.q && !state.deal && !state.minDiscount;
   function feedParams(extra = {}) {
     const params = new URLSearchParams({ tab: state.tab, page: String(state.page), page_size: String(PAGE_SIZE), ...extra });
     if (state.category) params.set('category', state.category);
     if (state.product) params.set('product', state.product);
     if (state.q) params.set('q', state.q);
+    if (state.deal) params.set('deal', state.deal);
+    if (state.minDiscount) params.set('min_discount', String(state.minDiscount));
     if (window.RCLocation) window.RCLocation.apply(params, null);
     return params;
   }
@@ -683,10 +774,10 @@
         ${offer.discount_label ? `<span class="badge">${esc(offer.discount_label)}</span>` : ''}
         <span class="flags">${flags}</span>
       </div>
-      <div class="info" data-open="${esc(offer.id)}">${stateHtml(offer)}<h3>${esc(offer.title)}</h3><div class="ends">🕛 ${esc(hoursText(offer))} · ⏳ ${esc(endsText(offer.ends_at))}</div></div>
+      <div class="info" data-open="${esc(offer.id)}">${stateHtml(offer)}${dealBadgeHtml(offer)}<h3>${esc(offer.title)}</h3><div class="ends">🕛 ${esc(hoursText(offer))} · ⏳ ${esc(endsText(offer.ends_at))}</div></div>
       <div class="meta">
         <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
-          <span><strong>${esc(shop.name)}</strong><small>📍 ${esc(shop.area || shop.district || shop.pincode)}</small></span></button>
+          <span><strong>${esc(shop.name)}</strong><small>${shop.rating ? `★ ${esc(Number(shop.rating).toFixed(1))} · ` : ''}📍 ${esc(shop.area || shop.district || shop.pincode)}</small></span></button>
         <button class="icon-btn${vote === 1 ? ' liked' : ''}" type="button" data-like="${esc(offer.id)}" aria-label="${esc(t('like'))}" aria-pressed="${vote === 1}">❤ <span>${offer.like_count || ''}</span></button>
         <button class="icon-btn" type="button" data-share="${esc(offer.id)}" aria-label="${esc(t('share'))}">↗</button>
       </div></article>`;
@@ -704,7 +795,7 @@
       <div class="info" data-video="${esc(video.id)}"><h3>${esc(video.title)}</h3><div class="ends">⏳ ${esc(endsText(video.ends_at))}</div></div>
       <div class="meta">
         <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
-          <span><strong>${esc(shop.name)}</strong><small>📍 ${esc(shop.area || shop.district || shop.pincode)}</small></span></button>
+          <span><strong>${esc(shop.name)}</strong><small>${shop.rating ? `★ ${esc(Number(shop.rating).toFixed(1))} · ` : ''}📍 ${esc(shop.area || shop.district || shop.pincode)}</small></span></button>
         <button class="icon-btn${liked ? ' liked' : ''}" type="button" data-video-like="${esc(video.id)}" aria-label="${esc(t('like'))}" aria-pressed="${liked}">❤ <span>${video.like_count || ''}</span></button>
         <button class="icon-btn" type="button" data-video-share="${esc(video.id)}" aria-label="${esc(t('share'))}">↗</button>
       </div></article>`;
@@ -1062,6 +1153,7 @@
       <aside>
         ${offer.discount_label ? `<span class="disc">${esc(offer.discount_label)}</span>` : ''}
         ${offer.festival ? ` <span class="flag" style="display:inline-block;vertical-align:middle">🎉 ${esc(t(`fest_${offer.festival}`))}</span>` : ''}
+        ${dealBadgeHtml(offer, true)}
         <h2>${esc(offer.title)}</h2>
         ${offer.details ? `<div class="details">${esc(offer.details)}</div>` : ''}
         ${offer.tags?.length ? `<div class="tag-row">${offer.tags.map((tag) => `<button type="button" class="tag-chip" data-product="${esc(tag)}" data-product-cat="${esc(offer.shop?.category || '')}">#${esc(tagLabel(tag))}</button>`).join('')}</div>` : ''}
@@ -1081,7 +1173,7 @@
         ${video ? `<div class="video-frame"><iframe src="${esc(video.replace('autoplay=1', 'autoplay=0'))}" title="${esc(offer.title)}" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : ''}
         <div class="shop-box">
           <button class="shop-link" type="button" data-shop="${esc(shop.slug)}"><i class="avatar">${initial(shop.name)}</i>
-            <span><strong>${esc(shop.name)}${verifiedBadge(shop)}</strong><small>${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</small></span></button>
+            <span><strong>${esc(shop.name)}${verifiedBadge(shop)}${ratingHtml(shop)}</strong><small>${esc(t(`cat_${shop.category}`))} · 📍 ${esc([shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</small></span></button>
           <div class="actions"><button class="pill-btn small" type="button" data-shop="${esc(shop.slug)}">🏪 ${esc(t('viewShop'))}</button></div>
         </div>
         <button class="report-link" type="button" data-report="${esc(offer.id)}">⚑ ${esc(t('report'))}</button>
@@ -1150,12 +1242,13 @@
     const params = new URLSearchParams({ page: String(state.shopPage), page_size: '18' });
     if (state.shopCategory) params.set('category', state.shopCategory);
     if (state.shopQ) params.set('q', state.shopQ);
+    if (state.shopTopRated) params.set('min_rating', '4');
     if (window.RCLocation) window.RCLocation.apply(params, null);
     return params;
   }
   const shopCardHtml = (shop) => `<button class="shop-card" type="button" data-shop="${esc(shop.slug)}">
       <span class="thumb">${shop.cover_url ? `<img src="${esc(safeUrl(shop.cover_url))}" alt="" loading="lazy">` : initial(shop.name)}</span>
-      <span><h3>${esc(shop.name)}${verifiedBadge(shop)}</h3><p>${esc(t(`cat_${shop.category}`))}</p><p>📍 ${esc([shop.area, shop.district].filter(Boolean).join(', ') || shop.pincode)}</p>
+      <span><h3>${esc(shop.name)}${verifiedBadge(shop)}${ratingHtml(shop)}</h3><p>${esc(t(`cat_${shop.category}`))}</p><p>📍 ${esc([shop.area, shop.district].filter(Boolean).join(', ') || shop.pincode)}</p>
       <span class="count${shop.offer_count ? '' : ' none'}">${esc(shop.offer_count ? t('liveOffers', { n: shop.offer_count }) : t('noLive'))}</span></span></button>`;
   async function loadShops(reset = false) {
     if (reset) { state.shopPage = 1; state.shops = []; $('#shop-grid').innerHTML = Array.from({ length: 6 }, () => '<div class="skeleton" style="aspect-ratio:3/1" aria-hidden="true"></div>').join(''); }
@@ -1197,7 +1290,7 @@
     root.innerHTML = `<button class="pill-btn small ghost" type="button" data-goto="${history.length > 1 ? 'back' : 'shops'}" style="margin-top:14px">${esc(t('back'))}</button>
       <div class="shop-hero"><div class="backdrop${shop.cover_url ? '' : ' plain'}" ${shop.cover_url ? `style="background-image:url('${esc(safeUrl(shop.cover_url))}')"` : ''}></div>
         <span class="flag" style="display:inline-block">${esc(t(`cat_${shop.category}`))}</span>
-        <h1>${esc(shop.name)}${verifiedBadge(shop)}</h1>
+        <h1>${esc(shop.name)}${verifiedBadge(shop)}</h1>${shop.rating ? `<div class="shop-rating">${ratingHtml(shop)}</div>` : ''}
         <div class="sub">📍 ${esc([shop.address, shop.area, shop.district, shop.pincode].filter(Boolean).join(', '))}</div>
         ${shop.about ? `<p class="about">${esc(shop.about)}</p>` : ''}
         <div class="actions">
@@ -1771,6 +1864,7 @@
       <div><h3>${esc(offer.discount_label ? `${offer.discount_label} · ${offer.title}` : offer.title)}</h3>
         <span class="status ${status}">${esc({ live: t('live'), ended: t('ended'), hidden: t('hidden'), off: t('offLabel') }[status])}</span>
         ${status === 'off' ? `<span class="nums">${esc(t('offHelp'))}</span>` : ''}
+        ${offer.deal_type && DEAL_TYPES[offer.deal_type] ? `<span class="nums deal-owner">${esc(t(offer.deal_auto ? 'dealDetected' : 'dealOwner', { d: `${DEAL_TYPES[offer.deal_type]} ${t(`deal_${offer.deal_type}`)}` }))}</span>` : ''}
         <span class="nums">${esc(status === 'live' ? endsText(offer.ends_at) : fmtDate(offer.ends_at))}${boostedUntil ? ` · 🚀 ${esc(t('boostedUntil', { d: fmtDate(boostedUntil) }))}` : ''}</span>
         ${offer.hidden_reason ? `<div class="nums" style="color:#ffb3be">${esc(offer.hidden_reason)}</div>` : ''}
         <div class="nums">👁 ${offer.view_count} · ❤ ${offer.like_count} · ↗ ${offer.share_count} · 👆 ${offer.click_count}</div>
@@ -1822,6 +1916,8 @@
         <label class="qr-check"><input type="checkbox" name="table_booking" ${shop?.table_booking ? 'checked' : ''}> ${esc(t('orderTableBooking'))}</label>
         ${field('order_note', 'orderNote', shop?.order_note, `maxlength="120" placeholder="${esc(t('orderNotePh'))}"`)}</fieldset>
       <div class="field"><label for="shop-google_review_url">${esc(t('googleReviewUrl'))}</label><input id="shop-google_review_url" name="google_review_url" type="url" inputmode="url" maxlength="500" value="${esc(shop?.google_review_url || '')}" placeholder="https://g.page/r/…/review"><small>${esc(t('googleReviewHelp'))}</small></div>
+      <label class="qr-check"><input type="checkbox" name="show_rating" ${shop?.show_rating ? 'checked' : ''}> ${esc(t('showRating'))}</label>
+      <small class="nums" style="display:block;margin:-4px 0 10px">${esc(t('showRatingHelp'))}</small>
       <div class="field"><label for="shop-about">${esc(t('about'))}</label><textarea id="shop-about" name="about" maxlength="300">${esc(shop?.about || '')}</textarea></div>
       ${state.dashboard?.is_admin ? `<div class="field"><label for="shop-owner_email">${esc(t('ownerEmail'))}</label><input id="shop-owner_email" name="owner_email" type="email" autocomplete="off" maxlength="254" value="${esc(shop?.owner_email || '')}" placeholder="owner@gmail.com"><small>${esc(t('ownerEmailHelp'))}</small></div>` : ''}
       <p class="error" hidden></p>
@@ -1841,6 +1937,7 @@
         address: form.address.value.trim(), area: picked.area || shop?.area || '', district: picked.district || shop?.district || '', pincode: picked.pincode,
         maps_url: form.maps_url.value.trim() || null, order_url: form.order_url.value.trim() || null, about: form.about.value.trim(),
         google_review_url: form.google_review_url.value.trim() || null,
+        show_rating: form.show_rating.checked,
         takes_orders: form.takes_orders.checked, home_delivery: form.home_delivery.checked, table_booking: form.table_booking.checked,
         order_note: form.order_note.value.trim(),
         profile_id: shop?.profile_id || null,
@@ -1986,6 +2083,12 @@
         <div class="maker-slot" hidden>${posterMakerHtml(false)}</div></div>`}
       ${text('title', 'offerTitle', offer?.title, 'required maxlength="80"')}
       ${text('discount_label', 'discountLabel', offer?.discount_label, 'maxlength="24"')}
+      <div class="row2"><div class="field"><label for="offer-deal">${esc(t('dealLabel'))}</label><select id="offer-deal" name="deal_type">
+          <option value="">${esc(t('dealAutoOption'))}</option>
+          ${Object.entries(DEAL_TYPES).map(([key, icon]) => `<option value="${key}" ${offer && !offer.deal_auto && offer.deal_type === key ? 'selected' : ''}>${icon} ${esc(t(`deal_${key}`))}</option>`).join('')}</select>
+          <small>${esc(t('dealHelp'))}</small></div>
+        <div class="field"><label for="offer-discount-pct">${esc(t('discountPctLabel'))}</label><input id="offer-discount-pct" name="discount_pct" type="number" inputmode="numeric" min="1" max="95" step="1" value="${offer && !offer.deal_auto && offer.discount_pct ? esc(offer.discount_pct) : ''}" placeholder="e.g. 30">
+          <small>${esc(t('discountPctHelp'))}</small></div></div>
       <div class="field"><label for="offer-details">${esc(t('details'))}</label><textarea id="offer-details" name="details" maxlength="400">${esc(offer?.details || '')}</textarea></div>
       ${tagPickerHtml(shop, offer)}
       ${redeemFieldsHtml(offer)}
@@ -2075,6 +2178,8 @@
         coupon_code: form.coupon_code.value.trim() || null, order_url: form.order_url.value.trim() || null,
         video_url: form.video_url.value.trim() || null, festival: form.festival.value || null, ends_on: form.ends_on.value || null,
         tags: formTags(form),
+        deal_type: form.deal_type.value || 'auto',
+        discount_pct: form.discount_pct.value ? Number(form.discount_pct.value) : null,
         ...formRedeem(form),
         open_time: form.hours_mode.value === 'set' ? form.open_time.value || null : null,
         close_time: form.hours_mode.value === 'set' ? form.close_time.value || null : null,
@@ -3963,6 +4068,18 @@
     } else if ('cat' in data) {
       if (target.closest('#shop-chips')) { state.shopCategory = data.cat; renderFilters(); loadShops(true); }
       else { state.category = data.cat; state.product = ''; renderFilters(); $('#spotlight').hidden = true; loadOffers(true); }
+    } else if ('topRated' in data) {
+      state.shopTopRated = !state.shopTopRated;
+      renderFilters();
+      loadShops(true);
+    } else if ('deal' in data || 'minPct' in data) {
+      // Deal-type chip (one at a time) or minimum discount; "All deals" clears both.
+      if ('minPct' in data) { const pct = Number(data.minPct); state.minDiscount = state.minDiscount === pct ? 0 : pct; }
+      else if (!data.deal) { state.deal = ''; state.minDiscount = 0; }
+      else state.deal = state.deal === data.deal ? '' : data.deal;
+      renderFilters();
+      $('#spotlight').hidden = !plainFeed() || state.tab !== 'trending';
+      loadOffers(true);
     } else if ('product' in data) {
       // From the product chip row, or a tag in the offer viewer (which also picks that shop's category).
       state.product = data.product;

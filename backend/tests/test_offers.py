@@ -411,6 +411,71 @@ class ProductTypeTests(unittest.TestCase):
         self.assertEqual(frontend, {category: list(types) for category, types in rules.PRODUCT_TYPES.items()})
 
 
+class DealTypeTests(unittest.TestCase):
+    def test_detects_common_deals_in_english_and_tamil(self):
+        cases = {
+            "Buy 1 Get 1 Free on all shirts": ("bogo", 50), "BOGO pizza": ("bogo", 50), "B1G1 burgers": ("bogo", 50),
+            "1 வாங்கினால் 1 இலவசம்": ("bogo", 50), "Buy 2 get 1 free": ("b2g1", 33), "2+1 offer on sarees": ("b2g1", 33),
+            "Buy 3 get 2": ("buy_get", 40), "Upto 50% OFF": ("percent", 50), "Flat 30% discount + extra 10%": ("percent", 30),
+            "Flat ₹100 off": ("flat", None), "Rs 200 off on 999": ("flat", None), "Chicken biryani combo": ("combo", None),
+            "Free gift on purchase above 999": ("free_gift", None), "Biryani only ₹99": ("special_price", None),
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(rules.detect_deal(text), expected)
+
+    def test_does_not_guess_from_unrelated_text(self):
+        for text in ["Free home delivery", "Fresh cakes daily", "Pongal special", "Sale 2025 + 1 year warranty", "", None]:
+            with self.subTest(text=text):
+                self.assertEqual(rules.detect_deal(text), (None, None))
+
+    def test_owner_choice_wins_and_detection_is_marked_auto(self):
+        self.assertEqual(rules.owner_or_detected_deal("bogo", None, "Diwali sale"), ("bogo", "owner", 50))
+        self.assertEqual(rules.owner_or_detected_deal("percent", None, "40% off"), ("percent", "owner", 40))
+        self.assertEqual(rules.owner_or_detected_deal("flat", 20, "Buy 2 get 1"), ("flat", "owner", 20))
+        self.assertEqual(rules.owner_or_detected_deal(None, None, "Buy 2 get 1"), ("b2g1", "auto", 33))
+        self.assertEqual(rules.owner_or_detected_deal(None, None, "New arrivals"), (None, "auto", None))
+
+    def test_choices_are_validated(self):
+        self.assertIsNone(rules.deal_type("auto"))
+        self.assertEqual(rules.deal_type("combo"), "combo")
+        with self.assertRaises(rules.RuleError):
+            rules.deal_type("mega")
+        with self.assertRaises(rules.RuleError):
+            rules.discount_pct(99)
+
+    def test_background_classification_never_overwrites_an_owner_choice(self):
+        service = (ROOT / "app/features/offers/service.py").read_text()
+        job = service.split("async def classify_unsorted_offers(", 1)[1].split("\n\n\n", 1)[0]
+        self.assertIn("Offer.id == offer_id, Offer.deal_source.is_(None)", job)
+
+    def test_the_page_lists_the_same_deal_types(self):
+        script = (ROOT.parent / "frontend/assets/offers.js").read_text()
+        listed = re.search(r"const DEAL_TYPES = \{([^}]*)\}", script).group(1)
+        self.assertEqual(tuple(re.findall(r"(\w+):", listed)), rules.DEAL_TYPES)
+        schema = (ROOT.parent / "db/schema.sql").read_text()
+        for key in rules.DEAL_TYPES:
+            self.assertIn(f"'{key}'", schema.split("offers_deal_type_check", 1)[1].split("\n", 2)[1])
+
+
+class RatingTests(unittest.TestCase):
+    def test_rating_is_public_only_when_the_owner_shows_it_with_enough_reviews(self):
+        self.assertEqual(rules.public_rating(True, 4.56, 12), (4.6, 12))
+        self.assertIsNone(rules.public_rating(False, 4.6, 12))
+        self.assertIsNone(rules.public_rating(True, 5.0, rules.RATING_MIN_REVIEWS - 1))
+        self.assertIsNone(rules.public_rating(True, None, 0))
+
+    def test_rating_is_kept_in_step_with_reviews_and_older_apps_keep_the_choice(self):
+        service = (ROOT / "app/features/offers/service.py").read_text()
+        add = service.split("async def add_review(", 1)[1].split("\n\n\n", 1)[0]
+        remove = service.split("async def delete_review(", 1)[1].split("\n\n\n", 1)[0]
+        self.assertIn("await refresh_rating(session, shop.id)", add)
+        self.assertIn("await refresh_rating(session, review.shop_id)", remove)
+        self.assertIn('{"show_rating"} if payload.show_rating is None', service)
+        terms = (ROOT.parent / "frontend/pages/terms.html").read_text()
+        self.assertIn("average star rating", terms)
+
+
 class RedeemTests(unittest.TestCase):
     """ "First N customers" offers: limit, full state and the customer's optional email."""
 
@@ -499,6 +564,7 @@ class WiringTests(unittest.TestCase):
         admin_tables += (ROOT.parent / "db/migrations/048_offer_tags.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/049_offer_redemptions.sql").read_text()
         admin_tables += (ROOT.parent / "db/migrations/050_whatsapp_verified.sql").read_text()
+        admin_tables += (ROOT.parent / "db/migrations/053_offer_deals_and_ratings.sql").read_text()
         for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(", admin_tables):
             with self.subTest(table=table):
                 self.assertIn(f"CREATE TABLE {table} (", schema)

@@ -75,6 +75,11 @@
     table.t th.n { text-align:right; }
     .bar { position:relative; } .bar::before { content:""; position:absolute; inset:2px auto 2px 0; width:var(--w); background:#fde7ef; border-radius:4px; z-index:0; } .bar > * { position:relative; }
     .muted { color:var(--muted); font-size:13px; }
+    .linkish { border:0; background:none; padding:0; font:inherit; color:var(--ink); cursor:pointer; text-align:left; }
+    .wa-preview { padding:12px 14px; border-radius:12px; background:#e7fbe9; border:1px solid #c9edd0; font-size:14px; line-height:1.5; white-space:pre-line; margin-bottom:8px; }
+    .wa-btn-row { margin-top:10px; padding-top:8px; border-top:1px solid #c9edd0; text-align:center; color:#0f7a40; font-weight:700; }
+    .send-btn { margin-top:10px; width:100%; min-height:42px; border:0; border-radius:10px; background:var(--pink); color:#fff; font:inherit; font-weight:800; cursor:pointer; }
+    .send-btn:disabled { opacity:.45; cursor:not-allowed; }
     dialog { border:0; border-radius:14px; padding:0; max-width:min(520px,94vw); }
     dialog img { display:block; max-width:100%; max-height:85vh; }
     @media (max-width:640px) { .row { grid-template-columns:72px 1fr; } .thumb { width:72px; } .buttons { grid-column:1/-1; flex-direction:row; flex-wrap:wrap; } }
@@ -193,13 +198,14 @@
         </div></article>`;
     }
     // ---------- analytics ----------
-    let mode = new URLSearchParams(location.search).get('tab') === 'analytics' ? 'analytics' : 'moderation';
+    let mode = ['analytics', 'marketing'].includes(new URLSearchParams(location.search).get('tab')) ? new URLSearchParams(location.search).get('tab') : 'moderation';
+    let marketingArea = '';
     let days = 30;
     const num = (v) => Number(v || 0).toLocaleString('en-IN');
     const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 1000) / 10}%` : '—');
     const hourText = (h) => new Date(2000, 0, 1, h).toLocaleTimeString('en-IN', { hour: 'numeric', hour12: true }).replace(':00', '');
     const contacts = (x) => (x.calls || 0) + (x.whatsapp || 0) + (x.maps || 0) + (x.orders || 0);
-    const modesHtml = () => `<div class="modes"><button data-mode="moderation" aria-pressed="${mode === 'moderation'}">🛡️ Moderation</button><button data-mode="analytics" aria-pressed="${mode === 'analytics'}">📊 Analytics</button></div>`;
+    const modesHtml = () => `<div class="modes"><button data-mode="moderation" aria-pressed="${mode === 'moderation'}">🛡️ Moderation</button><button data-mode="analytics" aria-pressed="${mode === 'analytics'}">📊 Analytics</button><button data-mode="marketing" aria-pressed="${mode === 'marketing'}">📣 Marketing</button></div>`;
     function change(now, before) {
       if (!now && !before) return '';
       if (!before) return '<em class="chg up">new</em>';
@@ -259,10 +265,49 @@
           ${terms('🏷️ Product types tapped', a.products, 'No product filters yet.')}
           ${terms('🗂️ Category chips tapped', a.category_taps, 'No category taps yet.')}
           ${terms('📑 Tabs opened', a.tabs, 'No feed loads yet.')}
+          ${terms('🏷️ Deal types tapped', a.deals || [], 'No deal filters yet.')}
           ${areas('📍 Where visitors are (chosen area)', a.visitor_areas, 'Visitors who set their area show here.')}
           ${areas('👀 Where offer viewers are', a.viewer_areas, 'No data yet.')}
         </div>
         <p class="muted">Anonymous counts only: no visitor ids, only the PIN district (first 3 digits) and India hour. Search entries with 4+ digits in a row are not stored.</p>`;
+    }
+
+    // ---------- marketing (weekly offer messages to people who said "send me offers") ----------
+    async function renderMarketing() {
+      const content = document.querySelector('#content');
+      const m = await api(`/marketing${marketingArea ? `?area=${marketingArea}` : ''}`);
+      const when = (value) => value ? new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
+      const areaRows = m.areas.map((a) => `<tr${a.area === marketingArea ? ' style="background:#fde7ef"' : ''}>
+          <td><button class="linkish" data-mk-area="${a.area}">📍 ${escapeHtml(a.name || '')} <span class="muted">${a.area}xxx</span></button></td>
+          <td class="n">${num(a.people)}</td><td class="n">${num(a.due)}</td><td class="n">${num(a.new_offers)}</td>
+          <td>${a.top ? escapeHtml(a.top) : '<span class="muted">no new offers — skipped</span>'}</td></tr>`).join('');
+      const canSend = m.enabled && !m.sending && m.will_get > 0;
+      content.innerHTML = `${modesHtml()}
+        <div class="notice${m.enabled ? '' : ' error'}" style="margin-bottom:12px">${m.enabled
+          ? `✅ Sending is on (template <strong>${escapeHtml(m.template)}</strong>). Each number gets at most one message every ${m.min_days} days, only when its area has offers from the last ${m.new_days} days.`
+          : `⏸️ ${escapeHtml(m.problem)}`}</div>
+        <div class="summary">
+          <div><strong>${num(m.totals.opted_in)}</strong><span>Said "send me offers"</span></div>
+          <div><strong>${num(m.totals.opted_out)}</strong><span>Stopped (STOP)</span></div>
+          <div><strong>${num(m.totals.no_area)}</strong><span>No area yet (skipped)</span></div>
+          <div><strong>${num(m.will_get)}</strong><span>Will get this send</span></div>
+        </div>
+        <div class="an-grid">
+          <div class="card" style="grid-column:1/-1"><h2>📍 Who is due, by area</h2>
+            <div class="toolbar" style="margin:0 0 8px"><button data-mk-area="" aria-pressed="${!marketingArea}">All areas</button>
+              ${marketingArea ? `<span class="muted">Selected: ${marketingArea}xxx</span>` : '<span class="muted">Pick an area to send only there.</span>'}</div>
+            ${m.areas.length ? `<table class="t"><tr><th>Area</th><th class="n">Opted in</th><th class="n">Due now</th><th class="n">New offers (${m.new_days} days)</th><th>Top offer</th></tr>${areaRows}</table>`
+              : '<p class="muted">Nobody has opted in yet. People opt in by sending "send me offers" to the RightOffers WhatsApp number.</p>'}</div>
+          <div class="card"><h2>👀 What they will read</h2>${m.preview
+            ? `<div class="wa-preview">${escapeHtml(m.preview.text)}<div class="wa-btn-row">🔗 See offers</div></div><p class="muted">Each person gets their own area's numbers. ${m.skipped ? `${num(m.skipped)} due people are skipped (no new offers in their area).` : ''}</p>`
+            : '<p class="muted">No area has new offers to send right now.</p>'}
+            <button class="send-btn" data-mk-send="${m.will_get}" ${canSend ? '' : 'disabled'}>📣 Send to ${num(m.will_get)} ${m.will_get === 1 ? 'person' : 'people'}</button>
+            ${m.sending ? '<p class="muted">A send is running — refresh in a minute.</p>' : ''}</div>
+          <div class="card"><h2>🗂️ Past sends</h2>${m.campaigns.length ? `<table class="t"><tr><th>When</th><th>Area</th><th class="n">Sent</th><th class="n">Skipped</th><th class="n">Failed</th><th>Status</th></tr>
+            ${m.campaigns.map((c) => `<tr><td>${when(c.created_at)}</td><td>${c.area ? `${c.area}xxx` : 'All'}</td><td class="n">${num(c.sent)}</td><td class="n">${num(c.skipped)}</td><td class="n">${num(c.failed)}</td><td>${escapeHtml(c.status)}</td></tr>`).join('')}</table>`
+            : '<p class="muted">Nothing sent yet.</p>'}</div>
+        </div>
+        <p class="muted">Only numbers that sent "send me offers" to the WhatsApp bot and not STOP since. Meta charges per marketing message; numbers that block promotions are marked stopped automatically.</p>`;
     }
 
     async function render() {
@@ -296,6 +341,7 @@
     async function reload() {
       try {
         if (mode === 'analytics') { await renderAnalytics(); return; }
+        if (mode === 'marketing') { await renderMarketing(); return; }
         offers = await api(`?view=${view}${query ? `&q=${encodeURIComponent(query)}` : ''}`);
         await render();
       } catch (error) { showToast(error.message, true); }
@@ -308,9 +354,20 @@
         if (button.dataset.view) { view = button.dataset.view; await reload(); }
         else if (button.dataset.mode) {
           mode = button.dataset.mode;
-          history.replaceState(null, '', mode === 'analytics' ? '?tab=analytics' : location.pathname);
+          history.replaceState(null, '', mode === 'moderation' ? location.pathname : `?tab=${mode}`);
           await reload();
         } else if (button.dataset.days) { days = Number(button.dataset.days); await reload(); }
+        else if ('mkArea' in button.dataset) { marketingArea = button.dataset.mkArea; await reload(); }
+        else if ('mkSend' in button.dataset) {
+          const count = Number(button.dataset.mkSend);
+          if (!confirm(`Send this offer message on WhatsApp to ${count} ${count === 1 ? 'person' : 'people'}? Each message is charged by Meta.`)) return;
+          button.disabled = true;
+          try {
+            const result = await api('/marketing/send', { method: 'POST', body: JSON.stringify({ area: marketingArea || null }) });
+            showToast(`Sending to ${result.recipients} people…`);
+          } catch (error) { showToast(error.message, true); }
+          await reload();
+        }
         else if (button.dataset.poster || button.dataset.adminImage) {
           const zoom = document.querySelector('#zoom');
           zoom.querySelector('img').src = button.src;

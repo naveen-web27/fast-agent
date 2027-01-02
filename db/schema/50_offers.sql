@@ -46,6 +46,11 @@ CREATE TABLE offer_shops (
     loyalty_tiers JSONB NOT NULL DEFAULT '[]'::jsonb,
     -- Set while the shop's phone or WhatsApp is its owner's WhatsApp-verified mobile (migration 050): "Verified shop".
     phone_verified_at TIMESTAMPTZ,
+    -- Public star rating (migration 053): only when the owner turns it on and there are 3+ reviews; the average and
+    -- count of the table-QR reviews are kept here by the API. Review text stays private.
+    show_rating BOOLEAN NOT NULL DEFAULT false,
+    rating_avg NUMERIC(2, 1),
+    rating_count INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT offer_shops_owner_check CHECK (owner_auth_id IS NOT NULL OR owner_email IS NOT NULL),
@@ -108,6 +113,11 @@ CREATE TABLE offers (
     redeem_limit INTEGER,
     redeem_mode VARCHAR(8) NOT NULL DEFAULT 'visit',
     redeem_count INTEGER NOT NULL DEFAULT 0,
+    -- Deal type (migration 053): owner-picked ('owner') or detected from the text ('auto'); NULL source = not classified
+    -- yet. discount_pct drives the "25%+" filter (Buy 1 Get 1 = 50).
+    deal_type VARCHAR(13),
+    deal_source VARCHAR(5),
+    discount_pct SMALLINT,
     poster BYTEA NOT NULL,
     poster_type VARCHAR(12) NOT NULL,
     thumb BYTEA NOT NULL,
@@ -142,12 +152,17 @@ CREATE TABLE offers (
     CONSTRAINT offers_tags_check CHECK (cardinality(tags) <= 8),
     CONSTRAINT offers_redeem_limit_check CHECK (redeem_limit IS NULL OR redeem_limit BETWEEN 1 AND 10000),
     CONSTRAINT offers_redeem_mode_check CHECK (redeem_mode IN ('visit', 'whatsapp')),
-    CONSTRAINT offers_redeem_count_check CHECK (redeem_count >= 0)
+    CONSTRAINT offers_redeem_count_check CHECK (redeem_count >= 0),
+    CONSTRAINT offers_deal_type_check
+        CHECK (deal_type IS NULL OR deal_type IN ('bogo', 'b2g1', 'buy_get', 'percent', 'flat', 'combo', 'free_gift', 'special_price')),
+    CONSTRAINT offers_deal_source_check CHECK (deal_source IS NULL OR deal_source IN ('owner', 'auto')),
+    CONSTRAINT offers_discount_pct_check CHECK (discount_pct IS NULL OR discount_pct BETWEEN 1 AND 95)
 );
 CREATE INDEX offers_live_idx ON offers(status, ends_at);
 CREATE INDEX offers_shop_idx ON offers(shop_id, ends_at);
 CREATE INDEX offers_pack_idx ON offers(pack_id);
 CREATE INDEX offers_tags_idx ON offers USING GIN (tags);
+CREATE INDEX offers_deal_idx ON offers(deal_type) WHERE deal_type IS NOT NULL;
 
 -- Customers who got a "first N customers" offer, recorded by the owner (migration 049). One per mobile per offer;
 -- deleted with the offer and cleared when an ended offer is posted again.
@@ -409,7 +424,7 @@ CREATE INDEX offer_shop_reach_day_idx ON offer_shop_reach(day);
 CREATE TABLE offer_search_stats (
     day DATE NOT NULL,
     kind VARCHAR(8) NOT NULL CONSTRAINT offer_search_stats_kind_check
-        CHECK (kind IN ('search', 'category', 'product', 'tab', 'area', 'hour')),
+        CHECK (kind IN ('search', 'category', 'product', 'tab', 'area', 'hour', 'deal')),
     term VARCHAR(40) NOT NULL,
     hits INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (day, kind, term)

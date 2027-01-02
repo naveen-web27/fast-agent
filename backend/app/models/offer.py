@@ -1,8 +1,9 @@
 """Namma Ooru Offers: local shops, paid poster packs, offer posters, votes, reports and menu cards (migration 038)."""
 import uuid
 from datetime import date, datetime, time, timezone
+from decimal import Decimal
 
-from sqlalchemy import (CHAR, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, SmallInteger, String, Time,
+from sqlalchemy import (CHAR, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, Numeric, SmallInteger, String, Time,
                         UniqueConstraint, func, text)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -66,6 +67,10 @@ class OfferShop(Base):
     loyalty_tiers: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
     # Set while phone or whatsapp is the owner's WhatsApp-verified mobile (migration 050): "Verified shop" badge.
     phone_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Public star rating (migration 053): owner opt-in; shown with 3+ reviews. Kept up to date from offer_reviews.
+    show_rating: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    rating_avg: Mapped[Decimal | None] = mapped_column(Numeric(2, 1))
+    rating_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow, server_default=func.now())
 
@@ -124,6 +129,11 @@ class Offer(Base):
         Index("offers_pack_idx", "pack_id"),
         CheckConstraint("cardinality(tags) <= 8", name="offers_tags_check"),
         Index("offers_tags_idx", "tags", postgresql_using="gin"),
+        CheckConstraint("deal_type IS NULL OR deal_type IN ('bogo', 'b2g1', 'buy_get', 'percent', 'flat', 'combo', 'free_gift', "
+                        "'special_price')", name="offers_deal_type_check"),
+        CheckConstraint("deal_source IS NULL OR deal_source IN ('owner', 'auto')", name="offers_deal_source_check"),
+        CheckConstraint("discount_pct IS NULL OR discount_pct BETWEEN 1 AND 95", name="offers_discount_pct_check"),
+        Index("offers_deal_idx", "deal_type", postgresql_where=text("deal_type IS NOT NULL")),
         CheckConstraint("redeem_limit IS NULL OR redeem_limit BETWEEN 1 AND 10000", name="offers_redeem_limit_check"),
         CheckConstraint("redeem_mode IN ('visit', 'whatsapp')", name="offers_redeem_mode_check"),
         CheckConstraint("redeem_count >= 0", name="offers_redeem_count_check"),
@@ -146,6 +156,10 @@ class Offer(Base):
     redeem_limit: Mapped[int | None] = mapped_column(Integer)
     redeem_mode: Mapped[str] = mapped_column(String(8), nullable=False, default="visit", server_default="visit")
     redeem_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
+    # Deal type (migration 053): owner-picked ('owner') or detected from the text ('auto'); None source = not classified yet.
+    deal_type: Mapped[str | None] = mapped_column(String(13))
+    deal_source: Mapped[str | None] = mapped_column(String(5))
+    discount_pct: Mapped[int | None] = mapped_column(SmallInteger)
     poster: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     poster_type: Mapped[str] = mapped_column(String(12), nullable=False)
     thumb: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
@@ -514,7 +528,7 @@ class OfferShopReach(Base):
 class OfferSearchStats(Base):
     """Anonymous feed searches and taps per India day, for the admin dashboard. Migration 051."""
     __tablename__ = "offer_search_stats"
-    __table_args__ = (CheckConstraint("kind IN ('search', 'category', 'product', 'tab', 'area', 'hour')",
+    __table_args__ = (CheckConstraint("kind IN ('search', 'category', 'product', 'tab', 'area', 'hour', 'deal')",
                                       name="offer_search_stats_kind_check"),)
 
     day: Mapped[date] = mapped_column(Date, primary_key=True)

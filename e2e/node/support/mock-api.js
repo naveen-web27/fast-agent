@@ -21,7 +21,7 @@ function resolveDates(value, now) {
   return value;
 }
 const pick = (object, keys) => Object.fromEntries(keys.map((key) => [key, object[key]]));
-const brief = (shop) => pick(shop, ['slug', 'name', 'category', 'area', 'district', 'pincode']);
+const brief = (shop) => pick(shop, ['slug', 'name', 'category', 'area', 'district', 'pincode', 'rating', 'rating_count']);
 const validation = (msg) => ({ status: 422, json: { detail: [{ msg: `Value error, ${msg}` }] } });
 const notFound = (detail = 'Not Found') => ({ status: 404, json: { detail } });
 
@@ -81,6 +81,23 @@ class MockApi {
       expires_at: 4102444800, user: { id: customer.id, phone: `+91${mobile}`, phone_confirmed_at: '2027-01-01T00:00:00Z', email: '' } };
   }
 
+  // The chat assistant (POST /offers/bot): help for greetings, a shop for "menu …", otherwise the first offers.
+  botReply(text, pincode) {
+    const buttons = (ids) => ids.map((id) => ({ id, title: { offers: '🔥 Offers near me', deals: '🏷️ Best deals', shops: '🏪 Find a shop', help: '❓ Help' }[id] }));
+    const words = text.trim().toLowerCase();
+    if (!words || ['hi', 'hello', 'help', 'menu'].includes(words)) {
+      return { text: '👋 Welcome to RightOffers — today\'s offers from shops near you.', buttons: buttons(['offers', 'deals', 'shops']), offers: [], links: [], pincode };
+    }
+    if (words.startsWith('menu ')) {
+      const shop = this.shops.anbu;
+      return { text: '🏪 Shops found', buttons: buttons(['offers', 'help']), offers: [], links: [{ title: shop.name, url: `https://rightoffers.in/s/${shop.slug}` }], pincode };
+    }
+    const offers = this.offers.slice(0, 2).map((offer) => ({ slug: offer.slug, title: offer.title, shop: offer.shop.name, area: offer.shop.area,
+      deal: offer.deal_type === 'combo' ? 'Combo' : `${offer.discount_pct || ''}% off`, deal_auto: Boolean(offer.deal_auto), ends: '7 Jan',
+      thumb_url: offer.thumb_url, url: `https://rightoffers.in/o/${offer.slug}` }));
+    return { text: '🔥 Top offers\n\n1. …', buttons: buttons(['deals', 'shops', 'help']), offers, links: [], pincode };
+  }
+
   roleFor(token) {
     if (!token) return 'visitor';
     const entry = Object.entries(this.users).find(([, user]) => user.token === token);
@@ -138,6 +155,7 @@ class MockApi {
     if (method === 'GET' && /^\/offers\/(posters|offer-images|video-covers|menu)\/[^/]+$/.test(p)) return image;
     if (method === 'POST' && (p === '/offers/events' || /^\/offers\/shops\/[^/]+\/events$/.test(p) || /^\/offers\/videos\/[^/]+\/(play|share)$/.test(p))) return { status: 204 };
 
+    if (method === 'POST' && p === '/offers/bot') return { status: 200, json: this.botReply(String(body?.text || ''), body?.pincode || null) };
     if (method === 'GET' && p === '/offers/config') return { status: 200, json: this.config };
     if (method === 'GET' && p === '/offers') {
       const near = query.get('near');
@@ -148,6 +166,11 @@ class MockApi {
         && (!q || `${offer.title} ${offer.details} ${offer.shop.name}`.toLowerCase().includes(q)));
       if (query.get('tab') === 'ending') list = list.filter((offer) => new Date(offer.ends_at) - Date.now() < 3 * 86_400_000);
       if (query.get('tab') === 'festival') list = list.filter((offer) => offer.festival);
+      const deal = query.get('deal');
+      if (deal && !['bogo', 'b2g1', 'buy_get', 'percent', 'flat', 'combo', 'free_gift', 'special_price'].includes(deal)) return validation('Unknown deal type');
+      if (deal) list = list.filter((offer) => offer.deal_type === deal);
+      const minDiscount = Number(query.get('min_discount') || 0);
+      if (minDiscount) list = list.filter((offer) => (offer.discount_pct || 0) >= minDiscount);
       const page = Number(query.get('page') || 1);
       const size = Number(query.get('page_size') || 12);
       const results = list.slice((page - 1) * size, page * size).map((offer) => ({ ...this.card(offer), like_count: this.likeCount(offer) }));
@@ -167,8 +190,10 @@ class MockApi {
     if (method === 'GET' && p === '/offers/shops') {
       const q = (query.get('q') || '').toLowerCase();
       const category = query.get('category');
+      const minRating = Number(query.get('min_rating') || 0);
       const list = Object.keys(this.shops).filter((key) => (!category || this.shops[key].category === category)
-        && (!q || this.shops[key].name.toLowerCase().includes(q))).map((key) => this.publicShop(key));
+        && (!q || this.shops[key].name.toLowerCase().includes(q)) && (!minRating || (this.shops[key].rating || 0) >= minRating))
+        .map((key) => this.publicShop(key));
       return { status: 200, json: { results: list, total: list.length, page: 1, page_size: Number(query.get('page_size') || 12) } };
     }
     if (method === 'GET' && (m = /^\/offers\/shops\/([^/]+)$/.exec(p))) {

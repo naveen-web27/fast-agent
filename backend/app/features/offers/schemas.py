@@ -11,6 +11,7 @@ from app.features.showcases.links import parse_video_link
 Category = Literal[rules.CATEGORIES]  # type: ignore[valid-type]
 Festival = Literal[rules.FESTIVALS]  # type: ignore[valid-type]
 RedeemMode = Literal[rules.REDEEM_MODES]  # type: ignore[valid-type]
+DealType = Literal[rules.DEAL_TYPES]  # type: ignore[valid-type]
 Tab = Literal["trending", "live", "new", "ending", "liked", "festival"]
 
 
@@ -41,6 +42,8 @@ class ShopInput(Strict):
     table_booking: bool = False
     order_note: str = Field(default="", max_length=120)
     profile_id: UUID | None = None
+    # Public star rating (migration 053): show the average of the table-QR reviews (3+). None = keep as is.
+    show_rating: bool | None = None
     # Admins only: the owner's Google email. The shop moves to that owner when they sign in with it.
     owner_email: str | None = Field(default=None, max_length=254)
 
@@ -88,6 +91,10 @@ class OfferText(Strict):
     # "First N customers" (migration 049): null = off. Left out = keep the offer's current setting.
     redeem_limit: int | None = Field(default=None, ge=1, le=rules.MAX_REDEEM_LIMIT)
     redeem_mode: RedeemMode = "visit"
+    # Deal type (migration 053): one of rules.DEAL_TYPES, or "auto"/null to detect it from the text. Left out when
+    # editing = keep the owner's earlier choice. discount_pct (1-95) is optional; it is worked out when missing.
+    deal_type: DealType | Literal["auto"] | None = None
+    discount_pct: int | None = Field(default=None, ge=1, le=rules.MAX_DISCOUNT_PCT)
     ends_on: date | None = None
     # India time; both empty = live all day.
     open_time: time | None = None
@@ -337,6 +344,9 @@ class ShopBrief(BaseModel):
     pincode: str
     # The shop's phone or WhatsApp is its owner's WhatsApp-verified mobile ("✅ Verified shop", migration 050).
     verified: bool = False
+    # Average stars of table-QR reviews, only when the owner shows it and there are 3+ reviews (migration 053).
+    rating: float | None = None
+    rating_count: int = 0
 
 
 class LoyaltyTier(BaseModel):
@@ -407,6 +417,10 @@ class OfferCard(BaseModel):
     video_url: str | None
     festival: str | None
     tags: list[str]
+    # Deal type; deal_auto = detected from the text (the page says it may not be exact). discount_pct for filters.
+    deal_type: str | None = None
+    deal_auto: bool = False
+    discount_pct: int | None = None
     # "First N customers": limit null = not limited. book_whatsapp = number to book on (redeem_mode 'whatsapp' only).
     redeem_limit: int | None
     redeem_count: int
@@ -674,6 +688,8 @@ class OwnerShop(BaseModel):
     name: str
     # "✅ Verified shop": phone or WhatsApp is the owner's WhatsApp-verified mobile.
     phone_verified: bool = False
+    # The owner shows the average star rating publicly (shown with 3+ reviews).
+    show_rating: bool = False
     category: str
     about: str
     phone: str
@@ -994,3 +1010,4 @@ class AdminAnalytics(BaseModel):
     products: list[TermHits]
     category_taps: list[TermHits]
     tabs: list[TermHits]
+    deals: list[TermHits] = []

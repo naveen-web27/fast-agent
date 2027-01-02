@@ -39,7 +39,9 @@ IMAGE_PATH = re.compile(r"^/offers/(posters|offer-images|video-covers|menu)/[^/]
 COUNTER_RULE = Rule("offer-events", 60, 60, "ip", strike=False)
 COUNTER_PATH = re.compile(r"^/offers/events$|^/offers/shops/[^/]+/events$|^/offers/videos/[^/]+/(play|share)$")
 WRITE_RULES = (Rule("write-ip", 60, 60, "ip"), Rule("write-user", 30, 60, "user"))
-EXEMPT = (re.compile(r"^/health(/db)?$"), re.compile(r"^/payments/webhook$"))
+EXEMPT = (re.compile(r"^/health(/db)?$"), re.compile(r"^/payments/webhook$"),
+          # Signed by Meta (X-Hub-Signature-256) and sent from few Meta IPs on behalf of many customers.
+          re.compile(r"^/whatsapp/webhook$"))
 PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     # Public search and type-ahead: generous, but stops scraping the whole directory.
     ("GET", re.compile(r"^/(profiles|workers|workers/jobs|services/suggest)$|^/locations/"), (Rule("search", 120, 60, "ip"),)),
@@ -58,6 +60,8 @@ PATH_RULES: tuple[tuple[str | None, re.Pattern, tuple[Rule, ...]], ...] = (
     # Guessing codes: each code also allows only 5 tries.
     ("POST", re.compile(r"^/auth/whatsapp/verify$"), (Rule("wa-verify-ip", 30, 600, "ip"),)),
     ("POST", re.compile(r"^/auth/session/(refresh|logout)$"), (Rule("session-ip", 60, 600, "ip"),)),
+    # Website chat assistant: a person types a few messages a minute; the limit stops scripted scraping.
+    ("POST", re.compile(r"^/offers/bot$"), (Rule("offer-bot", 30, 60, "ip"),)),
     # Personal worker links carry a secret key; limit guessing.
     (None, re.compile(r"^/workers/link(/|$)"), (Rule("worker-link", 60, 60, "ip"),)),
     ("POST", re.compile(r"^/payments/(create-order|verify-payment|checkout)$"), (Rule("payments", 20, 600, "user"),)),

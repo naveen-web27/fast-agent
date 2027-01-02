@@ -123,8 +123,21 @@ async def extra_images(session: AsyncSession, offer_ids: list[UUID]) -> dict[UUI
 
 
 def brief(shop: OfferShop) -> ShopBrief:
+    rating = rules.public_rating(shop.show_rating, shop.rating_avg, shop.rating_count)
     return ShopBrief(slug=shop.slug, name=shop.name, category=shop.category, area=shop.area, district=shop.district,
-                     pincode=shop.pincode, verified=shop.phone_verified_at is not None)
+                     pincode=shop.pincode, verified=shop.phone_verified_at is not None,
+                     rating=rating[0] if rating else None, rating_count=rating[1] if rating else 0)
+
+
+def _rating_values(shop_id) -> dict:
+    """Columns for UPDATE offer_shops: the shop's current review average and count."""
+    return {"rating_avg": select(func.round(func.avg(OfferReview.rating), 1)).where(OfferReview.shop_id == shop_id).scalar_subquery(),
+            "rating_count": select(func.count()).select_from(OfferReview).where(OfferReview.shop_id == shop_id).scalar_subquery()}
+
+
+async def refresh_rating(session: AsyncSession, shop_id: UUID) -> None:
+    await session.execute(update(OfferShop).where(OfferShop.id == shop_id).values(**_rating_values(shop_id))
+                          .execution_options(synchronize_session=False))
 
 
 def hhmm(value) -> str | None:
@@ -140,7 +153,8 @@ def card(offer: Offer, shop: OfferShop, now: datetime, extras: dict[UUID, list[U
     return OfferCard(
         id=offer.id, slug=offer.slug, title=offer.title, details=offer.details, discount_label=offer.discount_label,
         coupon_code=offer.coupon_code, order_url=offer.order_url or shop.order_url, video_url=offer.video_url,
-        festival=offer.festival, tags=list(offer.tags or []), poster_url=poster_url(offer), thumb_url=poster_url(offer, "thumb"),
+        festival=offer.festival, tags=list(offer.tags or []), deal_type=offer.deal_type,
+        deal_auto=offer.deal_source == "auto" and offer.deal_type is not None, discount_pct=offer.discount_pct, poster_url=poster_url(offer), thumb_url=poster_url(offer, "thumb"),
         redeem_limit=offer.redeem_limit, redeem_count=offer.redeem_count, redeem_mode=offer.redeem_mode,
         book_whatsapp=(shop.whatsapp or shop.phone) if booking else None,
         starts_at=offer.starts_at, ends_at=offer.ends_at, created_at=offer.created_at,
@@ -217,7 +231,8 @@ def product_filter(product: str):
 
 async def list_offers(session: AsyncSession, tab: str, page: int, page_size: int, near: str | None = None,
                       near_city: str | None = None, category: str | None = None, query: str | None = None,
-                      shop_slug: str | None = None, product: str | None = None) -> OfferPage:
+                      shop_slug: str | None = None, product: str | None = None, deal: str | None = None,
+                      min_discount: int | None = None) -> OfferPage:
     now = now_utc()
     product = rules.tag(product)
     stmt: Select = (select(Offer, OfferShop).join(OfferShop, OfferShop.id == Offer.shop_id)
@@ -230,6 +245,10 @@ async def list_offers(session: AsyncSession, tab: str, page: int, page_size: int
         stmt = stmt.where(OfferShop.slug == shop_slug)
     if query and query.strip():
         stmt = stmt.where(text_filter(query))
+    if deal:
+        stmt = stmt.where(Offer.deal_type == deal)
+    if min_discount:
+        stmt = stmt.where(Offer.discount_pct >= min_discount)
     if tab == "ending":
         stmt = stmt.where(Offer.ends_at <= now + timedelta(days=rules.ENDING_SOON_DAYS))
     elif tab == "festival":
@@ -244,6 +263,10 @@ async def list_offers(session: AsyncSession, tab: str, page: int, page_size: int
     if product:
         # Offers the owner tagged with this product type before those that only mention it.
         ordering.append(case((Offer.tags.contains([product]), 0), else_=1))
+    if deal or min_discount:
+        # Owner-confirmed deal types before detected ones; bigger discounts first.
+        ordering.append(case((Offer.deal_source == "owner", 0), else_=1))
+        ordering.append(func.coalesce(Offer.discount_pct, 0).desc())
     # Open-now offers first, then later today, then closed / out of stock today.
     ordering.append(availability(now))
     ordering.append(case((Offer.boosted_until > now, 1), else_=0).desc())
@@ -300,7 +323,7 @@ async def poster_bytes(session: AsyncSession, offer_id: UUID, thumb: bool, inclu
 
 
 async def list_shops(session: AsyncSession, page: int, page_size: int, near: str | None = None, near_city: str | None = None,
-                     category: str | None = None, query: str | None = None) -> ShopPage:
+                     category: str | None = None, query: str | None = None, min_rating: float | None = None) -> ShopPage:
     """Shop & menu directory: shops that have paid at least once. Shops with a running plan come first."""
     now = now_utc()
     live_count = (select(func.count()).select_from(Offer)
@@ -311,6 +334,9 @@ async def list_shops(session: AsyncSession, page: int, page_size: int, near: str
     filters = [OfferShop.status == "active", ever_paid_clause()]
     if category:
         filters.append(OfferShop.category == category)
+    if min_rating:
+        filters += [OfferShop.show_rating.is_(True), OfferShop.rating_count >= rules.RATING_MIN_REVIEWS,
+                    OfferShop.rating_avg >= min_rating]
     if query and query.strip():
         pattern = _like(query.strip())
         filters.append(or_(OfferShop.name.ilike(pattern, escape="\\"), OfferShop.area.ilike(pattern, escape="\\"),
@@ -321,6 +347,8 @@ async def list_shops(session: AsyncSession, page: int, page_size: int, near: str
     nearness = proximity_rank(OfferShop.pincode, OfferShop.district, near, near_city)
     if nearness is not None:
         ordering.append(nearness.desc())
+    if min_rating:
+        ordering.append(OfferShop.rating_avg.desc())
     ordering += [live_count.desc(), OfferShop.name]
     rows = (await session.execute(stmt.order_by(*ordering).offset((page - 1) * page_size).limit(page_size))).all()
     # Newest live poster per shop as its cover (one query for the whole page).
@@ -508,7 +536,8 @@ async def _check_profile_link(session: AsyncSession, actor: Actor, profile_id: U
 
 
 def _shop_fields(payload: ShopInput) -> dict:
-    return payload.model_dump(exclude={"owner_email"})
+    # show_rating left out (older apps) keeps the current choice.
+    return payload.model_dump(exclude={"owner_email"} | ({"show_rating"} if payload.show_rating is None else set()))
 
 
 def _owner_number(shop: OfferShop, actor: Actor) -> bool:
@@ -663,7 +692,7 @@ async def _owner_shop(session: AsyncSession, shop: OfferShop, now: datetime, set
             id=banner.id, pincode=banner.pincode, starts_at=banner.starts_at, ends_at=banner.ends_at, position=banner.position,
             amount_paise=banner.amount_paise, note=banner.note))
     return OwnerShop(
-        id=shop.id, slug=shop.slug, name=shop.name, phone_verified=shop.phone_verified_at is not None, category=shop.category, about=shop.about, phone=shop.phone,
+        id=shop.id, slug=shop.slug, name=shop.name, phone_verified=shop.phone_verified_at is not None, show_rating=shop.show_rating, category=shop.category, about=shop.about, phone=shop.phone,
         whatsapp=shop.whatsapp, address=shop.address, area=shop.area, district=shop.district, pincode=shop.pincode,
         maps_url=shop.maps_url, order_url=shop.order_url, profile_id=shop.profile_id, status=shop.status,
         admin_note=shop.admin_note, owner_email=shop.owner_email, claimed=shop.owner_auth_id is not None,
@@ -727,7 +756,7 @@ async def dashboard(session: AsyncSession, settings: Settings, actor: Actor, que
                           is_admin=actor.is_admin, claimed=claimed)
 
 
-def _offer_fields(payload: OfferText) -> dict:
+def _offer_fields(payload: OfferText, offer: Offer | None = None) -> dict:
     fields = payload.model_dump(include={"title", "details", "discount_label", "coupon_code", "order_url", "video_url",
                                          "festival", "open_time", "close_time"})
     if payload.tags is not None:
@@ -735,7 +764,32 @@ def _offer_fields(payload: OfferText) -> dict:
     for key in ("redeem_limit", "redeem_mode"):
         if key in payload.model_fields_set:
             fields[key] = getattr(payload, key)
+    fields.update(_deal_fields(payload, offer))
     return fields
+
+
+def _deal_fields(payload: OfferText, offer: Offer | None) -> dict:
+    """The owner's deal type wins; otherwise it is detected from the (new) text. An edit from an older app that does not
+    send deal_type keeps the owner's earlier choice."""
+    if offer is not None and "deal_type" not in payload.model_fields_set and offer.deal_source == "owner":
+        return {}
+    chosen = rules.deal_type(payload.deal_type)
+    deal, source, pct = rules.owner_or_detected_deal(chosen, rules.discount_pct(payload.discount_pct), payload.title,
+                                                     payload.discount_label, payload.details)
+    return {"deal_type": deal, "deal_source": source, "discount_pct": pct}
+
+
+async def classify_unsorted_offers(session: AsyncSession, limit: int = 500) -> int:
+    """Detects the deal type of offers posted before migration 053 (run by the hourly cleanup)."""
+    rows = (await session.execute(select(Offer.id, Offer.title, Offer.discount_label, Offer.details)
+                                  .where(Offer.deal_source.is_(None)).limit(limit))).all()
+    for offer_id, title, label, details in rows:
+        deal, pct = rules.detect_deal(title, label, details)
+        # Only still-unclassified rows: an owner may have picked a deal type since the read above.
+        await session.execute(update(Offer).where(Offer.id == offer_id, Offer.deal_source.is_(None))
+                              .values(deal_type=deal, deal_source="auto", discount_pct=pct))
+    await session.commit()
+    return len(rows)
 
 
 async def create_offer(session: AsyncSession, settings: Settings, actor: Actor, shop_id: UUID, payload: OfferCreate
@@ -838,7 +892,7 @@ async def update_offer(session: AsyncSession, settings: Settings, actor: Actor, 
         await _set_end(session, settings, shop.id, offer, payload.ends_on, now, videos=False)
     if "redeem_limit" in payload.model_fields_set:
         rules.redeem_limit(payload.redeem_limit, offer.redeem_count)
-    for key, value in _offer_fields(payload).items():
+    for key, value in _offer_fields(payload, offer).items():
         setattr(offer, key, value)
     offer.updated_at = now
     await session.commit()
@@ -1154,6 +1208,7 @@ async def add_review(session: AsyncSession, settings: Settings, slug: str, paylo
     review = OfferReview(shop_id=shop.id, rating=payload.rating, comment=comment, name=name, client_key=key)
     session.add(review)
     await session.flush()
+    await refresh_rating(session, shop.id)
     if draw is not None:
         session.add(OfferDrawEntry(draw_id=draw.id, bill_no=payload.bill_no, mobile=mobile, name=name, client_key=key,
                                    consent_at=now, review_id=review.id))
@@ -1226,6 +1281,8 @@ async def delete_review(session: AsyncSession, actor: Actor, review_id: UUID) ->
     if review is None:
         raise NotFoundError("Review not found")
     await session.delete(review)
+    await session.flush()
+    await refresh_rating(session, review.shop_id)
     await session.commit()
 
 
@@ -2020,6 +2077,10 @@ async def purge(session: AsyncSession) -> dict[str, int]:
     packs = await session.execute(delete(OfferPack).where(OfferPack.status == "pending",
                                                           OfferPack.created_at < now - timedelta(days=2)))
     reviews = await session.execute(delete(OfferReview).where(OfferReview.created_at < now - timedelta(days=rules.REVIEW_KEEP_DAYS)))
+    if reviews.rowcount:
+        # Old reviews left the averages; recount every shop that has a rating.
+        await session.execute(update(OfferShop).where(OfferShop.rating_count > 0).values(**_rating_values(OfferShop.id))
+                              .execution_options(synchronize_session=False))
     draws = await session.execute(delete(OfferDraw).where(OfferDraw.ends_at < now - timedelta(days=rules.DRAW_KEEP_DAYS)))
     contacts = await session.execute(delete(OfferShopContact).where(
         OfferShopContact.last_seen_at < now - timedelta(days=rules.CONTACT_KEEP_DAYS)))

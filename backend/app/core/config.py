@@ -24,6 +24,14 @@ class Settings(BaseSettings):
     # Signs RightConnect's own sign-in tokens (WhatsApp login). 32+ random characters; several joined by "|" while
     # rotating (the first signs). Different per environment. Changing it signs everyone out of WhatsApp sessions.
     auth_token_secret: str = ""
+    # WhatsApp chatbot webhook (Meta app -> WhatsApp -> Configuration): the app secret (App settings -> Basic) that signs
+    # webhook calls, and a verify token you make up and type into Meta's Callback URL form. Both empty = bot off.
+    whatsapp_app_secret: str = ""
+    whatsapp_verify_token: str = ""
+    # Weekly offer messages (admin "📣 Marketing"): an approved Marketing template's name and language. Empty = sending
+    # off (it needs Meta business verification first).
+    whatsapp_marketing_template: str = ""
+    whatsapp_marketing_language: str = "en_US"
     # Cost cap: at most this many WhatsApp sign-in codes a day in total (India date).
     whatsapp_daily_code_limit: int = 2000
     whatsapp_token: str = ""
@@ -111,6 +119,12 @@ class Settings(BaseSettings):
         """WhatsApp sign-in is fully set up. Only then do offer features require a WhatsApp-verified mobile."""
         return bool(len(self.auth_token_secret.split("|")[0].strip()) >= 32 and self.whatsapp_token
                     and self.whatsapp_phone_number_id and self.whatsapp_otp_template)
+
+    @property
+    def whatsapp_bot(self) -> bool:
+        """The WhatsApp chatbot is set up: it needs the Cloud API token and number, plus the webhook secret and token."""
+        return bool(self.whatsapp_token and self.whatsapp_phone_number_id and self.whatsapp_app_secret
+                    and len(self.whatsapp_verify_token) >= 16)
 
     @property
     def admin_email_list(self) -> set[str]:

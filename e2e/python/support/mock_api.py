@@ -47,7 +47,7 @@ def pick(obj: dict, keys: list[str]) -> dict:
 
 
 def brief(shop: dict) -> dict:
-    return pick(shop, ["slug", "name", "category", "area", "district", "pincode"])
+    return pick(shop, ["slug", "name", "category", "area", "district", "pincode", "rating", "rating_count"])
 
 
 def validation(msg: str) -> "Result":
@@ -145,6 +145,25 @@ class MockApi:
                 "expires_in": 3600, "expires_at": 4102444800,
                 "user": {"id": customer["id"], "phone": f"+91{mobile}", "phone_confirmed_at": "2027-01-01T00:00:00Z", "email": ""}}
 
+    def bot_reply(self, text: str, pincode: str | None) -> dict:
+        """The chat assistant (POST /offers/bot): help for greetings, a shop for "menu …", otherwise the first offers."""
+        titles = {"offers": "🔥 Offers near me", "deals": "🏷️ Best deals", "shops": "🏪 Find a shop", "help": "❓ Help"}
+        buttons = lambda ids: [{"id": key, "title": titles[key]} for key in ids]  # noqa: E731
+        words = text.strip().lower()
+        if not words or words in ("hi", "hello", "help", "menu"):
+            return {"text": "👋 Welcome to RightOffers — today's offers from shops near you.", "buttons": buttons(["offers", "deals", "shops"]),
+                    "offers": [], "links": [], "pincode": pincode}
+        if words.startswith("menu "):
+            shop = self.shops["anbu"]
+            return {"text": "🏪 Shops found", "buttons": buttons(["offers", "help"]), "offers": [],
+                    "links": [{"title": shop["name"], "url": f"https://rightoffers.in/s/{shop['slug']}"}], "pincode": pincode}
+        offers = [{"slug": o["slug"], "title": o["title"], "shop": o["shop"]["name"], "area": o["shop"]["area"],
+                   "deal": "Combo" if o.get("deal_type") == "combo" else f"{o.get('discount_pct') or ''}% off",
+                   "deal_auto": bool(o.get("deal_auto")), "ends": "7 Jan", "thumb_url": o["thumb_url"],
+                   "url": f"https://rightoffers.in/o/{o['slug']}"} for o in self.offers[:2]]
+        return {"text": "🔥 Top offers\n\n1. …", "buttons": buttons(["deals", "shops", "help"]), "offers": offers, "links": [],
+                "pincode": pincode}
+
     def role_for(self, token: str | None) -> str:
         if not token:
             return "visitor"
@@ -220,6 +239,8 @@ class MockApi:
                                  or re.fullmatch(r"/offers/videos/[^/]+/(play|share)", p)):
             return Result(204)
 
+        if method == "POST" and p == "/offers/bot":
+            return Result(200, self.bot_reply(str(body.get("text") or ""), body.get("pincode")))
         if method == "GET" and p == "/offers/config":
             return Result(200, self.config)
         if method == "GET" and p == "/offers":
@@ -236,6 +257,14 @@ class MockApi:
                 items = [o for o in items if datetime.fromisoformat(o["ends_at"].replace("Z", "+00:00")) - now < timedelta(days=3)]
             if query.get("tab") == "festival":
                 items = [o for o in items if o["festival"]]
+            deal = query.get("deal")
+            if deal and deal not in ("bogo", "b2g1", "buy_get", "percent", "flat", "combo", "free_gift", "special_price"):
+                return validation("Unknown deal type")
+            if deal:
+                items = [o for o in items if o.get("deal_type") == deal]
+            min_discount = int(query.get("min_discount") or 0)
+            if min_discount:
+                items = [o for o in items if (o.get("discount_pct") or 0) >= min_discount]
             page, size = int(query.get("page") or 1), int(query.get("page_size") or 12)
             results = [{**self.card(o), "like_count": self.like_count(o)} for o in items[(page - 1) * size:page * size]]
             return Result(200, {"results": results, "total": len(items), "page": page, "page_size": size})
@@ -256,8 +285,10 @@ class MockApi:
         if method == "GET" and p == "/offers/shops":
             q = (query.get("q") or "").lower()
             category = query.get("category")
+            min_rating = float(query.get("min_rating") or 0)
             items = [self.public_shop(key) for key, shop in self.shops.items()
-                     if (not category or shop["category"] == category) and (not q or q in shop["name"].lower())]
+                     if (not category or shop["category"] == category) and (not q or q in shop["name"].lower())
+                     and (not min_rating or (shop.get("rating") or 0) >= min_rating)]
             return Result(200, {"results": items, "total": len(items), "page": 1, "page_size": int(query.get("page_size") or 12)})
         if method == "GET" and (m := re.fullmatch(r"/offers/shops/([^/]+)", p)):
             key = next((k for k, shop in self.shops.items() if shop["slug"] == m.group(1)), None)

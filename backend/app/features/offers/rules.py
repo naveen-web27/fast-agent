@@ -632,3 +632,107 @@ def start_time(now: datetime, at: time | None, in_minutes: int | None, close_tim
     if close_time and at >= close_time:
         raise RuleError("The start time must be before today's closing time.")
     return at
+
+
+# ---------- deal types (migration 053) ----------
+
+# Owner-chosen first; otherwise detected from the offer text (marked "auto" and shown with a may-not-be-exact note).
+DEAL_TYPES = ("bogo", "b2g1", "buy_get", "percent", "flat", "combo", "free_gift", "special_price")
+# Effective discount for "buy X get Y free" deals, so they also appear under discount filters (Buy 1 Get 1 = 50%).
+DEAL_DEFAULT_PCT = {"bogo": 50, "b2g1": 33}
+MAX_DISCOUNT_PCT = 95
+DISCOUNT_FILTERS = (10, 25, 50)
+
+_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "ஒன்று": 1, "ஒரு": 1, "இரண்டு": 2, "ரெண்டு": 2}
+_N = r"(\d|one|two|three|four|five)"
+_BUY_GET = (
+    re.compile(rf"\bbuy\s*{_N}\s*(?:\+|and|&)?\s*get\s*{_N}\b"),
+    re.compile(r"\bb(\d)\s*g(\d)\b"),
+    re.compile(r"(?<![\d%₹.])(\d)\s*\+\s*(\d)(?![\d%])(?:\s*(?:free|offer|deal|combo|இலவசம்))?"),
+    # Tamil: "1 வாங்கினால் 1 இலவசம்" (buy 1, get 1 free).
+    re.compile(r"(\d|ஒன்று|ஒரு|இரண்டு|ரெண்டு)\s*(?:வாங்கினால்|வாங்கு(?:ங்கள்)?)\s*(\d|ஒன்று|ஒரு|இரண்டு|ரெண்டு)"),
+)
+_BOGO = re.compile(r"\bbogo\b|\bbuy\s*one\s*get\s*one\b")
+_PERCENT = re.compile(r"(\d{1,2})\s*(?:%|percent\b|சதவீதம்)")
+_FLAT = re.compile(r"(?:\bflat\s*(?:rs\.?|₹|inr)?\s*(\d{2,5})|(?:rs\.?|₹|inr)\s*(\d{2,5})\s*(?:off|discount|தள்ளுபடி)|\b(\d{2,5})\s*(?:rs\.?|₹|rupees)?\s*off\b)")
+_COMBO = re.compile(r"\bcombo\b|காம்போ")
+_FREE = re.compile(r"\bfree\b|இலவச")
+_FREE_NOT_GIFT = re.compile(r"\bfree\s*(?:home\s*)?(?:delivery|shipping|parking|wifi|wi-fi|entry|consultation)\b")
+_PRICE = re.compile(r"(?:\b(?:only|just|at|@|price)\s*(?:rs\.?|₹|inr)\s*\d{1,5}|(?:rs\.?|₹)\s*\d{1,5}\s*(?:only|each|per)\b|^\s*(?:rs\.?|₹)\s*\d{1,5}\s*$)")
+
+
+def _count(word: str) -> int:
+    return int(word) if word.isdigit() else _NUM.get(word, 0)
+
+
+def deal_type(value: str | None) -> str | None:
+    """An owner's deal-type choice: one of DEAL_TYPES, or None for "detect automatically"."""
+    if value in (None, "", "auto"):
+        return None
+    if value not in DEAL_TYPES:
+        raise RuleError("Pick a deal type from the list.")
+    return value
+
+
+def discount_pct(value: int | None) -> int | None:
+    if value is None:
+        return None
+    if not 1 <= value <= MAX_DISCOUNT_PCT:
+        raise RuleError(f"Discount must be between 1% and {MAX_DISCOUNT_PCT}%.")
+    return value
+
+
+def detect_deal(*texts: str | None) -> tuple[str | None, int | None]:
+    """(deal type, discount %) guessed from the offer's title, discount label and details. Buy-get deals come first,
+    then % off, flat ₹ off, combo, free gift and special price. Guesses can be wrong, so the page marks them as auto."""
+    text = " ".join(t for t in texts if t).lower().replace("rs.", "rs ").replace("₹ ", "₹")
+    if not text.strip():
+        return None, None
+    percents = [int(m) for m in _PERCENT.findall(text) if 0 < int(m) <= MAX_DISCOUNT_PCT]
+    best_pct = max(percents) if percents else None
+    if _BOGO.search(text):
+        return "bogo", DEAL_DEFAULT_PCT["bogo"]
+    for pattern in _BUY_GET:
+        for first, second in pattern.findall(text):
+            buy, get = _count(first), _count(second)
+            if not (1 <= buy <= 9 and 1 <= get <= 9):
+                continue
+            if (buy, get) == (1, 1):
+                return "bogo", DEAL_DEFAULT_PCT["bogo"]
+            if (buy, get) == (2, 1):
+                return "b2g1", DEAL_DEFAULT_PCT["b2g1"]
+            return "buy_get", round(100 * get / (buy + get))
+    if best_pct:
+        return "percent", best_pct
+    if _FLAT.search(text):
+        return "flat", None
+    if _COMBO.search(text):
+        return "combo", None
+    if _FREE.search(_FREE_NOT_GIFT.sub(" ", text)):
+        return "free_gift", None
+    if _PRICE.search(text):
+        return "special_price", None
+    return None, None
+
+
+def owner_or_detected_deal(chosen: str | None, chosen_pct: int | None, *texts: str | None
+                           ) -> tuple[str | None, str, int | None]:
+    """(deal_type, source 'owner'|'auto', discount %). The owner's choice wins; the % falls back to the text or the
+    deal's usual value (Buy 1 Get 1 = 50%)."""
+    detected, detected_pct = detect_deal(*texts)
+    if chosen:
+        pct = chosen_pct or (detected_pct if detected == chosen or chosen == "percent" else None) or DEAL_DEFAULT_PCT.get(chosen)
+        return chosen, "owner", pct
+    return detected, "auto", chosen_pct or detected_pct
+
+
+# ---------- public ratings (migration 053) ----------
+
+RATING_MIN_REVIEWS = 3
+
+
+def public_rating(show: bool, average: float | None, count: int) -> tuple[float, int] | None:
+    """(average stars, reviews) to show publicly: only when the owner turned it on and there are RATING_MIN_REVIEWS+."""
+    if not show or average is None or count < RATING_MIN_REVIEWS:
+        return None
+    return round(float(average), 1), count

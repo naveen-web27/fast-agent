@@ -36,7 +36,17 @@ services:
       - key: WHATSAPP_OTP_TEMPLATE
         sync: false
       - key: WHATSAPP_OTP_LANGUAGE
-        value: en
+        value: en_US
+      # WhatsApp chatbot webhook: Meta app secret (signs webhook calls) and a random verify token (16+ characters).
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      # Weekly offer messages: approved Marketing template (after Meta business verification). Empty = sending off.
+      - key: WHATSAPP_MARKETING_TEMPLATE
+        sync: false
+      - key: WHATSAPP_MARKETING_LANGUAGE
+        value: en_US
       - key: CORS_ORIGINS
         sync: false
       - key: RAZORPAY_KEY_ID

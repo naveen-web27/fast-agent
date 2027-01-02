@@ -84,3 +84,27 @@ async def send_otp(settings: Settings, to: str, code: str) -> str:
             raise WhatsAppDeliveryError("Too many codes right now. Please wait a minute and try again.", 429)
         raise WhatsAppDeliveryError("We could not send the WhatsApp code. Please try again or sign in with Google.")
     return str(((data.get("messages") or [{}])[0]).get("id") or "")
+
+
+async def send_message(settings: Settings, body: dict) -> tuple[bool, int | None]:
+    """Sends one Cloud API message body (chatbot replies, offer messages): (sent, Meta error code). Errors are logged,
+    never raised: a reply that cannot be sent must not make Meta retry the whole webhook."""
+    if not (settings.whatsapp_token and settings.whatsapp_phone_number_id.strip().isdigit()):
+        logger.error("WhatsApp cannot send: WHATSAPP_TOKEN / WHATSAPP_PHONE_NUMBER_ID are not set")
+        return False, None
+    url = f"{GRAPH_URL}/{settings.whatsapp_api_version}/{settings.whatsapp_phone_number_id.strip()}/messages"
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.post(url, json=body, headers={"Authorization": f"Bearer {settings.whatsapp_token}"})
+    except httpx.HTTPError:
+        logger.exception("Could not reach WhatsApp Cloud API")
+        return False, None
+    if response.is_error:
+        try:
+            error = (response.json() or {}).get("error") or {}
+        except ValueError:
+            error = {}
+        logger.error("WhatsApp Cloud API refused a %s message (%s, code %s): %s", body.get("type"), response.status_code,
+                     error.get("code"), str(error.get("message") or response.text)[:300])
+        return False, error.get("code")
+    return True, None

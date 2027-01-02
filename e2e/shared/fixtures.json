@@ -105,7 +105,9 @@
       "profile_id": null,
       "plan_active": true,
       "cover_url": null,
-      "offer_count": 2
+      "offer_count": 2,
+      "rating": 4.6,
+      "rating_count": 12
     },
     "kumar": {
       "id": "22222222-2222-4222-8222-222222222222",
@@ -128,7 +130,9 @@
       "profile_id": null,
       "plan_active": true,
       "cover_url": null,
-      "offer_count": 1
+      "offer_count": 1,
+      "rating": null,
+      "rating_count": 0
     }
   },
   "offers": [
@@ -152,7 +156,10 @@
       "close_time": null,
       "live_state": "live",
       "live_time": null,
-      "extraImages": 1
+      "extraImages": 1,
+      "deal_type": "percent",
+      "deal_auto": false,
+      "discount_pct": 25
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -174,7 +181,10 @@
       "close_time": null,
       "live_state": "live",
       "live_time": null,
-      "extraImages": 0
+      "extraImages": 0,
+      "deal_type": "combo",
+      "deal_auto": true,
+      "discount_pct": null
     },
     {
       "id": "aaaaaaaa-0000-4000-8000-000000000003",
@@ -196,7 +206,10 @@
       "close_time": null,
       "live_state": "live",
       "live_time": null,
-      "extraImages": 0
+      "extraImages": 0,
+      "deal_type": "percent",
+      "deal_auto": true,
+      "discount_pct": 30
     }
   ],
   "videos": [

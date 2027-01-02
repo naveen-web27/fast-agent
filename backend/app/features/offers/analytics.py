@@ -129,7 +129,7 @@ class StatsBuffer:
         self._add(self._events, ("s", slug, kind, now.date(), now.hour, area_of(pincode)))
 
     def feed(self, tab: str, category: str | None = None, product: str | None = None, query: str | None = None,
-             pincode: str | None = None) -> None:
+             pincode: str | None = None, deal: str | None = None) -> None:
         """One first-page feed load: its tab, filters, search words, visitor district and hour (for the admin)."""
         now = self._clock()
         day = now.date()
@@ -137,6 +137,8 @@ class StatsBuffer:
         self._add(self._searches, (day, "hour", f"{now.hour:02d}"))
         if category:
             self._add(self._searches, (day, "category", category[:40]))
+        if deal:
+            self._add(self._searches, (day, "deal", deal[:40]))
         if product and (term := search_term(product)):
             self._add(self._searches, (day, "product", term))
         if query and (term := search_term(query)):

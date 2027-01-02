@@ -26,7 +26,7 @@ from app.features.offers.schemas import (AdminOffer, AdminReport, AdminStatus, A
                                          QrShop, ReviewInput, ReviewPage, ReviewResult, DrawEntryPage, DrawInput, DrawOut,
                                          ContactPage, ClaimInput, EarnInput, JoinCardInput, LoyaltyInput, LoyaltyPage, MyCard,
                                          OwnerCard, VideoCard, VideoLikeInput, RedeemInput, RedemptionPage, MyRedeemCode,
-                                         AdminAnalytics, ShopAnalytics)
+                                         AdminAnalytics, ShopAnalytics, DealType)
 from app.models.user import User, UserRole, active_user_by_auth_id
 from app.security.dependencies import (AuthIdentity, bearer_scheme, get_auth_identity, get_current_auth_user_id,
                                        get_optional_identity)
@@ -114,13 +114,16 @@ async def feed(
     q: str | None = Query(default=None, max_length=80),
     shop: Annotated[str | None, Query(min_length=6, max_length=16, pattern=r"^[a-z0-9]+$")] = None,
     product: str | None = Query(default=None, max_length=30),
+    deal: DealType | None = None,
+    min_discount: int | None = Query(default=None, ge=1, le=rules.MAX_DISCOUNT_PCT),
     session: AsyncSession = Depends(get_db),
 ) -> OfferPage:
     """Live offers, nearest first. Tabs: trending (recent likes), new, ending (≤3 days left), liked, festival.
     `product` narrows to a product type (e.g. biryani): tagged offers first, then offers that mention it."""
     if page == 1 and not shop:
-        analytics.BUFFER.feed(tab, category, product, q, near)
-    return await service.list_offers(session, tab, page, page_size, near, near_city, category, q, shop, product)
+        analytics.BUFFER.feed(tab, category, product, q, near, deal)
+    return await service.list_offers(session, tab, page, page_size, near, near_city, category, q, shop, product, deal,
+                                     min_discount)
 
 
 @router.get("/o/{slug}", response_model=OfferDetail)
@@ -189,10 +192,12 @@ async def shops(
     near_city: str | None = Query(default=None, max_length=100),
     category: Category | None = None,
     q: str | None = Query(default=None, max_length=80),
+    min_rating: float | None = Query(default=None, ge=1, le=5),
     session: AsyncSession = Depends(get_db),
 ) -> ShopPage:
-    """Shops & menu cards. Shops with a running plan come first, then nearest."""
-    return await service.list_shops(session, page, page_size, near, near_city, category, q)
+    """Shops & menu cards. Shops with a running plan come first, then nearest. `min_rating` keeps shops that show their
+    rating publicly (3+ reviews) with at least that average."""
+    return await service.list_shops(session, page, page_size, near, near_city, category, q, min_rating)
 
 
 @router.get("/shops/{slug}", response_model=ShopDetail)

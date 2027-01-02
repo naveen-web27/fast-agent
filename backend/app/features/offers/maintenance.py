@@ -5,8 +5,8 @@ import logging
 
 from app.db.session import SessionLocal
 from app.features.auth import login_service
-from app.features.offers import analytics, analytics_service
-from app.features.offers.service import purge
+from app.features.offers import analytics, analytics_service, bot_service
+from app.features.offers.service import classify_unsorted_offers, purge
 
 logger = logging.getLogger(__name__)
 INTERVAL_SECONDS = 3600
@@ -21,6 +21,12 @@ async def run_offer_cleanup() -> None:
                 removed = await purge(session)
             async with SessionLocal() as session:
                 removed["old sign-in codes and sessions"] = await login_service.purge(session)
+            async with SessionLocal() as session:
+                removed["old chatbot messages and idle contacts"] = await bot_service.purge(session)
+            async with SessionLocal() as session:
+                classified = await classify_unsorted_offers(session)
+            if classified:
+                logger.info("offer deal types detected for %s offers", classified)
             if any(removed.values()):
                 logger.info("offer cleanup removed %s", ", ".join(f"{count} {name}" for name, count in removed.items() if count))
         except Exception:  # noqa: BLE001 - housekeeping must never stop the app; the next run retries.
