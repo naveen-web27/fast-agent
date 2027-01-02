@@ -1,6 +1,7 @@
 """Environment-based settings for the RightConnect API."""
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -113,6 +114,14 @@ class Settings(BaseSettings):
     # Page a notification opens in the app (must be on a RightOffers domain).
     push_open_url: str = "https://rightoffers.in/"
     api_docs_enabled: bool = False
+
+    # Values pasted into Render often carry a trailing line break or space, which breaks links and API calls.
+    @field_validator("app_base_url", "whatsapp_token", "whatsapp_phone_number_id", "whatsapp_otp_template",
+                     "whatsapp_otp_language", "whatsapp_api_version", "whatsapp_app_secret", "whatsapp_verify_token",
+                     "whatsapp_marketing_template", "whatsapp_marketing_language", "auth_token_secret", mode="before")
+    @classmethod
+    def _trim(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
     @property
     def whatsapp_signin(self) -> bool:

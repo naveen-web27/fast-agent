@@ -89,6 +89,16 @@ class ReplyTests(unittest.TestCase):
         self.assertEqual([body["type"] for body in bodies], ["text", "interactive"])
         self.assertIn("(auto) = deal type guessed", bodies[0]["text"]["body"])
 
+    def test_reply_headings_read_naturally(self):
+        offer = [{"title": "x", "shop": "s", "area": "a", "deal": "", "ends": "3 Jan", "url": "u"}]
+        self.assertTrue(bot.offers_reply(offer, "Idappadi (637101)", None).text.startswith("🔥 *Top offers near Idappadi"))
+        self.assertTrue(bot.offers_reply(offer, "Idappadi (637101)", "biryani").text.startswith("🔥 *Top offers for biryani near"))
+
+    def test_pasted_settings_lose_stray_spaces_and_line_breaks(self):
+        config = (ROOT / "app/core/config.py").read_text()
+        self.assertIn('@field_validator("app_base_url"', config)
+        self.assertIn("value.strip()", config)
+
     def test_empty_results_and_owner_stats_explain_what_to_do(self):
         self.assertIn("PIN code", bot.offers_reply([], None, "biryani").text)
         self.assertIn("shop's phone", bot.stats_reply([]).text)

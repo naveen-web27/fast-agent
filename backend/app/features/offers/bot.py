@@ -154,11 +154,12 @@ def deal_name(deal: str | None, pct: int | None) -> str:
 def offers_reply(offers: list[dict], where: str | None, what: str | None, whatsapp: bool = True) -> Reply:
     """`offers`: [{title, shop, area, deal, deal_auto, ends, url}] nearest first."""
     label = " ".join(part for part in [what, f"near {where}" if where else None] if part)
+    joiner = " " if label.startswith("near ") else " for "
     if not offers:
         tip = "Send another area or PIN code, or try a different word." if where else "Send your PIN code or area so I can look near you."
-        return Reply(f"😕 No live offers found{(' for ' + label) if label else ''} right now.\n{tip}",
+        return Reply(f"😕 No live offers found{(joiner + label) if label else ''} right now.\n{tip}",
                      buttons=["offers", "deals", "help"])
-    lines = [f"🔥 *Top offers{(' for ' + label) if label else ''}*", ""]
+    lines = [f"🔥 *Top offers{(joiner + label) if label else ''}*", ""]
     for number, offer in enumerate(offers[:OFFERS_PER_REPLY], 1):
         deal = f"{offer['deal']}{' (auto)' if offer.get('deal_auto') else ''} · " if offer.get("deal") else ""
         lines.append(f"{number}. {deal}*{offer['title']}*\n   🏪 {offer['shop']} · 📍 {offer['area']} · ⏳ {offer['ends']}"
