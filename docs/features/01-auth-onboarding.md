@@ -58,7 +58,7 @@ flowchart TD
   - The button shows when `GET /auth/provider-config` returns `whatsapp_signin: true` (secret + WhatsApp settings set).
     Code: [server_tokens.py](../../backend/app/features/auth/server_tokens.py) (standard-library rules),
     [login_service.py](../../backend/app/features/auth/login_service.py),
-    [whatsapp.py](../../backend/app/features/auth/whatsapp.py). Setup: [DEPLOYMENT.md](../DEPLOYMENT.md#3-third-party-settings).
+    [whatsapp.py](../../backend/app/features/auth/whatsapp.py). Setup: [WHATSAPP_SETUP.md](../WHATSAPP_SETUP.md#part-3--login-codes-after-business-verification).
   - Tests: `PYTHONPATH=backend python3 -B -m unittest discover -s backend/tests -p 'test_whatsapp_signin.py' -v`;
     browser flow: `e2e/node/tests/customer/whatsapp-sign-in.spec.js`.
   - Limits for WhatsApp-only accounts while Google stays on Supabase: marketplace profile/showcase photos go to Supabase
@@ -76,7 +76,7 @@ flowchart TD
 
 ## Not Done / To Do
 
-- WhatsApp sign-in needs the Meta setup in [DEPLOYMENT.md](../DEPLOYMENT.md#3-third-party-settings); until then only Google shows.
+- WhatsApp sign-in needs the Meta setup in [WHATSAPP_SETUP.md](../WHATSAPP_SETUP.md); until then only Google shows.
 - Linking a Google login and a WhatsApp login of the same person into one account is not supported.
   - `POST /auth/send-otp { phone }`
   - `POST /auth/verify-otp { phone, code }`

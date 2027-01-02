@@ -68,8 +68,8 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 | `WHATSAPP_MARKETING_TEMPLATE` / `WHATSAPP_MARKETING_LANGUAGE` | Weekly offer messages (admin **📣 Marketing**): the approved **Marketing** template's name and language (default `en_US`). Empty = sending off (needs Meta business verification first) |
 | `WHATSAPP_DAILY_CODE_LIMIT` | optional, default `2000`: most WhatsApp sign-in codes sent per day in total (cost cap) |
 | `WHATSAPP_API_VERSION` | optional, default `v25.0`: Graph API version for WhatsApp calls (match the version in WhatsApp → API Setup's code sample) |
-| `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp sign-in: permanent System User token and the Cloud API phone number ID of the dedicated sign-in number (section 3) |
-| `WHATSAPP_OTP_TEMPLATE` / `WHATSAPP_OTP_LANGUAGE` | WhatsApp sign-in: approved **Authentication** template name (e.g. `rightoffers_login_code`) and its language (`en`). WhatsApp sign-in and every "verified mobile" rule stay off until all of `AUTH_TOKEN_SECRET`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_OTP_TEMPLATE` are set |
+| `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | WhatsApp (chatbot, sign-in, offer messages): permanent System User token and the Cloud API phone number ID (`1553387297856153`) — see [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md) |
+| `WHATSAPP_OTP_TEMPLATE` / `WHATSAPP_OTP_LANGUAGE` | WhatsApp sign-in: approved **Authentication** template **name** (e.g. `rightoffers_login_code`, not an ID) and its language (`en_US` for English (US)); leave the template empty until Meta approves it. WhatsApp sign-in and every "verified mobile" rule stay off until all of `AUTH_TOKEN_SECRET`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and `WHATSAPP_OTP_TEMPLATE` are set |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | **Live** keys |
 | `RAZORPAY_WEBHOOK_SECRET` | secret of the live webhook (section 3), different from dev |
 | `RAZORPAY_PRO_AMOUNT_PAISE` / `RAZORPAY_ENTERPRISE_AMOUNT_PAISE` | prices in paise, e.g. `49900` = ₹499 |
@@ -101,55 +101,9 @@ Users are in India, so Singapore is also the closest region to them (~50 ms vs ~
 
 ## 3. Third-party settings
 
-- **WhatsApp sign-in (Meta only, one-time, about an hour plus Meta's review):** the API makes, sends and checks the
-  6-digit code itself and issues its own session (no Supabase Auth, no hook). Use a **new dedicated number** (a fresh
-  SIM that is not on any WhatsApp app); your support number stays in the WhatsApp Business app.
-  1. **Meta:** business.facebook.com → verify the business (Business Settings → Security Center). developers.facebook.com →
-     Create app → type **Business** → add **WhatsApp**. WhatsApp → API Setup → **Add phone number** → the new SIM →
-     verify by SMS/call. Set the display name `RightOffers` (Meta reviews it). **Configure Webhooks is not needed**
-     (nothing comes back from Meta); leave it empty. App settings → Basic → privacy policy
-     `https://rightconnect.app/pages/privacy.html`, then switch the app to **Live**.
-  2. **Template:** WhatsApp Manager → Message templates → Create → category **Authentication** → name
-     `rightoffers_login_code`, language English (`en`) → **Copy code** button, tick the security recommendation, code
-     expires in 10 minutes → submit. Authentication templates are usually approved within minutes.
-  3. **Token:** Business Settings → Users → System users → Add (Admin) → Assign assets: the app and the WhatsApp account
-     (full control) → Generate token with `whatsapp_business_messaging` and `whatsapp_business_management`, no expiry.
-     Put it in `WHATSAPP_TOKEN`; the **Phone number ID** (API Setup) goes in `WHATSAPP_PHONE_NUMBER_ID`.
-  4. **Payment:** WhatsApp Manager → Payment methods → add a card ("Add payment to send business-initiated messages").
-     Authentication messages are charged per message at Meta's India authentication rate. The API caps codes per number
-     (1 per 30 s, 5/hour, 10/day), per IP and per day (`WHATSAPP_DAILY_CODE_LIMIT`).
-  5. Apply migration `052_server_auth.sql` (dev first, then production).
-  6. Render: set `AUTH_TOKEN_SECRET` (new random value per environment), `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`,
-     `WHATSAPP_OTP_TEMPLATE=rightoffers_login_code`, `WHATSAPP_OTP_LANGUAGE=en`; redeploy.
-     `GET /api/v1/auth/provider-config` then shows `"whatsapp_signin": true`.
-     Test: RightOffers → Sign in → **Continue with WhatsApp** → your number → the code arrives on WhatsApp from RightOffers →
-     enter it → signed in; reload (still signed in); Sign out. Check Render logs for `WhatsApp Cloud API refused` if it
-     does not arrive (wrong template name/language, token without permissions, or no payment method). Supabase's Phone
-     provider and Send SMS hook are not used; if you set them up earlier, turn the hook off.
-
-- **WhatsApp chatbot (Meta webhook, about 15 minutes, no business verification needed):** customers message the
-  RightOffers number (+91 63747 09647) and get offers, deals and shop menus back; replies within 24 hours are free.
-  1. Render: set `WHATSAPP_APP_SECRET` (Meta app → App settings → Basic → App secret → Show) and `WHATSAPP_VERIFY_TOKEN`
-     (`python3 -c "import secrets; print(secrets.token_urlsafe(24))"`), plus `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`;
-     redeploy. Apply migration `054_whatsapp_bot.sql` first.
-  2. Meta app → WhatsApp → **Configuration** → Webhook → **Edit**: Callback URL `https://<your site>/api/v1/whatsapp/webhook`,
-     Verify token = `WHATSAPP_VERIFY_TOKEN` → **Verify and save**. Then under Webhook fields, **Subscribe** to `messages`.
-  3. App settings → Basic: privacy policy `https://rightconnect.app/pages/privacy.html`, app icon and category; switch the
-     app to **Live** (unpublished apps only get test webhooks).
-  4. Test: from your phone send "hi" to +91 63747 09647 → welcome with buttons; "636101" → offers near there; "biryani";
-     "buy 1 get 1"; "menu <shop name>"; from a shop's own number "stats"; "send me offers" then "STOP". Render logs show
-     `Rejected WhatsApp webhook: bad signature` when the App secret is wrong, and `WhatsApp Cloud API refused a chatbot
-     reply` with Meta's reason when a reply fails.
-  5. The website's **💬 Ask us** button opens the same assistant (`POST /api/v1/offers/bot`) and needs no Meta setup.
-
-- **Weekly offer messages (after Meta business verification):** WhatsApp Manager → Message templates → Create →
-  category **Marketing**, name `rightoffers_weekly`, English (US). Body:
-  `🔥 {{2}} new offers near {{1}} this week! Top pick: {{3}}. Tap See offers for all of them. Reply STOP to stop these messages.`
-  (samples: Idappadi, 7, 25% OFF · Plum cake at Anbu Bakery). Buttons: **Visit website** "See offers" →
-  `https://rightoffers.in/`, and Meta's **Marketing opt-out** quick reply ("Stop promotions"). When it is **Active**, set
-  `WHATSAPP_MARKETING_TEMPLATE=rightoffers_weekly` in Render. Admin → `ADMIN_PATH/offers?tab=marketing` → pick an area →
-  check the preview → **Send**. Each number gets at most one message every 6 days, only when its area has offers from the
-  last 7 days; Meta charges per message.
+- **WhatsApp (RightOffers number: chatbot, login codes, weekly offer messages):** follow
+  [WHATSAPP_SETUP.md](WHATSAPP_SETUP.md) — one-time Meta setup, the chatbot webhook per environment, the two templates
+  that need business verification, moving the webhook to production, and the errors met so far with their fixes.
 
 - **Razorpay** (Live mode): Settings → Webhooks → add `https://rightconnect.app/api/v1/payments/webhook`, event `order.paid`, same secret as `RAZORPAY_WEBHOOK_SECRET`. Keep `payment_link.paid` subscribed for legacy links. Enable automatic payment capture and complete KYC before switching on live keys. Apply migration 017 to existing databases before deploying Standard Checkout. See [backend payment setup](../backend/README.md#payment-setup-and-testing).
 - **Shared live Razorpay account (optional)**: dev can also use live keys, but dev payments charge real money. Create a second live webhook pointing to the dev service, with a different webhook secret. `APP_BASE_URL` must be unique and correct in each service: provider notes use it to route events to the owning environment. Refunds do not automatically revoke plan access.

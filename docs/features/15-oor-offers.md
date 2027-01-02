@@ -1,5 +1,7 @@
 # 15. Namma Ooru Offers: local shop offers by PIN code
 
+Plain-language overview of all RightOffers features: [RIGHTOFFERS_FEATURES.md](../RIGHTOFFERS_FEATURES.md).
+
 Status: ✅ Built (December 2026). Needs migration 038 and live Razorpay keys before release.
 
 **Name:** brand **RightOffers** (top bar, footer, browser title, WhatsApp previews, payment screen, policies, QR card, admin). The big front-page title is **"Namma Oorula Offers"** and changes to the visitor's town once they set a location (e.g. "Namma Idappadi-la Offers"; the district is used when the area name is long). The URLs did not change (`/pages/offers.html`, `/o/`, `/s/`, `/m/`), so existing shop links and printed QR codes keep working. Domains: `rightoffers.in` opens this page at `/` when listed in `OFFERS_DOMAINS` (see DEPLOYMENT.md); rightconnect.app keeps working.
@@ -210,6 +212,8 @@ Tester feedback asked for filtering finer than the 16 shop categories, so offers
 - Shops directory: **⭐ 4+ rated** chip (`GET /offers/shops?min_rating=4`), best rated first.
 
 ## Chatbot: WhatsApp and the website assistant (migration 054)
+
+Meta setup, testing and troubleshooting: [WHATSAPP_SETUP.md](../WHATSAPP_SETUP.md).
 
 One rule-based engine (`bot.py`: reading messages and writing replies; `bot_service.py`: database) answers on two
 channels. English only for now; an AI layer can be added later for free-text questions.
