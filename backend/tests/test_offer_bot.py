@@ -64,6 +64,10 @@ class WebhookTests(unittest.TestCase):
             {"id": "wamid.2", "mobile": "9876543210", "text": "deals", "kind": "interactive"},
             {"id": "wamid.4", "mobile": "9876543210", "text": "", "kind": "image"}])
 
+    def test_the_number_ids_in_a_payload_are_reported(self):
+        self.assertEqual(bot.phone_ids(webhook([], phone_id="999")), {"999"})
+        self.assertEqual(bot.phone_ids({}), set())
+
     def test_other_numbers_and_status_updates_are_ignored(self):
         message = [{"from": "919876543210", "id": "wamid.1", "type": "text", "text": {"body": "hi"}}]
         self.assertEqual(bot.inbound_messages(webhook(message, phone_id="999"), "1553387297856153"), [])

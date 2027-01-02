@@ -127,6 +127,13 @@ def inbound_messages(payload: dict, phone_number_id: str) -> list[dict]:
     return found
 
 
+def phone_ids(payload: dict) -> set[str]:
+    """The phone_number_ids a webhook payload is about (to explain in the logs why messages were ignored)."""
+    return {str((change.get("value") or {}).get("metadata", {}).get("phone_number_id"))
+            for entry in payload.get("entry") or [] for change in entry.get("changes") or []
+            if (change.get("value") or {}).get("metadata")}
+
+
 # ---------- replies ----------
 
 

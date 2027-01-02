@@ -105,7 +105,13 @@ async def receive_webhook(request: Request, background: BackgroundTasks, setting
         payload = json.loads(body)
     except ValueError:
         return Response(status_code=status.HTTP_400_BAD_REQUEST)
-    messages = bot.inbound_messages(payload if isinstance(payload, dict) else {}, settings.whatsapp_phone_number_id.strip())
+    payload = payload if isinstance(payload, dict) else {}
+    messages = bot.inbound_messages(payload, settings.whatsapp_phone_number_id.strip())
+    if messages:
+        logger.info("WhatsApp webhook: %d customer message(s)", len(messages))
+    elif (ids := bot.phone_ids(payload)) and settings.whatsapp_phone_number_id.strip() not in ids:
+        logger.warning("WhatsApp webhook for phone_number_id %s ignored: WHATSAPP_PHONE_NUMBER_ID is %s",
+                       ", ".join(sorted(ids)), settings.whatsapp_phone_number_id.strip())
     if messages and SessionLocal is not None:
         background.add_task(_reply_all, settings, messages)
     return Response(status_code=status.HTTP_200_OK)
